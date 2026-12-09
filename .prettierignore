@@ -1,0 +1,9 @@
+pnpm-lock.yaml
+.claude/skills/fieldbook/references/
+docs/spec/
+supabase/migrations/
+# Context package supplied by Rod: kept exactly as delivered
+CLAUDE.md
+KICKOFF_PROMPT.md
+README-SETUP.md
+.claude/

@@ -1,0 +1,13 @@
+**/node_modules
+**/dist
+**/.next
+**/coverage
+.git
+.claude
+docs
+e2e
+supabase
+playwright-report
+test-results
+.env
+.env.*
