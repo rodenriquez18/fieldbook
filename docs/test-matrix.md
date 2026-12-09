@@ -1,0 +1,91 @@
+# Test matrix
+
+Every acceptance test in the spec (QA-001..QA-069), the milestone whose exit it gates, the test
+file that implements it, and its **last actual result**. A test that isn't written is "not yet",
+never "passing" (engineering.md section 4). Rows are generated from `docs/spec/spec-v3.2.md` by
+`node scripts/generate-test-matrix.mjs`; only the Test file and Status columns are edited by hand.
+
+Status values: `not yet` · `failing` · `passing (<date>, <CI run or command>)`.
+
+Gates: **Gate 1** needs QA-001..QA-005 passing on all four devices plus a real phone; **Gate 2**
+needs every row passing.
+
+## Summary
+
+- Defined: 69
+- Passing: 0
+- Not yet: 69
+
+## Acceptance tests
+
+| QA id | Scenario | Expected | Exit milestone | Test file | Status |
+| --- | --- | --- | --- | --- | --- |
+| QA-001 | Manufacturer A opens Manufacturer B's run by URL | Access denied | M2 | — | not yet |
+| QA-002 | Operator requests confidential program fields via the API | Not returned | M4 | — | not yet |
+| QA-003 | Disabled operator submits with an open session | Denied | M2 | — | not yet |
+| QA-004 | Designer edits a published protocol | New version; existing runs keep theirs | M4 | — | not yet |
+| QA-005 | Failed experiment with complete evidence | Verifiable, payable, exportable | M10 | — | not yet |
+| QA-006 | Actual condition differs from target | Actual kept; deviation flagged | M6 | — | not yet |
+| QA-007 | Out-of-range observation | Preserved with note and review | M6 | — | not yet |
+| QA-008 | Operator scans another run's sample | Mismatch caught before submission | M6 | — | not yet |
+| QA-009 | One batch split into several samples | Each keeps its own history | M6 | — | not yet |
+| QA-010 | Same photo on two runs | Duplicate flagged | M7 | — | not yet |
+| QA-011 | Connection drops during upload | Upload recovers; nothing lost | M7 | — | not yet |
+| QA-012 | AI provider down | Evidence kept; human review works | M7 | — | not yet |
+| QA-013 | Observation window crosses DST or time zone | Correct window | M8 | — | not yet |
+| QA-014 | One observation missed | Recorded as missed; later ones valid | M8 | — | not yet |
+| QA-015 | Two reviewers approve at once | One approval, one earning | M10 | — | not yet |
+| QA-016 | Double-click on payment release | One payment | M11 | — | not yet |
+| QA-017 | Paid data later invalidated | Auditable reconciliation | M11 | — | not yet |
+| QA-018 | Release spans protocol versions | Versions and units correct | M12 | — | not yet |
+| QA-019 | Evidence still carries identifying metadata | Release blocked | M12 | — | not yet |
+| QA-020 | Incomplete run with useful observations | Exportable under the partial-data policy | M12 | — | not yet |
+| QA-021 | Drive copy fails | Original preserved | M13 | — | not yet |
+| QA-022 | Archive restore fails | Deletion prevented and reported | M13 | — | not yet |
+| QA-023 | Camera permission denied on iPhone | Usable fallback | M7 | — | not yet |
+| QA-024 | Approved measurement corrected | Old, new, actor and reason traceable | M10 | — | not yet |
+| QA-025 | Agreement amended mid-program | Correct versions and continuation rules | M5 | — | not yet |
+| QA-026 | Safety stop reached | Aborted for safety; verified incident earns the full rate | M11 | — | not yet |
+| QA-027 | Deposit agreed, program completes | Deposit offset correctly in the final payment | M11 | — | not yet |
+| QA-028 | Instrument file shows a temperature spike | Excursion flagged against the target | M9 | — | not yet |
+| QA-029 | Random evidence request expires unanswered | Run flagged for audit | M10 | — | not yet |
+| QA-030 | Operator without earnings visibility | Contract values hidden | M11 | — | not yet |
+| QA-031 | Publish a real program without expert approval | Publishing blocked | M4 | — | not yet |
+| QA-032 | Assign a program to an unqualified manufacturer | Blocked, or escalated with a second approver | M5 | — | not yet |
+| QA-033 | Design where site and treatment are fully confounded | Warning shown; acknowledgement required | M4 | — | not yet |
+| QA-034 | Observation submitted after the late limit | Kept as unscheduled; the missed observation unchanged | M8 | — | not yet |
+| QA-035 | Invalidate a record that's in a delivered release | Affected releases and buyers identified; correction case opened | M12 | — | not yet |
+| QA-036 | Rebuild a release from its pinned source revisions | Files and checksums match the original manifest | M12 | — | not yet |
+| QA-037 | Release declared for AI training without that right | Blocked for that use | M12 | — | not yet |
+| QA-038 | Edit a locked model prediction after outcomes are recorded | Blocked; any new prediction is a separate record | M4 | — | not yet |
+| QA-039 | Held-out evaluation records in a training release | Blocked, or allowed only with a recorded exception | M12 | — | not yet |
+| QA-040 | Deposit exceeds final verified earnings | Correct balance owed generated | M11 | — | not yet |
+| QA-041 | Agreement rate changes after a run was produced | Original rate kept for that run | M11 | — | not yet |
+| QA-042 | Connection lost during submission | Data kept; status shows "Saved on this device," not "Received" | M6 | — | not yet |
+| QA-043 | Operator signs out of a shared device with drafts | Next user can't see or submit them | M6 | — | not yet |
+| QA-044 | Manufacturer requests another company's evidence by storage path | Access denied | M7 | — | not yet |
+| QA-045 | Non-approver calls payment approval through the API | Denied | M11 | — | not yet |
+| QA-046 | Worker crashes after a job's side effects, before acknowledging | Retry doesn't repeat side effects | M1 | — | not yet |
+| QA-047 | Calibration expires during an active program | Affected measurements flagged; new runs paused | M9 | — | not yet |
+| QA-048 | Sample destroyed during measurement | Later observations Not applicable, with reason | M6 | — | not yet |
+| QA-049 | Confidential identifier inside an instrument attachment | Disclosure prevented; release blocked | M12 | — | not yet |
+| QA-050 | Admin tries to delete approved audit history | Blocked | M1 | — | not yet |
+| QA-051 | Two admins try to override a hard blocker (safety, agreement, data rights, equipment, hazardous-work personnel, storage) | No override path in the UI, API or database; assignment stays locked | M5 | — | not yet |
+| QA-052 | Conditional requirement overridden | Allowed only with reason and second approver; recorded as an escalation | M5 | — | not yet |
+| QA-053 | Synthetic program run verified and "earned" | Only a simulation-ledger entry; no real ledger entry, payable or payment; payment API refuses | M11 | — | not yet |
+| QA-054 | Rate amended after a run is committed, before submission | The run keeps its locked terms unless a run-level amendment is accepted by both parties | M11 | — | not yet |
+| QA-055 | Release rebuilt after the export generator is upgraded | Rebuilt with the pinned generator version; identical checksums; a newer generator means a new release version | M12 | — | not yet |
+| QA-056 | Same release built twice at different times | Byte-identical files; no build time inside data files | M12 | — | not yet |
+| QA-057 | Records from one sample or batch assigned to both training and held-out | Blocked by the grouped-split rule | M12 | — | not yet |
+| QA-058 | Grouping set at manufacturer level; one manufacturer's runs on both sides | Blocked | M12 | — | not yet |
+| QA-059 | Production financial report or metrics run where synthetic records exist | Synthetic records excluded, and can't be included by configuration | M11 | — | not yet |
+| QA-060 | Held-out data released for training under a policy exception | That evaluation set is permanently marked compromised for that buyer and use; later evaluation releases to them are blocked or labelled | M12 | — | not yet |
+| QA-061 | Amendment pending while a run is in progress | Safety incidents, observations and time-sensitive measurements can still be recorded; only earnings and release eligibility wait | M5 | — | not yet |
+| QA-062 | Dependencies upgraded after a release was built | The pinned generator image still runs, and the reference rebuild matches the original checksums | M12 | — | not yet |
+| QA-063 | Slack message generated for a submission or payment | Contains only codes, counts, amount (payments channel) and a login link; no evidence, measurements, objectives or personal data | M10 | — | not yet |
+| QA-064 | Slack is down when an event happens | Notification job retries; Fieldbook work continues; no duplicate posts once Slack recovers | M10 | — | not yet |
+| QA-065 | Someone tries to approve data or payment from Slack | No approval path exists outside the app; links require login and the right role | M10 | — | not yet |
+| QA-066 | Payment marked Released without proof of transfer or reference, or by a non-finance user | Refused | M11 | — | not yet |
+| QA-067 | Payment released | Manufacturer gets email and in-app notices and can confirm receipt or dispute | M11 | — | not yet |
+| QA-068 | Synthetic program event | Posted only to #fieldbook-demo | M10 | — | not yet |
+| QA-069 | Agreement requires an invoice and none is uploaded | Payment can't be approved | M11 | — | not yet |
