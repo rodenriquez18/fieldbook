@@ -12,7 +12,8 @@
   },
   "dependencies": {
     "@fieldbook/domain": "workspace:*",
-    "@sentry/node": "11.26.0"
+    "@sentry/node": "11.26.0",
+    "@supabase/supabase-js": "2.120.0"
   },
   "devDependencies": {
     "@fieldbook/config": "workspace:*",

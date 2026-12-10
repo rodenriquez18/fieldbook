@@ -1,17 +1,58 @@
+import { hostname } from 'node:os';
+import { createClient } from '@supabase/supabase-js';
 import { parseAppEnvironment, SPEC_VERSION } from '@fieldbook/domain';
-import { initWorkerSentry } from './sentry.js';
+import { supabaseQueue } from './queue.js';
+import { runLoop, type Handlers } from './runner.js';
+import { captureWorkerError, initWorkerSentry } from './sentry.js';
 
 /**
- * Worker entry point. M0-A skeleton only: it validates its environment and
- * reports readiness. The job loop (claim with FOR UPDATE SKIP LOCKED, retries,
- * timeouts, dead letter) arrives in M1 per ADR 0002.
+ * Worker entry point. Validates its environment, starts error reporting (off without
+ * SENTRY_DSN), then runs the job loop (ADR 0002). Job handlers are registered by the
+ * milestones that need them (M7 evidence, M10 Slack, ...).
  */
+export const handlers: Handlers = {};
+
 export function describeWorker(env: NodeJS.ProcessEnv): string {
   const appEnv = parseAppEnvironment(env.APP_ENV);
   return `fieldbook-worker ready (env=${appEnv}, spec=${SPEC_VERSION})`;
 }
 
+function required(env: NodeJS.ProcessEnv, name: string): string {
+  const value = env[name];
+  if (!value) throw new Error(`${name} is required`);
+  return value;
+}
+
+export async function main(env: NodeJS.ProcessEnv): Promise<void> {
+  console.info(describeWorker(env));
+  initWorkerSentry(env);
+  const db = createClient(required(env, 'SUPABASE_URL'), required(env, 'SUPABASE_SECRET_KEY'), {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const worker = `${hostname()}:${process.pid}`;
+  const stop = new AbortController();
+  for (const sig of ['SIGTERM', 'SIGINT'] as const) process.once(sig, () => stop.abort());
+  await runLoop(supabaseQueue(db), handlers, {
+    worker,
+    pollIntervalMs: Number(env.WORKER_POLL_INTERVAL_MS ?? 2000),
+    signal: stop.signal,
+    onOutcome: (o) => {
+      if (o.kind === 'idle') return;
+      console.info(`job ${o.job.type} ${o.job.id}: ${o.kind}`);
+      // A dead-lettered job needs a person; report it (no payload: it may hold personal data).
+      if (o.kind === 'dead') captureWorkerError(new Error(`job ${o.job.type} dead: ${o.error}`));
+    },
+    onError: (e) => {
+      console.error('worker loop error', e instanceof Error ? e.message : e);
+      captureWorkerError(e);
+    },
+  });
+  console.info('fieldbook-worker stopped');
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
-  initWorkerSentry(process.env);
-  console.info(describeWorker(process.env));
+  main(process.env).catch((e: unknown) => {
+    console.error(e instanceof Error ? e.message : e);
+    process.exit(1);
+  });
 }

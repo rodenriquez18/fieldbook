@@ -23,7 +23,8 @@
     "db:test": "supabase test db",
     "e2e": "playwright test",
     "check:test-matrix": "node scripts/generate-test-matrix.mjs --check",
-    "check:node-version": "node scripts/check-node-version.mjs"
+    "check:node-version": "node scripts/check-node-version.mjs",
+    "test:integration": "vitest run --config vitest.integration.config.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

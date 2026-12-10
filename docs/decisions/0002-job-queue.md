@@ -57,4 +57,15 @@ worker after the side effect and before acknowledging, then asserting the retry 
 - About 100 lines of claim, backoff and lease code, unit-tested against a local database.
 - One table serves the queue, the admin list of stuck and failed jobs, and the audit trail.
 - Polling interval and batch size are tuned when real job volumes exist.
-- The worker needs a direct Postgres connection (`SUPABASE_DB_URL`), not only the REST API.
+- ~~The worker needs a direct Postgres connection (`SUPABASE_DB_URL`).~~ See the update below.
+
+## Update, Dec 10, 2026 (implemented in M1.4)
+
+The worker calls the queue's SQL functions (`enqueue_job`, `claim_job`, `complete_job`,
+`fail_job`, `record_job_effect`, `job_effect_done`) through the Supabase client with the service
+role, instead of holding a direct Postgres connection. The functions run as one transaction each,
+so `FOR UPDATE SKIP LOCKED` and the lease behave exactly as designed. This avoids a second database
+library and the database-password secret (`SUPABASE_DB_URL` is no longer needed), and works over
+IPv4 without the connection pooler. Side effects use `ctx.once(effect, fn)` in the worker, backed by
+`job_effects`: an effect recorded for a job's idempotency key is skipped on retry (QA-046,
+tested end to end in `apps/worker/src/queue.integration.test.ts`).
