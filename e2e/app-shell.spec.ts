@@ -1,0 +1,82 @@
+import { expect, test } from '@playwright/test';
+import { expectNoA11yViolations } from './support/a11y';
+import { captureReviewScreenshots } from './support/screenshots';
+
+// M2.5 app shell (design.md section 3): bottom tabs on phones, collapsible rail on tablets,
+// sidebar on desktop; labelled navigation; offline banner; synthetic ribbon; installable manifest.
+
+const LABELS = ['Home', 'Tasks', 'Samples', 'Account'];
+
+test('navigation matches the device and every item has a text label', async ({
+  page,
+}, testInfo) => {
+  await page.goto('/today');
+  const width = page.viewportSize()?.width ?? 0;
+  const navs = page.getByRole('navigation', { name: 'Main' });
+  await expect(navs.filter({ visible: true })).toHaveCount(1);
+  const visibleNav = navs.filter({ visible: true });
+
+  if (width < 768) {
+    // Phone: fixed bottom tab bar, every tab at least 44 px tall.
+    const box = await visibleNav.boundingBox();
+    expect(box && box.y + box.height).toBeGreaterThanOrEqual(
+      (page.viewportSize()?.height ?? 0) - 1,
+    );
+    for (const label of LABELS) {
+      const link = visibleNav.getByRole('link', { name: label });
+      await expect(link).toBeVisible();
+      expect((await link.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+    }
+  } else if (width < 1280) {
+    // Tablet: rail collapses to icons; labels stay available to assistive tech.
+    await expect(visibleNav.getByRole('link', { name: 'Tasks' })).toBeVisible();
+    await visibleNav.getByRole('button', { name: 'Collapse menu' }).click();
+    await expect(visibleNav.getByRole('button', { name: 'Expand menu' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+    await expect(visibleNav.getByRole('link', { name: 'Tasks' })).toBeVisible();
+  } else {
+    // Desktop: 240 px sidebar.
+    expect(Math.round((await visibleNav.boundingBox())?.width ?? 0)).toBe(240);
+  }
+
+  await visibleNav.getByRole('link', { name: 'Samples' }).click();
+  await expect(page).toHaveURL(/\/samples$/);
+  await expect(visibleNav.getByRole('link', { name: 'Samples' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await expect(page.getByRole('heading', { level: 1, name: 'Samples' })).toBeVisible();
+
+  await expectNoA11yViolations(page);
+  if (testInfo.project.name === 'desktop-chromium') {
+    await page.goto('/today');
+    await captureReviewScreenshots(page, testInfo, 'today');
+  }
+});
+
+test('shows the synthetic ribbon in the demo and local environments', async ({ page }) => {
+  await page.goto('/today');
+  await expect(page.getByText('Synthetic demo: no real data, no real money')).toBeVisible();
+});
+
+test('shows a persistent offline banner while offline', async ({ page, context }) => {
+  await page.goto('/today');
+  const banner = page.getByText('Offline: your work is saved on this device');
+  await expect(banner).toBeHidden();
+  await context.setOffline(true);
+  await expect(banner).toBeVisible();
+  await context.setOffline(false);
+  await expect(banner).toBeHidden();
+});
+
+test('is installable: manifest with standalone display and icons', async ({ request }) => {
+  const res = await request.get('/manifest.webmanifest');
+  expect(res.ok()).toBe(true);
+  const m = await res.json();
+  expect(m).toMatchObject({ name: 'Fieldbook', display: 'standalone', start_url: '/today' });
+  for (const icon of m.icons as { src: string }[]) {
+    expect((await request.get(icon.src)).ok(), icon.src).toBe(true);
+  }
+});

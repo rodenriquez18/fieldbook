@@ -1,14 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { expectNoA11yViolations } from './support/a11y';
-import { captureReviewScreenshots } from './support/screenshots';
 
-// M0-A tooling smoke test: proves the device matrix, axe and screenshots work.
-// Not mapped to a QA id.
-test('home page serves, is accessible, and screenshots at 3 widths', async ({ page }, testInfo) => {
+// Tooling smoke test: the app serves, redirects to Today's work, and passes axe.
+test("root redirects to Today's work, which is accessible", async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1, name: 'Fieldbook' })).toBeVisible();
+  await expect(page).toHaveURL(/\/today$/);
+  await expect(page.getByRole('heading', { level: 1, name: "Today's work" })).toBeVisible();
   await expectNoA11yViolations(page);
-  if (testInfo.project.name === 'desktop-chromium') {
-    await captureReviewScreenshots(page, testInfo, 'home');
-  }
 });
