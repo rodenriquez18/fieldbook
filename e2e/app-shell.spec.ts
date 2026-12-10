@@ -1,11 +1,17 @@
 import { expect, test } from '@playwright/test';
 import { expectNoA11yViolations } from './support/a11y';
+import { createMember, signInAs } from './support/auth';
 import { captureReviewScreenshots } from './support/screenshots';
 
 // M2.5 app shell (design.md section 3): bottom tabs on phones, collapsible rail on tablets,
 // sidebar on desktop; labelled navigation; offline banner; synthetic ribbon; installable manifest.
 
 const LABELS = ['Home', 'Tasks', 'Samples', 'Account'];
+
+test.beforeEach(async ({ page }) => {
+  const member = await createMember(['operator']);
+  await signInAs(page, member.email);
+});
 
 test('navigation matches the device and every item has a text label', async ({
   page,
@@ -72,6 +78,7 @@ test('shows a persistent offline banner while offline', async ({ page, context }
 });
 
 test('is installable: manifest with standalone display and icons', async ({ request }) => {
+  // Public: the manifest and icons are served without signing in.
   const res = await request.get('/manifest.webmanifest');
   expect(res.ok()).toBe(true);
   const m = await res.json();

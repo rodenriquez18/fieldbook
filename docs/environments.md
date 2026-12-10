@@ -67,6 +67,27 @@ dashboard, so Rod sets them by hand and they are re-checked at each milestone.
 5. **Database:** schema changes only through migrations in `supabase/migrations` (no dashboard edits).
 6. **Storage:** buckets are created by migrations (private only).
 
+## Sign-in emails (each hosted project)
+
+Fieldbook signs people in with one-time email links that land on the app's `/auth/confirm` page
+(M2). Each hosted Supabase project needs, in the dashboard:
+
+1. **Authentication → URL Configuration → Redirect URLs:** the app's address followed by `/**`, for
+   example `https://fieldbook-seven-rust.vercel.app/**` for the demo, plus the Vercel preview pattern
+   for the same project while previews use the demo database.
+2. **Authentication → Emails → Templates:**
+   - _Magic link_: subject "Your Fieldbook sign-in link"; body from `supabase/templates/magic_link.html`.
+   - _Invite user_: subject "You have been invited to Fieldbook"; body from `supabase/templates/invite.html`.
+
+   Both link to `{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=…`; the app always sets the
+   redirect to its own `/auth/confirm`, so the same template works on every host.
+
+3. **Authentication → Sign In / Providers:** new sign-ups **off** (invite-only).
+
+Supabase's built-in email sender is for testing and is heavily limited on hosted projects. A
+transactional email provider, connected through **Authentication → SMTP**, is needed before real
+users are invited; no code change is involved.
+
 ## Deploying migrations
 
 Migrations are applied with the Supabase CLI (`supabase link --project-ref <ref>` then

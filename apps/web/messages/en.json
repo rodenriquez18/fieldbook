@@ -75,8 +75,29 @@
       },
       "account": {
         "title": "Account",
-        "empty": "Your profile, organisation and sign-in settings will be shown here."
+        "empty": "Profile and organisation settings will be shown here."
       }
+    },
+    "signOut": "Sign out"
+  },
+  "SignIn": {
+    "title": "Sign in",
+    "intro": "Fieldbook is invite-only. Enter the email address you were invited with and we will email you a sign-in link.",
+    "email": "Email address",
+    "submit": "Email me a sign-in link",
+    "sending": "Sending…",
+    "invalidEmail": "Enter a valid email address.",
+    "error": "We could not send the link just now. Wait a minute and try again.",
+    "sentTitle": "Check your email",
+    "sentBody": "If {email} has a Fieldbook account, a sign-in link is on its way. The link works once.",
+    "reason": {
+      "disabled": "Your access has been turned off. Ask your company owner or Datafield to restore it.",
+      "link": "That sign-in link has expired or was already used. Request a new one below."
     }
+  },
+  "Account": {
+    "email": "Email",
+    "organisations": "Organisations",
+    "roles": "Roles"
   }
 }
