@@ -1,18 +1,27 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getTranslations } from 'next-intl/server';
+import { cn } from '@/lib/cn';
+import { plexMono, plexSans } from './fonts';
+import './globals.css';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('Metadata');
   return { title: 'Fieldbook', description: t('description') };
 }
 
+export const viewport: Viewport = {
+  themeColor: '#f7f5f0',
+  width: 'device-width',
+  initialScale: 1,
+};
+
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const locale = await getLocale();
   return (
-    <html lang={locale}>
-      <body>
+    <html lang={locale} className={cn(plexSans.variable, plexMono.variable)}>
+      <body className="min-h-dvh bg-paper text-ink antialiased">
         <NextIntlClientProvider>{children}</NextIntlClientProvider>
       </body>
     </html>
