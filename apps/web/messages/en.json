@@ -1,0 +1,9 @@
+{
+  "Home": {
+    "title": "Fieldbook",
+    "skeleton": "Skeleton build. Implements specification v{version}."
+  },
+  "Metadata": {
+    "description": "Physical-world experimentation platform"
+  }
+}

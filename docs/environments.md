@@ -42,8 +42,9 @@ Names are listed in [`.env.example`](../.env.example).
 | `SUPABASE_SECRET_KEY`                   | demo key (from M1/M2)                      | that project's key                         | same env's key | **Secret** (`sb_secret_…`). Server routes and worker only        |
 | `SUPABASE_URL`                          | —                                          | —                                          | per env        | Worker                                                           |
 | `SUPABASE_DB_URL`                       | —                                          | —                                          | per env        | **Secret.** Session-pooler Postgres connection for the job queue |
-| `NEXT_PUBLIC_SENTRY_DSN` / `SENTRY_DSN` | from M1                                    | from M1                                    | from M1        |                                                                  |
-| `SENTRY_AUTH_TOKEN`                     | build                                      | build                                      | —              | **Secret.** Source-map upload only                               |
+| `NEXT_PUBLIC_SENTRY_DSN` / `SENTRY_DSN` | Sentry project DSN                         | per env                                    | per env        | Error reporting is off while empty                               |
+| `SENTRY_AUTH_TOKEN`                     | build                                      | build                                      | —              | **Secret.** Source-map upload only; skipped while empty          |
+| `SENTRY_ORG` / `SENTRY_PROJECT`         | build                                      | build                                      | —              | Sentry organisation and project slugs for source-map upload      |
 
 Until a staging project exists, the `fieldbook` project's **Preview** deployments (one per pull
 request) use the same demo values as Production, so set each variable for both Production and
