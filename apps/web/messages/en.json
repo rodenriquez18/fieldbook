@@ -99,5 +99,22 @@
     "email": "Email",
     "organisations": "Organisations",
     "roles": "Roles"
+  },
+  "Mfa": {
+    "enrolTitle": "Set up two-step sign-in",
+    "enrolIntro": "Your role can approve or administer, so Fieldbook asks for a code from an authenticator app every time you sign in.",
+    "verifyTitle": "Enter your code",
+    "verifyIntro": "Open your authenticator app and enter the 6-digit code for Fieldbook.",
+    "setUp": "Set up authenticator app",
+    "step1": "Open an authenticator app on your phone (for example Google Authenticator, Microsoft Authenticator or 1Password).",
+    "step2": "Scan the code below, or type the setup key.",
+    "step3": "Enter the 6-digit code the app shows.",
+    "qrAlt": "QR code to add Fieldbook to your authenticator app",
+    "setupKey": "Setup key",
+    "code": "6-digit code",
+    "codeHelp": "The code changes every 30 seconds.",
+    "verify": "Confirm",
+    "wrongCode": "That code is not right. Check the app and try the current code.",
+    "error": "Something went wrong. Try again in a moment."
   }
 }

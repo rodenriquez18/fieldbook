@@ -35,12 +35,14 @@ begin
   return mid;
 end $$;
 
--- Become an authenticated user for the rest of the transaction (until reset_role()).
-create function pg_temp.act_as(p_user uuid) returns void
+-- Become an authenticated user for the rest of the transaction (until `reset role`).
+-- p_aal: 'aal2' = signed in with a second factor (the default, as every staff user is);
+-- pass 'aal1' to test what a session without MFA may do.
+create function pg_temp.act_as(p_user uuid, p_aal text default 'aal2') returns void
 language plpgsql as $$
 begin
   perform set_config('request.jwt.claims',
-                     json_build_object('sub', p_user, 'role', 'authenticated')::text, true);
+                     json_build_object('sub', p_user, 'role', 'authenticated', 'aal', p_aal)::text, true);
   execute 'set local role authenticated';
 end $$;
 

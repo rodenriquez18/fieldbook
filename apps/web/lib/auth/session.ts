@@ -1,6 +1,6 @@
 import 'server-only';
 import { redirect } from 'next/navigation';
-import type { Role } from '@fieldbook/domain';
+import { requiresMfa, type Role } from '@fieldbook/domain';
 import { createClient } from '@/lib/supabase/server';
 
 export interface ActiveMembership {
@@ -58,6 +58,13 @@ export async function requireActiveUser(): Promise<ActiveUser> {
   if (!profile?.is_active || active.length === 0) {
     await supabase.auth.signOut();
     redirect('/sign-in?reason=disabled');
+  }
+
+  // Admins and payment approvers must have passed a second factor in this session (rule 4).
+  // The database enforces the same for admin powers (private.is_datafield_admin requires aal2).
+  if (requiresMfa(active.flatMap((m) => m.roles))) {
+    const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (aal?.currentLevel !== 'aal2') redirect('/mfa');
   }
 
   return { id: user.id, email: profile.email, fullName: profile.full_name, memberships: active };
