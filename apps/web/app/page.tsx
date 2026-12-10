@@ -1,14 +1,16 @@
+import { getTranslations } from 'next-intl/server';
 import { SPEC_VERSION } from '@fieldbook/domain';
 
 /**
- * M0-A placeholder. The real app shell, tokens and IBM Plex fonts arrive in M2
- * (design.md); this page only proves the workspace builds and serves.
+ * M0-A placeholder. The real app shell, tokens and IBM Plex fonts arrive in M2 (design.md).
+ * All text comes from messages/en.json.
  */
-export default function HomePage() {
+export default async function HomePage() {
+  const t = await getTranslations('Home');
   return (
     <main>
-      <h1>Fieldbook</h1>
-      <p>Skeleton build. Implements specification v{SPEC_VERSION}.</p>
+      <h1>{t('title')}</h1>
+      <p>{t('skeleton', { version: SPEC_VERSION })}</p>
     </main>
   );
 }

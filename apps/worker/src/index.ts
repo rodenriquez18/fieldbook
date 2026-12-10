@@ -1,4 +1,5 @@
 import { parseAppEnvironment, SPEC_VERSION } from '@fieldbook/domain';
+import { initWorkerSentry } from './sentry.js';
 
 /**
  * Worker entry point. M0-A skeleton only: it validates its environment and
@@ -11,5 +12,6 @@ export function describeWorker(env: NodeJS.ProcessEnv): string {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
+  initWorkerSentry(process.env);
   console.info(describeWorker(process.env));
 }

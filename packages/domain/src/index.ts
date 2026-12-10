@@ -11,3 +11,4 @@ export * from './ids.js';
 export * from './statuses.js';
 export * from './roles.js';
 export * from './program-types.js';
+export * from './telemetry.js';
