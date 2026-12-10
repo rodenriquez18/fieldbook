@@ -120,9 +120,7 @@ gitleaks: 10 commits scanned, no leaks found
 
 From Rod (technical):
 
-- Supabase: the existing project is in Tokyo. Either recreate it in Singapore, or accept Tokyo
-  (then ADR 0003 and docs/environments.md are updated). Confirm whether it is demo or staging,
-  and create the second project.
+- Supabase staging project (and production, later).
 - Vercel team. Railway is deferred: not needed until a hosted worker is (the M3 demo at the latest).
 - GitHub Project board (manual); branch protection per docs/branch-protection.md.
 - ADR 0004: option A, B or C.
@@ -135,7 +133,7 @@ account; finance details; Slack channels and app.
 
 ## 7. Recommended next milestone
 
-Close M0-A: merge #51-#59 in order and settle the Supabase region and roles. Then **M1:
+Close M0-A: merge #51-#59 in order and connect the Vercel project. Then **M1:
 Foundations** (issues #9-#14): identity schema with RLS and pgTAP per role, the RLS test harness,
 the append-only audit log (QA-050), the jobs queue and worker loop per ADR 0002 (QA-046), the
 domain money and ID types, Sentry and next-intl.
