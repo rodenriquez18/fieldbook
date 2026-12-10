@@ -13,8 +13,8 @@ needs every row passing.
 ## Summary
 
 - Defined: 69
-- Passing: 2
-- Not yet: 67
+- Passing: 3
+- Not yet: 66
 
 ## Acceptance tests
 
@@ -22,7 +22,7 @@ needs every row passing.
 | --- | --- | --- | --- | --- | --- |
 | QA-001 | Manufacturer A opens Manufacturer B's run by URL | Access denied | M2 | — | not yet |
 | QA-002 | Operator requests confidential program fields via the API | Not returned | M4 | — | not yet |
-| QA-003 | Disabled operator submits with an open session | Denied | M2 | — | not yet |
+| QA-003 | Disabled operator submits with an open session | Denied | M2 | e2e/auth.spec.ts; supabase/tests/database/010-identity.test.sql | passing (local, Dec 10, 2026) |
 | QA-004 | Designer edits a published protocol | New version; existing runs keep theirs | M4 | — | not yet |
 | QA-005 | Failed experiment with complete evidence | Verifiable, payable, exportable | M10 | — | not yet |
 | QA-006 | Actual condition differs from target | Actual kept; deviation flagged | M6 | — | not yet |

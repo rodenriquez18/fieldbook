@@ -50,3 +50,18 @@ begin
   perform set_config('request.jwt.claims', json_build_object('role', 'anon')::text, true);
   execute 'set local role anon';
 end $$;
+
+-- Start the test from an empty application (rolled back with the test's transaction), so data
+-- left in the shared local database by e2e or integration runs can't change the results.
+-- The audit log is append-only and is never cleared: filter it by your own entity ids.
+create function pg_temp.reset_app_data() returns void
+language plpgsql as $$
+begin
+  delete from public.job_effects;
+  delete from public.jobs;
+  delete from public.invites;
+  delete from public.membership_roles;
+  delete from public.memberships;
+  delete from public.organizations;
+  delete from auth.users;
+end $$;

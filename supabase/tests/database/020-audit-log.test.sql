@@ -2,6 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 \ir ../helpers/rls.psql
+select pg_temp.reset_app_data();
 
 select plan(22);
 
@@ -38,7 +39,9 @@ select ok(exists (select 1 from public.audit_log where action = 'memberships.upd
 
 update public.memberships set status = status
   where user_id = (select id from t where name = 'a_operator');
-select is((select count(*)::int from public.audit_log where action = 'memberships.updated'), 1,
+select is((select count(*)::int from public.audit_log where action = 'memberships.updated'
+            and entity_id = (select m.id::text from public.memberships m
+                             where m.user_id = (select id from t where name = 'a_operator'))), 1,
   'a no-op update writes no event');
 
 insert into public.invites (organization_id, email, roles, token_hash)

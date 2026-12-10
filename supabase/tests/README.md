@@ -11,6 +11,7 @@ Include it at the top of a test, after `begin;`:
 begin;
 create extension if not exists pgtap with schema extensions;
 \ir ../helpers/rls.psql
+select pg_temp.reset_app_data();
 select plan(n);
 ```
 

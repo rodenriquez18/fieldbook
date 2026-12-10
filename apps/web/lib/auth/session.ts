@@ -1,0 +1,64 @@
+import 'server-only';
+import { redirect } from 'next/navigation';
+import type { Role } from '@fieldbook/domain';
+import { createClient } from '@/lib/supabase/server';
+
+export interface ActiveMembership {
+  readonly id: string;
+  readonly organizationId: string;
+  readonly organizationCode: string;
+  readonly organizationName: string;
+  readonly organizationKind: 'datafield' | 'manufacturer' | 'expert_partner';
+  readonly roles: readonly Role[];
+}
+
+export interface ActiveUser {
+  readonly id: string;
+  readonly email: string;
+  readonly fullName: string;
+  readonly memberships: readonly ActiveMembership[];
+}
+
+/**
+ * The gate for every app page (spec: Users, roles and access, rule 5; QA-003): the user must be
+ * verified by Supabase Auth, their account active, and at least one membership active. Otherwise
+ * they are signed out at once and told why. RLS enforces the same rules on every query.
+ */
+export async function requireActiveUser(): Promise<ActiveUser> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect('/sign-in');
+
+  const [{ data: profile }, { data: memberships }] = await Promise.all([
+    supabase.from('profiles').select('email, full_name, is_active').eq('id', user.id).maybeSingle(),
+    supabase
+      .from('memberships')
+      .select('id, status, organizations ( id, code, name, kind ), membership_roles ( role )')
+      .eq('user_id', user.id)
+      .eq('status', 'active'),
+  ]);
+
+  const active = (memberships ?? []).flatMap((m) =>
+    m.organizations
+      ? [
+          {
+            id: m.id,
+            organizationId: m.organizations.id,
+            organizationCode: m.organizations.code,
+            organizationName: m.organizations.name,
+            organizationKind: m.organizations.kind,
+            roles: m.membership_roles.map((r) => r.role),
+          },
+        ]
+      : [],
+  );
+
+  if (!profile?.is_active || active.length === 0) {
+    await supabase.auth.signOut();
+    redirect('/sign-in?reason=disabled');
+  }
+
+  return { id: user.id, email: profile.email, fullName: profile.full_name, memberships: active };
+}

@@ -89,6 +89,10 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps ${{ matrix.engine }}
+      # Sign-in tests need Auth, the REST API and Mailpit from a fresh local stack.
+      - run: pnpm exec supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor
+      - name: Local Supabase settings for the build and the tests
+        run: scripts/local-supabase-env.sh | sed 's/^export //' >> "$GITHUB_ENV"
       - run: pnpm --filter @fieldbook/web... build
       - run: pnpm e2e ${{ matrix.projects }}
       - if: always()
@@ -100,6 +104,8 @@ jobs:
             test-results/
           retention-days: 14
           if-no-files-found: ignore
+      - if: always()
+        run: pnpm exec supabase stop --no-backup
 
   secrets:
     name: secrets (gitleaks)
