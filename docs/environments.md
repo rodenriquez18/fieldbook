@@ -4,28 +4,28 @@ Fieldbook runs in three separate hosted environments plus local development
 (spec: "Payments" > environments; "Testing and QA" > environments; engineering.md section 5).
 **No credential is ever shared between environments.**
 
-| Environment  | Data                             | Supabase project                                      | Web (Vercel)                                                  | Worker (Railway)                        |
-| ------------ | -------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------- | --------------------------------------- |
-| `local`      | Synthetic seed, reset at will    | Local stack (`pnpm db:start`, Docker)                 | `pnpm dev`                                                    | `pnpm --filter @fieldbook/worker start` |
-| `demo`       | **Synthetic only** (Program 000) | `fieldbook-demo`, Singapore                           | Project `fieldbook-demo` (production deployments from `main`) | Service `worker-demo`                   |
-| `staging`    | Test data for manual QA          | `fieldbook-staging`, Singapore                        | Project `fieldbook`, **Preview** environment (every PR)       | Service `worker-staging`                |
-| `production` | Real programs only; no test data | `fieldbook-production`, Singapore (**created later**) | Project `fieldbook`, **Production** environment               | Service `worker-production`             |
+| Environment  | Data                             | Supabase project                                               | Web (Vercel)                                                  | Worker (Railway)                        |
+| ------------ | -------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------- | --------------------------------------- |
+| `local`      | Synthetic seed, reset at will    | Local stack (`pnpm db:start`, Docker)                          | `pnpm dev`                                                    | `pnpm --filter @fieldbook/worker start` |
+| `demo`       | **Synthetic only** (Program 000) | `zgaymjcxizjlhbjmwktp` ("Fieldbook"), Tokyo `ap-northeast-1`   | Project `fieldbook-demo` (production deployments from `main`) | Service `worker-demo` (deferred)        |
+| `staging`    | Test data for manual QA          | `fieldbook-staging`, region chosen when created (**later**)    | Project `fieldbook`, **Preview** environment (every PR)       | Service `worker-staging` (deferred)     |
+| `production` | Real programs only; no test data | `fieldbook-production`, region chosen when created (**later**) | Project `fieldbook`, **Production** environment               | Service `worker-production` (deferred)  |
 
 CI does not use any hosted project: every CI run starts its own local Supabase stack, isolated
 and reset each run.
 
 ## Status
 
-| Item                            | Value                                                                               | Status  |
-| ------------------------------- | ----------------------------------------------------------------------------------- | ------- |
-| Supabase region                 | Singapore (`ap-southeast-1`)                                                        | Decided |
-| Supabase demo project ref       | _pending from Rod_                                                                  | Pending |
-| Supabase staging project ref    | _pending from Rod_                                                                  | Pending |
-| Supabase production project ref | _later_                                                                             | Pending |
-| Vercel team                     | _pending from Rod_                                                                  | Pending |
-| Vercel projects                 | `fieldbook` (Preview → staging, Production → production), `fieldbook-demo` (→ demo) | Decided |
-| Worker host                     | Railway, Singapore region (ADR 0003)                                                | Decided |
-| GitHub repository               | _pending from Rod_                                                                  | Pending |
+| Item                            | Value                                                                                                                                                      | Status            |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| Supabase region                 | Demo: Tokyo (`ap-northeast-1`), accepted by Rod Dec 10, 2026 because the project is demo-only for now. Staging and production: chosen when created         | Decided (demo)    |
+| Supabase demo project ref       | `zgaymjcxizjlhbjmwktp` (URL `https://zgaymjcxizjlhbjmwktp.supabase.co`)                                                                                    | Created           |
+| Supabase staging project ref    | _later_                                                                                                                                                    | Pending           |
+| Supabase production project ref | _later_                                                                                                                                                    | Pending           |
+| Vercel team                     | _pending: the `fieldbook` project wasn't found in the Vercel team visible to Claude Code_                                                                  | Pending           |
+| Vercel projects                 | `fieldbook` (Preview → staging, Production → production), `fieldbook-demo` (→ demo)                                                                        | Decided           |
+| Worker host                     | Railway, in the region nearest the environment's Supabase project (ADR 0003); **account deferred** until a hosted worker is needed (M3 demo at the latest) | Decided, deferred |
+| GitHub repository               | `rodenriquez18/fieldbook` (private)                                                                                                                        | Created           |
 
 Project refs and URLs are not secret, but keys are: they go only into the host settings below,
 never into the repository, logs or chat.
