@@ -9,8 +9,8 @@ This document is the seed source for M3 (`supabase/seed/`). Sources: milestones-
 ("Program 000"), the spec's Build plan (M3) and Rod's Dec 9 decision: **seed the full 2 × 2
 design; the M3 slice runs 1 condition, 1 run, 1 sample.**
 
-Items marked **(demo choice)** are not stated in the milestone plan; they are proposals for Rod to
-confirm or change. Nothing here is a business fact about real partners, buyers or experts.
+Items marked **(demo choice)** are not stated in the milestone plan. They are made-up example values
+for the synthetic demo only: nothing real depends on them, and Rod can change any of them later. Nothing here is a business fact about real partners, buyers or experts.
 
 ## Program
 
@@ -54,20 +54,19 @@ Hard limits (blocked as impossible): negative thickness, RH below 0 or above 100
 
 Full factorial 2 × 2 = 4 conditions × 2 replicates = 8 runs, plus a control.
 
-| Condition | Cure temperature                     | Humidity exposure | Replicates |
-| --------- | ------------------------------------ | ----------------- | ---------- |
-| C1        | 25 °C                                | 50 % RH           | 2          |
-| C2        | 25 °C                                | 90 % RH           | 2          |
-| C3        | 60 °C                                | 50 % RH           | 2          |
-| C4        | 60 °C                                | 90 % RH           | 2          |
-| Control   | **Open question for Rod**, see below |                   | 1          |
+| Condition | Cure temperature                                                | Humidity exposure | Replicates |
+| --------- | --------------------------------------------------------------- | ----------------- | ---------- |
+| C1        | 25 °C                                                           | 50 % RH           | 2          |
+| C2        | 25 °C                                                           | 90 % RH           | 2          |
+| C3        | 60 °C                                                           | 50 % RH           | 2          |
+| C4        | 60 °C                                                           | 90 % RH           | 2          |
+| Control   | Coated panel, sealed, room conditions (demo example; see below) |                   | 1          |
 
-**Control (open question).** The milestone plan says "plus a control" without defining it.
-Options: (a) an uncoated steel panel stored at 90 % RH, showing the chamber itself corrodes bare
-steel; (b) a coated panel kept sealed at room conditions; (c) no separate control, with C1 as the
-reference condition. **Recommendation: (b)**, because it isolates humidity exposure as the cause.
-Until decided, the seed creates C1-C4 only, and the design check shows the "No control condition"
-warning, acknowledged with the reason "pending Rod", which is itself a useful demo of design warnings.
+**Control (decided Dec 10, 2026).** Rod: the control condition is not the same in every test or
+with every manufacturer; it is decided case by case. So Fieldbook never hard-codes a control: the
+designer defines it in each program's design (spec: Experiment designer, step 4), and it can be
+assigned to every manufacturer so each site runs its own control batch. For this synthetic demo
+only, the control is **a coated panel kept sealed at room conditions** (one example, not a rule).
 
 **M3 slice:** only **C2 (25 °C, 90 % RH)** is run (demo choice: the condition most likely to
 fail under the hypothesis), with 1 run (`R001`) and 1 sample (`S01`). The other conditions are
@@ -123,6 +122,12 @@ No real company, person or email. Emails use the reserved `example.test` domain.
 | Money               | Simulation ledger only | Earned, then simulated payable; no real ledger row; the payment API refuses (QA-053)                                                                                                                                             |
 | Release             | Synthetic-labelled     | README, protocol.json, experiments.csv, samples.csv, observations.csv, evidence/, model_predictions.json, data_dictionary.md, quality_report.md, manifest.json (SHA-256); rebuilding gives identical checksums (QA-056 baseline) |
 
-Day 14 and day 30 stay Upcoming in the slice. The run is Verified on its production record and
-observations so far; how a run can be verified before its schedule completes is decided in M3
-against the spec ("Statuses") and raised with Rod if the spec doesn't settle it.
+**How long a run lasts is decided case by case** (Rod, Dec 10, 2026): each program's designer sets
+its observation days, window and late limit (spec: Experiment designer, step 6). Program 000 uses
+day 0, 7, 14 and 30 as one example.
+
+**Completing the demo run.** The spec counts a run as Verified only when its data is complete, so
+the M3 seed uses a simulated clock: after the day 7 failure it also records synthetic day 14 and
+day 30 observations (blistering persists; adhesion 2 at day 30), all marked SYNTHETIC. The run
+then completes and is verified by the spec's own rules, with no rule bent for the demo. This
+applies to synthetic programs only; real runs always wait for real time.
