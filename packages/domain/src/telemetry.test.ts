@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { SENTRY_NO_PERSONAL_DATA, scrubEvent, scrubText } from './telemetry.js';
+import {
+  SENTRY_NO_PERSONAL_DATA,
+  scrubEvent,
+  scrubText,
+  withoutSessionTracking,
+} from './telemetry.js';
 
 describe('scrubText', () => {
   it('redacts emails, bearer tokens, Supabase keys and JWTs', () => {
@@ -100,5 +105,16 @@ describe('SENTRY_NO_PERSONAL_DATA', () => {
       httpBodies: [],
       urlQueryParams: false,
     });
+  });
+});
+
+describe('withoutSessionTracking', () => {
+  it('removes the session integrations and keeps the rest', () => {
+    const names = withoutSessionTracking([
+      { name: 'ProcessSession' },
+      { name: 'BrowserSession' },
+      { name: 'LinkedErrors' },
+    ]).map((i) => i.name);
+    expect(names).toEqual(['LinkedErrors']);
   });
 });

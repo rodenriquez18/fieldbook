@@ -21,7 +21,12 @@ describe('worker Sentry', () => {
     expect(
       initWorkerSentry(
         { APP_ENV: 'local', SENTRY_DSN: 'https://public@o0.ingest.example.test/1' },
-        { transport },
+        {
+          transport,
+          // A release, as CI and Vercel set one: without it Sentry sends no sessions, which hid
+          // a session-IP leak locally (regression test).
+          release: 'test-release-1',
+        },
       ),
     ).toBe(true);
 
@@ -39,5 +44,7 @@ describe('worker Sentry', () => {
     expect(payload).toContain('job failed for [redacted] using [redacted]');
     expect(payload).toContain('user-123');
     expect(payload).not.toMatch(/example\.test|sb_secret_|203\.0\.113\.9/);
+    // No release-health session envelopes at all.
+    expect(payload).not.toMatch(/"type":"session"|"sid":/);
   });
 });

@@ -42,6 +42,19 @@ const IPV6 = new RegExp(
   'gi',
 );
 
+/**
+ * Sentry's release-health sessions are sent outside `beforeSend` and can carry the user's IP
+ * address (found in CI, Dec 10, 2026). Fieldbook doesn't use release health, so these
+ * integrations are removed everywhere.
+ */
+export const SENTRY_SESSION_INTEGRATIONS = ['ProcessSession', 'BrowserSession'] as const;
+
+export function withoutSessionTracking<T extends { name: string }>(integrations: T[]): T[] {
+  return integrations.filter(
+    (i) => !(SENTRY_SESSION_INTEGRATIONS as readonly string[]).includes(i.name),
+  );
+}
+
 /** Replace emails, bearer tokens, Supabase keys, JWTs and IP addresses inside free text. */
 export function scrubText(text: string): string {
   return text
