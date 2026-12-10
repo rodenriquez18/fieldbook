@@ -37,6 +37,7 @@ jobs:
       - run: pnpm format:check
       - run: pnpm check:spec-copy
       - run: pnpm check:test-matrix
+      - run: pnpm check:node-version
       - run: pnpm test
       - run: pnpm build
 
