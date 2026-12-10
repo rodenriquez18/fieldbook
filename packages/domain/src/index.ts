@@ -1,10 +1,13 @@
 /**
  * @fieldbook/domain: the single validation and business-rule module shared by
  * the browser, the server and the worker (spec: "Architecture", design rules).
- *
- * Business rules (statuses, money, scheduling, IDs) land here from M1 onwards,
- * as pure, unit-tested functions.
+ * Pure, unit-tested functions; the critical rules are enforced again in the database.
  */
-export { APP_ENVIRONMENTS, appEnvironmentSchema, parseAppEnvironment } from './environment.js';
-export type { AppEnvironment } from './environment.js';
-export { SPEC_VERSION } from './spec.js';
+export * from './environment.js';
+export * from './spec.js';
+export * from './rounding.js';
+export * from './money.js';
+export * from './ids.js';
+export * from './statuses.js';
+export * from './roles.js';
+export * from './program-types.js';
