@@ -1,0 +1,12 @@
+{
+  "extends": "@fieldbook/config/tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "types": ["node"],
+    "noEmit": true,
+    "declaration": false
+  },
+  "include": ["e2e", "*.config.ts"]
+}

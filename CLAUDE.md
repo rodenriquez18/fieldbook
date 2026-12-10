@@ -22,10 +22,11 @@ This repository is **Fieldbook**, Datafield's physical-world experimentation pla
 - Never invent M0-B business facts (Sam's protocol, buyer format, legal terms, expert criteria, contracting entity). Ask Rod.
 - Never claim work is done, tested or production-ready without command output that proves it.
 
-## Commands (fill in once M0-A creates them)
-- Install: `pnpm install`
-- Dev: `pnpm dev`
-- Unit tests: `pnpm test`
-- DB tests: `supabase start && supabase test db`
-- E2E: `pnpm e2e`
-- Typecheck/lint: `pnpm typecheck && pnpm lint`
+## Commands
+- Install: `pnpm install` (Node 22, pnpm 10 via `corepack enable`)
+- Dev: `pnpm dev` (web on http://localhost:3000)
+- Unit tests: `pnpm test` (Vitest)
+- DB tests: `pnpm db:start && pnpm db:test` (local Supabase in Docker, pgTAP)
+- E2E: `pnpm --filter @fieldbook/web build && pnpm e2e` (Playwright, 4-device matrix; WebKit needs `pnpm exec playwright install webkit`)
+- Typecheck/lint/format: `pnpm typecheck && pnpm lint && pnpm format:check`
+- Build: `pnpm build`
