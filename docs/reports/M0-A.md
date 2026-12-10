@@ -7,12 +7,12 @@
 
 ## Exit criteria (spec: Build plan, M0-A)
 
-| Criterion                      | Status               | Evidence                                                                                                                                                                                                                                            |
-| ------------------------------ | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Hosts chosen                   | Done                 | ADR 0002 (jobs table), ADR 0003 (Railway, same region as Supabase), docs/environments.md (Vercel project `fieldbook` = demo)                                                                                                                        |
-| Environments created           | **Partly**           | Demo created: Supabase `zgaymjcxizjlhbjmwktp` (Tokyo, kept by Rod's decision Dec 10) and Vercel project `fieldbook` with demo variables (set by Rod; not visible to Claude Code's Vercel connector). Staging and production later. Railway deferred |
-| Program 000 defined            | Done, pending review | docs/program-000.md; demo choices and the control condition are listed for Rod                                                                                                                                                                      |
-| CI green on the empty skeleton | Done                 | GitHub Actions, Dec 10, 2026: all 6 jobs green on all 7 runs (section 4)                                                                                                                                                                            |
+| Criterion                      | Status     | Evidence                                                                                                                                                                                                                                            |
+| ------------------------------ | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hosts chosen                   | Done       | ADR 0002 (jobs table), ADR 0003 (Railway, same region as Supabase), docs/environments.md (Vercel project `fieldbook` = demo)                                                                                                                        |
+| Environments created           | **Partly** | Demo created: Supabase `zgaymjcxizjlhbjmwktp` (Tokyo, kept by Rod's decision Dec 10) and Vercel project `fieldbook` with demo variables (set by Rod; not visible to Claude Code's Vercel connector). Staging and production later. Railway deferred |
+| Program 000 defined            | Done       | docs/program-000.md; control and run length are per-program choices (Rod, Dec 10); the demo uses one example of each                                                                                                                                |
+| CI green on the empty skeleton | Done       | GitHub Actions, Dec 10, 2026: all 6 jobs green on all 7 runs (section 4)                                                                                                                                                                            |
 
 ## 1. What was implemented
 
@@ -111,8 +111,8 @@ gitleaks: 10 commits scanned, no leaks found
    `main`, because GitHub only auto-closes issues from the default branch.
 2. **ffmpeg is not in the worker image yet.** It's added in M7 with the job that uses it.
 3. **ESLint 9 and TypeScript 6** instead of the newest majors (ADR 0001: ecosystem support).
-4. **ADR 0004 found contrast failures in design.md's tokens** (`--ink-faint` fails AA; input
-   borders below 3:1; several operator pairs below AAA). Options are in the ADR.
+4. **ADR 0004 found contrast failures in design.md's tokens**; Rod chose option A (Dec 10) and the
+   corrected values are now in design.md.
 5. **Repository settings can't be changed from this session** (rulesets, merge options and Projects
    are blocked for Claude Code's GitHub connection), so Rod sets them in GitHub.
 
@@ -123,9 +123,6 @@ From Rod (technical):
 - Supabase staging project (and production, later).
 - Railway is deferred: not needed until a hosted worker is (the M3 demo at the latest).
 - Branch protection: the `main` ruleset (Rod, in GitHub settings), with the required checks added once #53 is in `main`. The Project board is skipped for now.
-- ADR 0004: option A, B or C.
-- Program 000: the control condition and the marked demo choices; how a run is Verified before
-  its 30-day schedule completes.
 
 M0-B (Rod's track, issues #42-#50): Sam's protocol; Ben's buyer format and contracting entity;
 expert reviewer; legal reviewer; first manufacturer; prospective buyer; Shared Drive and service
