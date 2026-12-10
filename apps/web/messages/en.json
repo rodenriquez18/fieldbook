@@ -1,8 +1,4 @@
 {
-  "Home": {
-    "title": "Fieldbook",
-    "skeleton": "Skeleton build. Implements specification v{version}."
-  },
   "Metadata": {
     "description": "Physical-world experimentation platform"
   },
@@ -51,5 +47,36 @@
     "typeHeading": "Type",
     "sampleId": "Sample ID",
     "loading": "Loading"
+  },
+  "Shell": {
+    "navLabel": "Main",
+    "collapse": "Collapse menu",
+    "expand": "Expand menu",
+    "offline": "Offline: your work is saved on this device and will send when you're back online.",
+    "syntheticRibbon": "Synthetic demo: no real data, no real money",
+    "nav": {
+      "home": "Home",
+      "tasks": "Tasks",
+      "samples": "Samples",
+      "account": "Account"
+    },
+    "pages": {
+      "today": {
+        "title": "Today's work",
+        "empty": "Nothing is due today. Assigned runs, observations and corrections will appear here."
+      },
+      "tasks": {
+        "title": "Tasks",
+        "empty": "No tasks yet. Work assigned to you will be listed here with its due date."
+      },
+      "samples": {
+        "title": "Samples",
+        "empty": "No samples yet. Samples appear here once a run is logged and its labels are scanned."
+      },
+      "account": {
+        "title": "Account",
+        "empty": "Your profile, organisation and sign-in settings will be shown here."
+      }
+    }
   }
 }

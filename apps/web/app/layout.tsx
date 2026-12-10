@@ -8,7 +8,12 @@ import './globals.css';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('Metadata');
-  return { title: 'Fieldbook', description: t('description') };
+  return {
+    title: 'Fieldbook',
+    description: t('description'),
+    icons: { apple: '/icons/apple-touch-icon.png' },
+    appleWebApp: { capable: true, title: 'Fieldbook', statusBarStyle: 'default' },
+  };
 }
 
 export const viewport: Viewport = {

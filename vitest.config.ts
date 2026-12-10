@@ -5,6 +5,7 @@ export default defineConfig({
   resolve: {
     // Test against domain sources, not its build output.
     alias: {
+      '@/': fileURLToPath(new URL('./apps/web/', import.meta.url)),
       '@fieldbook/domain': fileURLToPath(
         new URL('./packages/domain/src/index.ts', import.meta.url),
       ),

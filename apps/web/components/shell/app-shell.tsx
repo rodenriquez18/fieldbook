@@ -1,0 +1,60 @@
+import type { ReactNode } from 'react';
+import { getTranslations } from 'next-intl/server';
+import { NavLink } from './nav-link';
+import { OPERATOR_NAV } from './nav-items';
+import { CollapsibleRail } from './rail-toggle';
+import { OfflineBanner } from './offline-banner';
+import { SyntheticRibbon } from './synthetic-ribbon';
+import { isSyntheticEnvironment } from './synthetic-env';
+
+/**
+ * Responsive shell (design.md section 3): phone bottom tab bar; tablet collapsible rail; desktop
+ * 240 px sidebar. Navigation items always show text labels.
+ */
+export async function AppShell({ children }: { children: ReactNode }) {
+  const t = await getTranslations('Shell');
+  const nav = OPERATOR_NAV.map((item) => ({ ...item, label: t(`nav.${item.labelKey}`) }));
+  const synthetic = isSyntheticEnvironment(process.env.APP_ENV);
+
+  return (
+    <div className="flex min-h-dvh flex-col">
+      {synthetic && <SyntheticRibbon label={t('syntheticRibbon')} />}
+      <OfflineBanner message={t('offline')} />
+      <div className="flex flex-1">
+        {/* Tablet rail (768–1279 px) */}
+        <nav
+          aria-label={t('navLabel')}
+          className="hidden border-r border-rule bg-surface md:block lg:hidden"
+        >
+          <CollapsibleRail collapseLabel={t('collapse')} expandLabel={t('expand')}>
+            {nav.map((n) => (
+              <NavLink key={n.href} item={n.labelKey} label={n.label} layout="rail" />
+            ))}
+          </CollapsibleRail>
+        </nav>
+        {/* Desktop sidebar (1280 px +) */}
+        <nav
+          aria-label={t('navLabel')}
+          className="hidden w-60 shrink-0 flex-col gap-1 border-r border-rule bg-surface p-3 lg:flex"
+        >
+          <p className="px-3 pt-1 pb-4 text-title font-semibold">Fieldbook</p>
+          {nav.map((n) => (
+            <NavLink key={n.href} item={n.labelKey} label={n.label} layout="sidebar" />
+          ))}
+        </nav>
+        <main className="min-w-0 flex-1 pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
+          {children}
+        </main>
+      </div>
+      {/* Phone bottom tab bar (< 768 px) */}
+      <nav
+        aria-label={t('navLabel')}
+        className="fixed inset-x-0 bottom-0 flex border-t border-rule bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
+      >
+        {nav.map((n) => (
+          <NavLink key={n.href} item={n.labelKey} label={n.label} layout="tab" />
+        ))}
+      </nav>
+    </div>
+  );
+}
