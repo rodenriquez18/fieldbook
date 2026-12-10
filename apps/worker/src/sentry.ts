@@ -13,7 +13,6 @@ export function initWorkerSentry(
     environment: env.APP_ENV,
     dataCollection: SENTRY_NO_PERSONAL_DATA,
     integrations: (defaults) => withoutSessionTracking(defaults),
-    integrations: (defaults) => withoutSessionTracking(defaults),
     tracesSampleRate: 0,
     beforeSend: (event) => scrubEvent(event),
     ...overrides,
