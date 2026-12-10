@@ -11,7 +11,11 @@ export default defineConfig({
     },
   },
   test: {
-    include: ['packages/*/src/**/*.test.ts', 'apps/*/src/**/*.test.ts'],
+    include: [
+      'packages/*/src/**/*.test.ts',
+      'apps/*/src/**/*.test.ts',
+      'apps/web/lib/**/*.test.ts',
+    ],
     // Integration tests need a running local Supabase: pnpm test:integration
     exclude: ['**/*.integration.test.ts', '**/node_modules/**'],
     environment: 'node',

@@ -5,5 +5,51 @@
   },
   "Metadata": {
     "description": "Physical-world experimentation platform"
+  },
+  "Status": {
+    "quality": {
+      "draft": "Draft",
+      "pending_review": "Pending review",
+      "needs_correction": "Needs correction",
+      "verified": "Verified",
+      "incomplete": "Incomplete",
+      "invalid": "Invalid"
+    },
+    "outcome": {
+      "successful": "Successful",
+      "partially_successful": "Partially successful",
+      "failed": "Failed",
+      "aborted_for_safety": "Aborted for safety",
+      "inconclusive": "Inconclusive"
+    },
+    "submission": {
+      "draft": "Draft",
+      "saved_on_device": "Saved on this device",
+      "sending": "Sending {percent}%",
+      "received": "Received {time}",
+      "needs_correction": "Needs correction"
+    },
+    "synthetic": "Synthetic"
+  },
+  "DesignSystem": {
+    "title": "Design system",
+    "intro": "Internal reference: every token, component and status as built. Not part of the product.",
+    "buttons": "Buttons",
+    "primary": "Log production run",
+    "secondary": "Save draft",
+    "tertiary": "View guidelines",
+    "fields": "Form fields",
+    "mixingSpeed": "Mixing speed",
+    "mixingHelp": "Enter the speed the mixer actually ran at.",
+    "targetLabel": "Target",
+    "temperature": "Process temperature",
+    "temperatureError": "Enter a number, for example 60.",
+    "statuses": "Statuses",
+    "qualityHeading": "Data quality",
+    "outcomeHeading": "Experiment outcome (always neutral: a failed experiment is valid data)",
+    "submissionHeading": "Submission state",
+    "typeHeading": "Type",
+    "sampleId": "Sample ID",
+    "loading": "Loading"
   }
 }

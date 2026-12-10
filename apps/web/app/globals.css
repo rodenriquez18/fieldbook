@@ -1,0 +1,122 @@
+/*
+ * Fieldbook design tokens (design.md section 2, contrast-corrected per ADR 0004 option A).
+ * Components use ONLY these tokens. Tailwind's default palette, shadows, radii and type sizes are
+ * switched off below, so raw colours such as bg-blue-500 do not exist in this app.
+ */
+@import 'tailwindcss';
+
+:root {
+  --paper: #f7f5f0;
+  --surface: #ffffff;
+  --surface-sunken: #efece5;
+  --ink: #1b1c1e;
+  --ink-muted: #4c4e54;
+  --ink-faint: #696b71;
+  --rule: #dad5cb;
+  --rule-strong: #968d7c;
+  --accent: #0f5d5a;
+  --accent-hover: #0b4a48;
+  --accent-tint: #e2eeed;
+  --on-accent: #ffffff;
+  --ok: #265830;
+  --ok-tint: #e5efe4;
+  --warn: #6e4800;
+  --warn-tint: #faefd7;
+  --bad: #8d261e;
+  --bad-tint: #f7e3e0;
+  --info: #34506b;
+  --info-tint: #e6ecf2;
+  --synthetic: #644915;
+  --synthetic-tint: #f3ead6;
+}
+
+@theme inline {
+  /* Colours: tokens only. */
+  --color-*: initial;
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-faint: var(--ink-faint);
+  --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-tint: var(--accent-tint);
+  --color-on-accent: var(--on-accent);
+  --color-ok: var(--ok);
+  --color-ok-tint: var(--ok-tint);
+  --color-warn: var(--warn);
+  --color-warn-tint: var(--warn-tint);
+  --color-bad: var(--bad);
+  --color-bad-tint: var(--bad-tint);
+  --color-info: var(--info);
+  --color-info-tint: var(--info-tint);
+  --color-synthetic: var(--synthetic);
+  --color-synthetic-tint: var(--synthetic-tint);
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  /* Type: IBM Plex only (loaded in app/fonts.ts); the design.md scale and no other sizes. */
+  --font-*: initial;
+  --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+  --text-*: initial;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
+  --text-dense: 0.875rem;
+  --text-dense--line-height: 1.25rem;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5rem;
+  --text-title: 1.25rem;
+  --text-title--line-height: 1.75rem;
+  --text-page: 1.5rem;
+  --text-page--line-height: 2rem;
+  --text-count: 1.875rem;
+  --text-count--line-height: 2.25rem;
+  --font-weight-*: initial;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+
+  /* Shape: 4 px inputs/buttons/badges, 6 px panels; pills only for tiny count badges. */
+  --radius-*: initial;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-full: 9999px;
+
+  /* Depth: borders, not shadows. One shadow, for floating layers only. */
+  --shadow-*: initial;
+  --shadow-float: 0 1px 2px rgb(0 0 0 / 0.06), 0 4px 12px rgb(0 0 0 / 0.08);
+
+  /* Motion: functional only. */
+  --default-transition-duration: 140ms;
+  --default-transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
+}
+
+@layer base {
+  html {
+    background-color: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    font-size: 1rem;
+    line-height: 1.5rem;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0ms !important;
+      animation-duration: 0ms !important;
+    }
+  }
+}
