@@ -10,5 +10,5 @@ milestone report, so Rod can update the master spec.
 | --------------------------------------- | ----------------------------------------------------- | ------------------------------------------------ |
 | [0001](0001-stack-and-monorepo.md)      | Stack and monorepo                                    | Accepted                                         |
 | [0002](0002-job-queue.md)               | Job queue: `jobs` table with `FOR UPDATE SKIP LOCKED` | Accepted (Rod, Dec 9, 2026)                      |
-| [0003](0003-worker-hosting.md)          | Worker hosting: Railway, Singapore                    | Accepted (Rod, Dec 9, 2026)                      |
+| [0003](0003-worker-hosting.md)          | Worker hosting: Railway, same region as Supabase      | Accepted (Rod, Dec 9, 2026)                      |
 | [0004](0004-fonts-and-design-tokens.md) | Fonts and design tokens                               | Proposed: token contrast fixes need Rod's choice |
