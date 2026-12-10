@@ -31,24 +31,26 @@ Define these as CSS variables (Tailwind theme) and **use only tokens**, never ra
 
 ### Colour
 
+Values corrected for contrast on Dec 10, 2026 (ADR 0004, option A): every text pair meets AA, operator pairs meet AAA, input borders meet 3:1.
+
 | Token | Value | Use |
 | --- | --- | --- |
 | `--paper` | `#F7F5F0` | App background (warm off-white) |
 | `--surface` | `#FFFFFF` | Panels, tables, inputs |
 | `--surface-sunken` | `#EFECE5` | Table header, read-only target values, code blocks |
 | `--ink` | `#1B1C1E` | Primary text |
-| `--ink-muted` | `#55585E` | Secondary text, labels, units |
-| `--ink-faint` | `#7A7D83` | Placeholders and hints only (never essential text) |
+| `--ink-muted` | `#4C4E54` | Secondary text, labels, units |
+| `--ink-faint` | `#696B71` | Placeholders and hints only (never essential text) |
 | `--rule` | `#DAD5CB` | 1 px borders and dividers |
-| `--rule-strong` | `#B5AFA3` | Input borders, table header bottom rule |
-| `--accent` | `#0F5F5C` | Primary actions, links, focus ring, selected state (deep teal) |
+| `--rule-strong` | `#968D7C` | Input borders, table header bottom rule |
+| `--accent` | `#0F5D5A` | Primary actions, links, focus ring, selected state (deep teal) |
 | `--accent-hover` | `#0B4A48` | Hover/pressed |
 | `--accent-tint` | `#E2EEED` | Selected rows, active nav background |
-| `--ok` / `--ok-tint` | `#2E6B3A` / `#E5EFE4` | Data quality **Verified**, sync OK |
-| `--warn` / `--warn-tint` | `#8A5A00` / `#FAEFD7` | Needs correction, overdue, flags |
-| `--bad` / `--bad-tint` | `#A12B22` / `#F7E3E0` | **Invalid** data, safety incidents, destructive actions |
+| `--ok` / `--ok-tint` | `#265830` / `#E5EFE4` | Data quality **Verified**, sync OK |
+| `--warn` / `--warn-tint` | `#6E4800` / `#FAEFD7` | Needs correction, overdue, flags |
+| `--bad` / `--bad-tint` | `#8D261E` / `#F7E3E0` | **Invalid** data, safety incidents, destructive actions |
 | `--info` / `--info-tint` | `#34506B` / `#E6ECF2` | Experiment outcomes, unscheduled, informational |
-| `--synthetic` / `--synthetic-tint` | `#6B4E16` / `#F3EAD6` | The "SYNTHETIC" marker on Program 000 everywhere |
+| `--synthetic` / `--synthetic-tint` | `#644915` / `#F3EAD6` | The "SYNTHETIC" marker on Program 000 everywhere |
 
 **Meaning rules:**
 - Red (`--bad`) is only for data-quality problems, safety and destructive actions.
