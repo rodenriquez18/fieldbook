@@ -7,12 +7,12 @@
 
 ## Exit criteria (spec: Build plan, M0-A)
 
-| Criterion                      | Status               | Evidence                                                                                                                                                                                                                   |
-| ------------------------------ | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Hosts chosen                   | Done                 | ADR 0002 (jobs table), ADR 0003 (Railway, same region as Supabase), docs/environments.md (Vercel `fieldbook` and `fieldbook-demo`)                                                                                         |
-| Environments created           | **Partly**           | One Supabase project exists (`zgaymjcxizjlhbjmwktp`), but in Tokyo (`ap-northeast-1`), not Singapore, and its role (demo or staging) is unconfirmed. Vercel team pending. Railway deferred until a hosted worker is needed |
-| Program 000 defined            | Done, pending review | docs/program-000.md; demo choices and the control condition are listed for Rod                                                                                                                                             |
-| CI green on the empty skeleton | Done                 | GitHub Actions, Dec 10, 2026: all 6 jobs green on all 7 runs (section 4)                                                                                                                                                   |
+| Criterion                      | Status               | Evidence                                                                                                                                                                                          |
+| ------------------------------ | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hosts chosen                   | Done                 | ADR 0002 (jobs table), ADR 0003 (Railway, same region as Supabase), docs/environments.md (Vercel `fieldbook` and `fieldbook-demo`)                                                                |
+| Environments created           | **Partly**           | Demo Supabase project created (`zgaymjcxizjlhbjmwktp`, Tokyo, kept there by Rod's decision Dec 10). Staging and production later. Vercel project not yet visible to Claude Code. Railway deferred |
+| Program 000 defined            | Done, pending review | docs/program-000.md; demo choices and the control condition are listed for Rod                                                                                                                    |
+| CI green on the empty skeleton | Done                 | GitHub Actions, Dec 10, 2026: all 6 jobs green on all 7 runs (section 4)                                                                                                                          |
 
 ## 1. What was implemented
 
