@@ -37,8 +37,14 @@ jobs:
       - run: pnpm format:check
       - run: pnpm check:spec-copy
       - run: pnpm check:test-matrix
+      - run: pnpm check:node-version
       - run: pnpm test
       - run: pnpm build
+      # Vercel runs only apps/web's own build script, from a clean checkout (issue #60).
+      - name: Web app builds on its own, as on Vercel
+        run: |
+          rm -rf packages/*/dist apps/web/.next
+          cd apps/web && pnpm run build
 
   db:
     name: db (pgTAP)

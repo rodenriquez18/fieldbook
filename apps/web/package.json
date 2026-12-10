@@ -3,9 +3,12 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "pnpm --filter '@fieldbook/web^...' --if-present run build && next build",
     "start": "next start",
     "typecheck": "tsc --noEmit"
   },
