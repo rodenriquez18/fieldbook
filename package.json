@@ -1,0 +1,26 @@
+{
+  "name": "fieldbook",
+  "private": true,
+  "description": "Fieldbook: Datafield's physical-world experimentation platform",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22.12 <23"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @fieldbook/web dev",
+    "build": "pnpm -r --if-present build",
+    "typecheck": "pnpm --filter @fieldbook/domain build && pnpm -r --if-present typecheck",
+    "lint": "eslint . --max-warnings=0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check:spec-copy": "node scripts/check-spec-copy.mjs"
+  },
+  "devDependencies": {
+    "@fieldbook/config": "workspace:*",
+    "@next/eslint-plugin-next": "16.5.1",
+    "@types/node": "22.20.7",
+    "eslint": "9.39.5",
+    "prettier": "3.10.2",
+    "typescript": "6.0.3"
+  }
+}
