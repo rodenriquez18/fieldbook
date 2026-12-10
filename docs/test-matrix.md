@@ -13,8 +13,8 @@ needs every row passing.
 ## Summary
 
 - Defined: 69
-- Passing: 0
-- Not yet: 69
+- Passing: 1
+- Not yet: 68
 
 ## Acceptance tests
 
@@ -69,7 +69,7 @@ needs every row passing.
 | QA-047 | Calibration expires during an active program | Affected measurements flagged; new runs paused | M9 | — | not yet |
 | QA-048 | Sample destroyed during measurement | Later observations Not applicable, with reason | M6 | — | not yet |
 | QA-049 | Confidential identifier inside an instrument attachment | Disclosure prevented; release blocked | M12 | — | not yet |
-| QA-050 | Admin tries to delete approved audit history | Blocked | M1 | — | not yet |
+| QA-050 | Admin tries to delete approved audit history | Blocked | M1 | supabase/tests/database/020-audit-log.test.sql | passing (local pgTAP, Dec 10, 2026) |
 | QA-051 | Two admins try to override a hard blocker (safety, agreement, data rights, equipment, hazardous-work personnel, storage) | No override path in the UI, API or database; assignment stays locked | M5 | — | not yet |
 | QA-052 | Conditional requirement overridden | Allowed only with reason and second approver; recorded as an escalation | M5 | — | not yet |
 | QA-053 | Synthetic program run verified and "earned" | Only a simulation-ledger entry; no real ledger entry, payable or payment; payment API refuses | M11 | — | not yet |
