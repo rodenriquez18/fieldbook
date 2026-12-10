@@ -36,6 +36,7 @@ jobs:
       - run: pnpm lint
       - run: pnpm format:check
       - run: pnpm check:spec-copy
+      - run: pnpm check:test-matrix
       - run: pnpm test
       - run: pnpm build
 
