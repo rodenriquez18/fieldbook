@@ -1,7 +1,6 @@
 # 0004: Fonts and design tokens
 
-- **Status:** Proposed. Fonts and token mechanics are decided by design.md; the contrast
-  corrections below need Rod's choice before M2 implements the tokens.
+- **Status:** Accepted (Rod, Dec 10, 2026: option A, corrected values everywhere)
 - **Spec:** "Interface design"; design.md sections 2 and 5
 
 ## Fonts (decided by design.md)
@@ -63,11 +62,11 @@ design.md says: "Adjust shades if any pair fails WCAG AA (AAA on operator screen
 
 ### Options for Rod
 
-- **A. Adopt the corrected values everywhere (recommended).** One palette, every screen meets the
+- **A. Adopt the corrected values everywhere (recommended; chosen).** One palette, every screen meets the
   stricter operator target, and the visual change is slight (each colour is a little darker).
 - B. Keep design.md's values on staff screens and use the corrected values only on operator
   screens. Meets the rule, but two palettes to maintain and test.
 - C. Fix only the AA failures (`--ink-faint`, `--rule-strong`) and accept AA on operator screens.
   This contradicts the spec's AAA requirement, so it would be a recorded divergence.
 
-If A or B is chosen, design.md's token table should be updated to match (Rod's master copy).
+**Decision:** option A. design.md's token table in this repository was updated on Dec 10, 2026. If Rod keeps a separate master copy of design.md, it needs the same values.
