@@ -61,6 +61,10 @@ jobs:
       # Fresh, isolated local stack every run: migrations apply from scratch.
       - run: pnpm exec supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor
       - run: pnpm db:test
+      - name: Worker integration tests (QA-046) against the local stack
+        run: |
+          eval "$(scripts/local-supabase-env.sh)"
+          pnpm test:integration
       - if: always()
         run: pnpm exec supabase stop --no-backup
 
@@ -118,7 +122,11 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: docker build -f apps/worker/Dockerfile -t fieldbook-worker:ci .
-      - name: Worker refuses to start without APP_ENV, starts with it
+      - name: Worker refuses to start without its configuration
         run: |
-          if docker run --rm fieldbook-worker:ci; then echo "expected failure without APP_ENV"; exit 1; fi
-          docker run --rm -e APP_ENV=local fieldbook-worker:ci
+          set +e
+          out=$(docker run --rm fieldbook-worker:ci 2>&1); rc=$?
+          echo "$out"; [ $rc -ne 0 ] && grep -q "APP_ENV must be one of" <<<"$out" || exit 1
+          out=$(docker run --rm -e APP_ENV=local fieldbook-worker:ci 2>&1); rc=$?
+          echo "$out"; [ $rc -ne 0 ] && grep -q "fieldbook-worker ready" <<<"$out" \
+            && grep -q "SUPABASE_URL is required" <<<"$out" || exit 1

@@ -13,8 +13,8 @@ needs every row passing.
 ## Summary
 
 - Defined: 69
-- Passing: 1
-- Not yet: 68
+- Passing: 2
+- Not yet: 67
 
 ## Acceptance tests
 
@@ -65,7 +65,7 @@ needs every row passing.
 | QA-043 | Operator signs out of a shared device with drafts | Next user can't see or submit them | M6 | — | not yet |
 | QA-044 | Manufacturer requests another company's evidence by storage path | Access denied | M7 | — | not yet |
 | QA-045 | Non-approver calls payment approval through the API | Denied | M11 | — | not yet |
-| QA-046 | Worker crashes after a job's side effects, before acknowledging | Retry doesn't repeat side effects | M1 | — | not yet |
+| QA-046 | Worker crashes after a job's side effects, before acknowledging | Retry doesn't repeat side effects | M1 | apps/worker/src/queue.integration.test.ts; apps/worker/src/runner.test.ts; supabase/tests/database/030-job-queue.test.sql | passing (local, Dec 10, 2026) |
 | QA-047 | Calibration expires during an active program | Affected measurements flagged; new runs paused | M9 | — | not yet |
 | QA-048 | Sample destroyed during measurement | Later observations Not applicable, with reason | M6 | — | not yet |
 | QA-049 | Confidential identifier inside an instrument attachment | Disclosure prevented; release blocked | M12 | — | not yet |

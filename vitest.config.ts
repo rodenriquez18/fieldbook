@@ -12,6 +12,8 @@ export default defineConfig({
   },
   test: {
     include: ['packages/*/src/**/*.test.ts', 'apps/*/src/**/*.test.ts'],
+    // Integration tests need a running local Supabase: pnpm test:integration
+    exclude: ['**/*.integration.test.ts', '**/node_modules/**'],
     environment: 'node',
     restoreMocks: true,
   },
