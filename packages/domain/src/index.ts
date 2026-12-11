@@ -12,3 +12,6 @@ export * from './statuses.js';
 export * from './roles.js';
 export * from './program-types.js';
 export * from './telemetry.js';
+export * from './schedule.js';
+export * from './photo-quality.js';
+export * from './release.js';
