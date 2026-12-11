@@ -1,0 +1,101 @@
+-- Fixture for the M3 slice tests. Include after rls.psql, as postgres, once `t` exists:
+--   create temp table t (name text primary key, id uuid) on commit drop;
+--   \ir ../helpers/slice.psql
+--   select pg_temp.slice_fixture('synthetic', '901', 'MFR-901');
+-- Creates a small published protocol (two variables at production, two at observation, day 0
+-- and day 7 with a required photo), a locked prediction, a qualified manufacturer with an
+-- agreement (not yet accepted) and an assignment, one planned run R001, and the people:
+-- <prefix>_owner, <prefix>_operator (manufacturer) and shared Datafield staff.
+-- Names in t are prefixed with the program code, e.g. '901.program', '901.run'.
+
+create function pg_temp.slice_fixture(p_type public.program_type, p_code text, p_org_code text,
+  p_terms public.payment_terms default 'at_completion')
+returns void
+language plpgsql as $$
+declare
+  k text := p_code || '.';
+  v_program uuid; v_protocol uuid; v_cond uuid; v_org uuid; v_q uuid; v_ag uuid; v_as uuid;
+  v_pred public.model_predictions;
+  v_user uuid;
+begin
+  insert into public.programs (code, name, program_type, status)
+  values (p_code, 'Synthetic test program ' || p_code, p_type, 'active') returning id into v_program;
+  insert into public.program_confidential (program_id, research_question)
+  values (v_program, 'SECRET objective ' || p_code);
+  insert into public.protocol_versions (program_id, version) values (v_program, 1) returning id into v_protocol;
+  insert into public.variables (protocol_version_id, key, name, role, data_type, unit, stage, target,
+    tolerance, levels, expected_min, expected_max, hard_min, hard_max, sort_order)
+  values
+    (v_protocol, 'temp', 'Temperature', 'independent', 'number', '°C', 'production', null, 2, '{25,60}', 15, 80, null, null, 1),
+    (v_protocol, 'thickness', 'Thickness', 'controlled', 'number', 'µm', 'production', 100, 10, null, 60, 160, 0, null, 2),
+    (v_protocol, 'blistering', 'Blistering', 'dependent', 'boolean', null, 'observation', null, null, null, null, null, null, null, 3),
+    (v_protocol, 'rating', 'Rating', 'dependent', 'integer', 'rating 0-5', 'observation', null, null, null, 0, 5, 0, 5, 4),
+    (v_protocol, 'photo', 'Photo', 'dependent', 'photo', null, 'observation', null, null, null, null, null, null, null, 5);
+  insert into public.design_conditions (protocol_version_id, code, targets)
+  values (v_protocol, 'C1', '{"temp": 25}') returning id into v_cond;
+  insert into public.sample_groups (protocol_version_id, name, samples_per_run, storage)
+  values (v_protocol, 'Panel', 1, '90 % RH');
+  insert into public.observation_templates (protocol_version_id, day_offset, variable_keys, photo_required)
+  values (v_protocol, 0, '{blistering,rating}', true), (v_protocol, 7, '{blistering,rating}', true);
+  update public.protocol_versions set status = 'published', published_at = now() where id = v_protocol;
+
+  insert into public.model_predictions (program_id, protocol_version_id, provider, model_id, prompt, predictions, rubric_version)
+  values (v_program, v_protocol, 'synthetic', 'synthetic-test-model', 'Will it blister?', '{"C1": {"blisters": false}}', 'demo-1')
+  returning * into v_pred;
+  update public.model_predictions set locked_at = now(), sha256 = private.prediction_sha256(v_pred) where id = v_pred.id;
+
+  insert into public.organizations (kind, code, name, time_zone)
+  values ('manufacturer', p_org_code, 'Synthetic ' || p_org_code, 'Asia/Manila') returning id into v_org;
+  insert into public.program_qualifications (program_id, organization_id) values (v_program, v_org) returning id into v_q;
+  insert into public.qualification_items (qualification_id, label, kind, status)
+  values (v_q, 'Safety in place', 'hard_blocker', 'passed');
+  update public.program_qualifications set status = 'passed', decided_at = now() where id = v_q;
+  insert into public.agreements (program_id, organization_id, version, currency, rate_per_run_minor, payment_terms)
+  values (v_program, v_org, 1, 'USD', 100000, p_terms) returning id into v_ag;
+  insert into public.assignments (program_id, organization_id, protocol_version_id, qualification_id, contract_value_minor)
+  values (v_program, v_org, v_protocol, v_q, 150000) returning id into v_as;
+
+  insert into t values (k || 'program', v_program), (k || 'protocol', v_protocol), (k || 'condition', v_cond),
+    (k || 'org', v_org), (k || 'qualification', v_q), (k || 'agreement', v_ag), (k || 'assignment', v_as),
+    (k || 'prediction', v_pred.id);
+  insert into public.runs (program_id, protocol_version_id, design_condition_id, assignment_id, run_number)
+  values (v_program, v_protocol, v_cond, v_as, 1) returning id into v_user;
+  insert into t values (k || 'run', v_user);
+
+  v_user := pg_temp.create_user('owner@' || lower(p_org_code) || '.example.test');
+  perform pg_temp.add_member(v_user, v_org, '{company_owner}');
+  insert into t values (k || 'owner', v_user);
+  v_user := pg_temp.create_user('operator@' || lower(p_org_code) || '.example.test');
+  perform pg_temp.add_member(v_user, v_org, '{operator}');
+  insert into t values (k || 'operator', v_user);
+end $$;
+
+-- Datafield staff, once per test: df_designer, df_reviewer, df_reviewer2, df_expert, df_approver.
+create function pg_temp.staff_fixture() returns void
+language plpgsql as $$
+declare
+  v_df uuid := pg_temp.create_org('datafield', 'DATAFIELD');
+  v_user uuid;
+  r record;
+begin
+  insert into t values ('df', v_df);
+  for r in select * from (values ('df_designer', '{program_designer}'), ('df_reviewer', '{data_reviewer}'),
+                                 ('df_reviewer2', '{data_reviewer}'), ('df_expert', '{expert_reviewer}'),
+                                 ('df_approver', '{payment_approver}')) x (name, roles) loop
+    v_user := pg_temp.create_user(replace(r.name, '_', '-') || '@datafield.example.test');
+    perform pg_temp.add_member(v_user, v_df, r.roles::public.app_role[]);
+    insert into t values (r.name, v_user);
+  end loop;
+end $$;
+
+-- Put a stored object behind an evidence row, as a completed upload would (tests only).
+create function pg_temp.fake_upload(p_evidence uuid) returns void
+language plpgsql as $$
+begin
+  insert into storage.objects (bucket_id, name, metadata)
+  select 'evidence-originals', e.storage_path, jsonb_build_object('size', e.byte_size)
+    from public.evidence e where e.id = p_evidence;
+end $$;
+
+create function pg_temp.id(p_name text) returns uuid
+language sql stable as $$ select id from t where name = p_name; $$;

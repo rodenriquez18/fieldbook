@@ -23,6 +23,164 @@ export type Database = {
   };
   public: {
     Tables: {
+      agreement_acceptances: {
+        Row: {
+          accepted_at: string;
+          accepted_by: string;
+          agreement_id: string;
+          id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          accepted_at?: string;
+          accepted_by: string;
+          agreement_id: string;
+          id?: string;
+        };
+        Update: {
+          accepted_at?: string;
+          accepted_by?: string;
+          agreement_id?: string;
+          id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'agreement_acceptances_accepted_by_fkey';
+            columns: ['accepted_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'agreement_acceptances_agreement_id_fkey';
+            columns: ['agreement_id'];
+            isOneToOne: true;
+            referencedRelation: 'agreements';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      agreements: {
+        Row: {
+          created_at: string;
+          currency: string;
+          id: string;
+          organization_id: string;
+          partial_data_terms: string;
+          payment_terms: Database['public']['Enums']['payment_terms'];
+          permitted_uses: string[];
+          program_id: string;
+          rate_per_run_minor: number;
+          rounding_rule: string;
+          terms_text: string;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          currency: string;
+          id?: string;
+          organization_id: string;
+          partial_data_terms?: string;
+          payment_terms?: Database['public']['Enums']['payment_terms'];
+          permitted_uses?: string[];
+          program_id: string;
+          rate_per_run_minor: number;
+          rounding_rule?: string;
+          terms_text?: string;
+          version: number;
+        };
+        Update: {
+          created_at?: string;
+          currency?: string;
+          id?: string;
+          organization_id?: string;
+          partial_data_terms?: string;
+          payment_terms?: Database['public']['Enums']['payment_terms'];
+          permitted_uses?: string[];
+          program_id?: string;
+          rate_per_run_minor?: number;
+          rounding_rule?: string;
+          terms_text?: string;
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'agreements_organization_id_fkey';
+            columns: ['organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'organizations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'agreements_program_id_fkey';
+            columns: ['program_id'];
+            isOneToOne: false;
+            referencedRelation: 'programs';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      assignments: {
+        Row: {
+          contract_value_minor: number;
+          created_at: string;
+          id: string;
+          organization_id: string;
+          program_id: string;
+          protocol_version_id: string;
+          qualification_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          contract_value_minor: number;
+          created_at?: string;
+          id?: string;
+          organization_id: string;
+          program_id: string;
+          protocol_version_id: string;
+          qualification_id: string;
+        };
+        Update: {
+          contract_value_minor?: number;
+          created_at?: string;
+          id?: string;
+          organization_id?: string;
+          program_id?: string;
+          protocol_version_id?: string;
+          qualification_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'assignments_organization_id_fkey';
+            columns: ['organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'organizations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'assignments_program_id_fkey';
+            columns: ['program_id'];
+            isOneToOne: false;
+            referencedRelation: 'programs';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'assignments_protocol_version_id_fkey';
+            columns: ['protocol_version_id'];
+            isOneToOne: false;
+            referencedRelation: 'protocol_versions';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'assignments_qualification_id_fkey';
+            columns: ['qualification_id'];
+            isOneToOne: false;
+            referencedRelation: 'program_qualifications';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       audit_log: {
         Row: {
           action: string;
@@ -56,6 +214,506 @@ export type Database = {
           organization_id?: string | null;
         };
         Relationships: [];
+      };
+      custody_events: {
+        Row: {
+          actor: string | null;
+          at: string;
+          id: string;
+          kind: Database['public']['Enums']['custody_kind'];
+          note: string;
+          sample_id: string;
+          scan_method: Database['public']['Enums']['scan_method'] | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          actor?: string | null;
+          at?: string;
+          id?: string;
+          kind: Database['public']['Enums']['custody_kind'];
+          note?: string;
+          sample_id: string;
+          scan_method?: Database['public']['Enums']['scan_method'] | null;
+        };
+        Update: {
+          actor?: string | null;
+          at?: string;
+          id?: string;
+          kind?: Database['public']['Enums']['custody_kind'];
+          note?: string;
+          sample_id?: string;
+          scan_method?: Database['public']['Enums']['scan_method'] | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'custody_events_actor_fkey';
+            columns: ['actor'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'custody_events_sample_id_fkey';
+            columns: ['sample_id'];
+            isOneToOne: false;
+            referencedRelation: 'samples';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      dataset_releases: {
+        Row: {
+          built_at: string | null;
+          created_at: string;
+          created_by: string | null;
+          generator_version: string;
+          id: string;
+          include_partial: boolean;
+          manifest: Json | null;
+          manifest_sha256: string | null;
+          manufacturer_codes: NonNullable<Json>;
+          program_id: string;
+          release_kind: Database['public']['Enums']['release_kind'];
+          released_at: string | null;
+          rules_version: string;
+          status: Database['public']['Enums']['release_status'];
+          storage_prefix: string | null;
+          version: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          built_at?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          generator_version: string;
+          id?: string;
+          include_partial?: boolean;
+          manifest?: Json | null;
+          manifest_sha256?: string | null;
+          manufacturer_codes?: NonNullable<Json>;
+          program_id: string;
+          release_kind: Database['public']['Enums']['release_kind'];
+          released_at?: string | null;
+          rules_version: string;
+          status?: Database['public']['Enums']['release_status'];
+          storage_prefix?: string | null;
+          version: string;
+        };
+        Update: {
+          built_at?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          generator_version?: string;
+          id?: string;
+          include_partial?: boolean;
+          manifest?: Json | null;
+          manifest_sha256?: string | null;
+          manufacturer_codes?: NonNullable<Json>;
+          program_id?: string;
+          release_kind?: Database['public']['Enums']['release_kind'];
+          released_at?: string | null;
+          rules_version?: string;
+          status?: Database['public']['Enums']['release_status'];
+          storage_prefix?: string | null;
+          version?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'dataset_releases_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'dataset_releases_program_id_fkey';
+            columns: ['program_id'];
+            isOneToOne: false;
+            referencedRelation: 'programs';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      design_conditions: {
+        Row: {
+          code: string;
+          id: string;
+          is_control: boolean;
+          label: string;
+          protocol_version_id: string;
+          replicates: number;
+          targets: NonNullable<Json>;
+        };
+        ComputedFields: never;
+        Insert: {
+          code: string;
+          id?: string;
+          is_control?: boolean;
+          label?: string;
+          protocol_version_id: string;
+          replicates?: number;
+          targets?: NonNullable<Json>;
+        };
+        Update: {
+          code?: string;
+          id?: string;
+          is_control?: boolean;
+          label?: string;
+          protocol_version_id?: string;
+          replicates?: number;
+          targets?: NonNullable<Json>;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'design_conditions_protocol_version_id_fkey';
+            columns: ['protocol_version_id'];
+            isOneToOne: false;
+            referencedRelation: 'protocol_versions';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      deviations: {
+        Row: {
+          actual_value: number;
+          created_at: string;
+          id: string;
+          measurement_id: string;
+          note: string;
+          protocol_breaking: boolean;
+          run_id: string;
+          target_value: number;
+          tolerance: number;
+          variable_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          actual_value: number;
+          created_at?: string;
+          id?: string;
+          measurement_id: string;
+          note: string;
+          protocol_breaking?: boolean;
+          run_id: string;
+          target_value: number;
+          tolerance: number;
+          variable_id: string;
+        };
+        Update: {
+          actual_value?: number;
+          created_at?: string;
+          id?: string;
+          measurement_id?: string;
+          note?: string;
+          protocol_breaking?: boolean;
+          run_id?: string;
+          target_value?: number;
+          tolerance?: number;
+          variable_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'deviations_measurement_id_fkey';
+            columns: ['measurement_id'];
+            isOneToOne: true;
+            referencedRelation: 'measurements';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'deviations_run_id_fkey';
+            columns: ['run_id'];
+            isOneToOne: false;
+            referencedRelation: 'runs';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'deviations_variable_id_fkey';
+            columns: ['variable_id'];
+            isOneToOne: false;
+            referencedRelation: 'variables';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      evidence: {
+        Row: {
+          byte_size: number;
+          capture_method: Database['public']['Enums']['capture_method'];
+          capture_session_id: string | null;
+          client_captured_at: string | null;
+          created_at: string;
+          device: string;
+          height: number | null;
+          id: string;
+          kind: Database['public']['Enums']['evidence_kind'];
+          mime_type: string;
+          observation_id: string | null;
+          quality: NonNullable<Json>;
+          quality_override_reason: string | null;
+          received_at: string | null;
+          request_id: string;
+          run_id: string;
+          sample_id: string | null;
+          server_quality: Json | null;
+          sha256: string;
+          sha256_verified_at: string | null;
+          status: Database['public']['Enums']['evidence_status'];
+          storage_path: string;
+          uploaded_by: string | null;
+          width: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          byte_size: number;
+          capture_method: Database['public']['Enums']['capture_method'];
+          capture_session_id?: string | null;
+          client_captured_at?: string | null;
+          created_at?: string;
+          device?: string;
+          height?: number | null;
+          id?: string;
+          kind: Database['public']['Enums']['evidence_kind'];
+          mime_type: string;
+          observation_id?: string | null;
+          quality?: NonNullable<Json>;
+          quality_override_reason?: string | null;
+          received_at?: string | null;
+          request_id: string;
+          run_id: string;
+          sample_id?: string | null;
+          server_quality?: Json | null;
+          sha256: string;
+          sha256_verified_at?: string | null;
+          status?: Database['public']['Enums']['evidence_status'];
+          storage_path: string;
+          uploaded_by?: string | null;
+          width?: number | null;
+        };
+        Update: {
+          byte_size?: number;
+          capture_method?: Database['public']['Enums']['capture_method'];
+          capture_session_id?: string | null;
+          client_captured_at?: string | null;
+          created_at?: string;
+          device?: string;
+          height?: number | null;
+          id?: string;
+          kind?: Database['public']['Enums']['evidence_kind'];
+          mime_type?: string;
+          observation_id?: string | null;
+          quality?: NonNullable<Json>;
+          quality_override_reason?: string | null;
+          received_at?: string | null;
+          request_id?: string;
+          run_id?: string;
+          sample_id?: string | null;
+          server_quality?: Json | null;
+          sha256?: string;
+          sha256_verified_at?: string | null;
+          status?: Database['public']['Enums']['evidence_status'];
+          storage_path?: string;
+          uploaded_by?: string | null;
+          width?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'evidence_observation_id_fkey';
+            columns: ['observation_id'];
+            isOneToOne: false;
+            referencedRelation: 'observations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'evidence_run_id_fkey';
+            columns: ['run_id'];
+            isOneToOne: false;
+            referencedRelation: 'runs';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'evidence_sample_id_fkey';
+            columns: ['sample_id'];
+            isOneToOne: false;
+            referencedRelation: 'samples';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'evidence_uploaded_by_fkey';
+            columns: ['uploaded_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      evidence_derivatives: {
+        Row: {
+          byte_size: number;
+          created_at: string;
+          evidence_id: string;
+          height: number;
+          id: string;
+          kind: string;
+          sha256: string;
+          storage_path: string;
+          width: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          byte_size: number;
+          created_at?: string;
+          evidence_id: string;
+          height: number;
+          id?: string;
+          kind: string;
+          sha256: string;
+          storage_path: string;
+          width: number;
+        };
+        Update: {
+          byte_size?: number;
+          created_at?: string;
+          evidence_id?: string;
+          height?: number;
+          id?: string;
+          kind?: string;
+          sha256?: string;
+          storage_path?: string;
+          width?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'evidence_derivatives_evidence_id_fkey';
+            columns: ['evidence_id'];
+            isOneToOne: false;
+            referencedRelation: 'evidence';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      expert_annotations: {
+        Row: {
+          alternatives: string;
+          author: string;
+          confidence: Database['public']['Enums']['confidence_level'];
+          created_at: string;
+          evidence_ids: string[];
+          id: string;
+          level: Database['public']['Enums']['annotation_level'];
+          limitations: string;
+          linked_run_ids: string[];
+          run_id: string;
+          statement: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          alternatives?: string;
+          author: string;
+          confidence: Database['public']['Enums']['confidence_level'];
+          created_at?: string;
+          evidence_ids?: string[];
+          id?: string;
+          level: Database['public']['Enums']['annotation_level'];
+          limitations?: string;
+          linked_run_ids?: string[];
+          run_id: string;
+          statement: string;
+        };
+        Update: {
+          alternatives?: string;
+          author?: string;
+          confidence?: Database['public']['Enums']['confidence_level'];
+          created_at?: string;
+          evidence_ids?: string[];
+          id?: string;
+          level?: Database['public']['Enums']['annotation_level'];
+          limitations?: string;
+          linked_run_ids?: string[];
+          run_id?: string;
+          statement?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'expert_annotations_author_fkey';
+            columns: ['author'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'expert_annotations_run_id_fkey';
+            columns: ['run_id'];
+            isOneToOne: false;
+            referencedRelation: 'runs';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      flags: {
+        Row: {
+          created_at: string;
+          detail: string;
+          id: string;
+          kind: string;
+          measurement_id: string | null;
+          observation_id: string | null;
+          risk_weight: number;
+          run_id: string;
+          sample_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          detail?: string;
+          id?: string;
+          kind: string;
+          measurement_id?: string | null;
+          observation_id?: string | null;
+          risk_weight?: number;
+          run_id: string;
+          sample_id?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          detail?: string;
+          id?: string;
+          kind?: string;
+          measurement_id?: string | null;
+          observation_id?: string | null;
+          risk_weight?: number;
+          run_id?: string;
+          sample_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'flags_measurement_id_fkey';
+            columns: ['measurement_id'];
+            isOneToOne: false;
+            referencedRelation: 'measurements';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'flags_observation_id_fkey';
+            columns: ['observation_id'];
+            isOneToOne: false;
+            referencedRelation: 'observations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'flags_run_id_fkey';
+            columns: ['run_id'];
+            isOneToOne: false;
+            referencedRelation: 'runs';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'flags_sample_id_fkey';
+            columns: ['sample_id'];
+            isOneToOne: false;
+            referencedRelation: 'samples';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       invites: {
         Row: {
@@ -204,6 +862,182 @@ export type Database = {
         };
         Relationships: [];
       };
+      ledger_entries: {
+        Row: {
+          amount_minor: number;
+          assignment_id: string;
+          created_at: string;
+          created_by: string | null;
+          currency: string;
+          id: string;
+          idempotency_key: string;
+          kind: Database['public']['Enums']['ledger_kind'];
+          organization_id: string;
+          program_id: string;
+          run_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_minor: number;
+          assignment_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          currency: string;
+          id?: string;
+          idempotency_key: string;
+          kind: Database['public']['Enums']['ledger_kind'];
+          organization_id: string;
+          program_id: string;
+          run_id?: string | null;
+        };
+        Update: {
+          amount_minor?: number;
+          assignment_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          currency?: string;
+          id?: string;
+          idempotency_key?: string;
+          kind?: Database['public']['Enums']['ledger_kind'];
+          organization_id?: string;
+          program_id?: string;
+          run_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'ledger_entries_assignment_id_fkey';
+            columns: ['assignment_id'];
+            isOneToOne: false;
+            referencedRelation: 'assignments';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'ledger_entries_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'ledger_entries_organization_id_fkey';
+            columns: ['organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'organizations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'ledger_entries_program_id_fkey';
+            columns: ['program_id'];
+            isOneToOne: false;
+            referencedRelation: 'programs';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'ledger_entries_run_id_fkey';
+            columns: ['run_id'];
+            isOneToOne: false;
+            referencedRelation: 'runs';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      measurements: {
+        Row: {
+          id: string;
+          note: string;
+          observation_id: string | null;
+          out_of_expected_range: boolean;
+          outside_tolerance: boolean;
+          received_at: string;
+          recorded_by: string | null;
+          run_id: string;
+          sample_id: string | null;
+          source: string;
+          stage: Database['public']['Enums']['record_stage'];
+          target_value: number | null;
+          unit: string | null;
+          value_boolean: boolean | null;
+          value_number: number | null;
+          value_text: string | null;
+          variable_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: string;
+          note?: string;
+          observation_id?: string | null;
+          out_of_expected_range?: boolean;
+          outside_tolerance?: boolean;
+          received_at?: string;
+          recorded_by?: string | null;
+          run_id: string;
+          sample_id?: string | null;
+          source?: string;
+          stage: Database['public']['Enums']['record_stage'];
+          target_value?: number | null;
+          unit?: string | null;
+          value_boolean?: boolean | null;
+          value_number?: number | null;
+          value_text?: string | null;
+          variable_id: string;
+        };
+        Update: {
+          id?: string;
+          note?: string;
+          observation_id?: string | null;
+          out_of_expected_range?: boolean;
+          outside_tolerance?: boolean;
+          received_at?: string;
+          recorded_by?: string | null;
+          run_id?: string;
+          sample_id?: string | null;
+          source?: string;
+          stage?: Database['public']['Enums']['record_stage'];
+          target_value?: number | null;
+          unit?: string | null;
+          value_boolean?: boolean | null;
+          value_number?: number | null;
+          value_text?: string | null;
+          variable_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'measurements_observation_id_fkey';
+            columns: ['observation_id'];
+            isOneToOne: false;
+            referencedRelation: 'observations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'measurements_recorded_by_fkey';
+            columns: ['recorded_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'measurements_run_id_fkey';
+            columns: ['run_id'];
+            isOneToOne: false;
+            referencedRelation: 'runs';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'measurements_sample_id_fkey';
+            columns: ['sample_id'];
+            isOneToOne: false;
+            referencedRelation: 'samples';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'measurements_variable_id_fkey';
+            columns: ['variable_id'];
+            isOneToOne: false;
+            referencedRelation: 'variables';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       membership_roles: {
         Row: {
           granted_at: string;
@@ -274,6 +1108,223 @@ export type Database = {
           },
         ];
       };
+      model_predictions: {
+        Row: {
+          confidence: number | null;
+          config: NonNullable<Json>;
+          context: string;
+          created_at: string;
+          id: string;
+          locked_at: string | null;
+          model_id: string;
+          predicted_at: string;
+          predictions: NonNullable<Json>;
+          program_id: string;
+          prompt: string;
+          protocol_version_id: string;
+          provider: string;
+          response: string;
+          rubric_version: string;
+          sha256: string | null;
+          system_instructions: string;
+          tools: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          confidence?: number | null;
+          config?: NonNullable<Json>;
+          context?: string;
+          created_at?: string;
+          id?: string;
+          locked_at?: string | null;
+          model_id: string;
+          predicted_at?: string;
+          predictions: NonNullable<Json>;
+          program_id: string;
+          prompt: string;
+          protocol_version_id: string;
+          provider: string;
+          response?: string;
+          rubric_version: string;
+          sha256?: string | null;
+          system_instructions?: string;
+          tools?: string;
+        };
+        Update: {
+          confidence?: number | null;
+          config?: NonNullable<Json>;
+          context?: string;
+          created_at?: string;
+          id?: string;
+          locked_at?: string | null;
+          model_id?: string;
+          predicted_at?: string;
+          predictions?: NonNullable<Json>;
+          program_id?: string;
+          prompt?: string;
+          protocol_version_id?: string;
+          provider?: string;
+          response?: string;
+          rubric_version?: string;
+          sha256?: string | null;
+          system_instructions?: string;
+          tools?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'model_predictions_program_id_fkey';
+            columns: ['program_id'];
+            isOneToOne: false;
+            referencedRelation: 'programs';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'model_predictions_protocol_version_id_fkey';
+            columns: ['protocol_version_id'];
+            isOneToOne: false;
+            referencedRelation: 'protocol_versions';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      observation_templates: {
+        Row: {
+          day_offset: number;
+          id: string;
+          late_limit_days: number;
+          optional: boolean;
+          photo_required: boolean;
+          protocol_version_id: string;
+          variable_keys: string[];
+          window_days: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          day_offset: number;
+          id?: string;
+          late_limit_days?: number;
+          optional?: boolean;
+          photo_required?: boolean;
+          protocol_version_id: string;
+          variable_keys?: string[];
+          window_days?: number;
+        };
+        Update: {
+          day_offset?: number;
+          id?: string;
+          late_limit_days?: number;
+          optional?: boolean;
+          photo_required?: boolean;
+          protocol_version_id?: string;
+          variable_keys?: string[];
+          window_days?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'observation_templates_protocol_version_id_fkey';
+            columns: ['protocol_version_id'];
+            isOneToOne: false;
+            referencedRelation: 'protocol_versions';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      observations: {
+        Row: {
+          actual_day_offset: number | null;
+          created_at: string;
+          day_offset: number | null;
+          id: string;
+          kind: Database['public']['Enums']['observation_kind'];
+          late: boolean;
+          late_until: string | null;
+          note: string;
+          received_at: string | null;
+          request_id: string | null;
+          run_id: string;
+          sample_id: string;
+          scan_method: Database['public']['Enums']['scan_method'] | null;
+          status: Database['public']['Enums']['observation_status'];
+          submitted_at: string | null;
+          submitted_by: string | null;
+          template_id: string | null;
+          window_end: string | null;
+          window_start: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          actual_day_offset?: number | null;
+          created_at?: string;
+          day_offset?: number | null;
+          id?: string;
+          kind: Database['public']['Enums']['observation_kind'];
+          late?: boolean;
+          late_until?: string | null;
+          note?: string;
+          received_at?: string | null;
+          request_id?: string | null;
+          run_id: string;
+          sample_id: string;
+          scan_method?: Database['public']['Enums']['scan_method'] | null;
+          status?: Database['public']['Enums']['observation_status'];
+          submitted_at?: string | null;
+          submitted_by?: string | null;
+          template_id?: string | null;
+          window_end?: string | null;
+          window_start?: string | null;
+        };
+        Update: {
+          actual_day_offset?: number | null;
+          created_at?: string;
+          day_offset?: number | null;
+          id?: string;
+          kind?: Database['public']['Enums']['observation_kind'];
+          late?: boolean;
+          late_until?: string | null;
+          note?: string;
+          received_at?: string | null;
+          request_id?: string | null;
+          run_id?: string;
+          sample_id?: string;
+          scan_method?: Database['public']['Enums']['scan_method'] | null;
+          status?: Database['public']['Enums']['observation_status'];
+          submitted_at?: string | null;
+          submitted_by?: string | null;
+          template_id?: string | null;
+          window_end?: string | null;
+          window_start?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'observations_run_id_fkey';
+            columns: ['run_id'];
+            isOneToOne: false;
+            referencedRelation: 'runs';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'observations_sample_id_fkey';
+            columns: ['sample_id'];
+            isOneToOne: false;
+            referencedRelation: 'samples';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'observations_submitted_by_fkey';
+            columns: ['submitted_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'observations_template_id_fkey';
+            columns: ['template_id'];
+            isOneToOne: false;
+            referencedRelation: 'observation_templates';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       organizations: {
         Row: {
           code: string;
@@ -302,6 +1353,62 @@ export type Database = {
         };
         Relationships: [];
       };
+      payments: {
+        Row: {
+          amount_minor: number;
+          approved_by: string | null;
+          assignment_id: string;
+          created_at: string;
+          currency: string;
+          id: string;
+          idempotency_key: string;
+          program_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_minor: number;
+          approved_by?: string | null;
+          assignment_id: string;
+          created_at?: string;
+          currency: string;
+          id?: string;
+          idempotency_key: string;
+          program_id: string;
+        };
+        Update: {
+          amount_minor?: number;
+          approved_by?: string | null;
+          assignment_id?: string;
+          created_at?: string;
+          currency?: string;
+          id?: string;
+          idempotency_key?: string;
+          program_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'payments_approved_by_fkey';
+            columns: ['approved_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'payments_assignment_id_fkey';
+            columns: ['assignment_id'];
+            isOneToOne: false;
+            referencedRelation: 'assignments';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'payments_program_id_fkey';
+            columns: ['program_id'];
+            isOneToOne: false;
+            referencedRelation: 'programs';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       profiles: {
         Row: {
           created_at: string;
@@ -327,12 +1434,736 @@ export type Database = {
         };
         Relationships: [];
       };
+      program_confidential: {
+        Row: {
+          hypothesis: string;
+          intended_use: string;
+          program_id: string;
+          research_question: string;
+          target_capability: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          hypothesis?: string;
+          intended_use?: string;
+          program_id: string;
+          research_question?: string;
+          target_capability?: string;
+        };
+        Update: {
+          hypothesis?: string;
+          intended_use?: string;
+          program_id?: string;
+          research_question?: string;
+          target_capability?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'program_confidential_program_id_fkey';
+            columns: ['program_id'];
+            isOneToOne: true;
+            referencedRelation: 'programs';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      program_qualifications: {
+        Row: {
+          created_at: string;
+          decided_at: string | null;
+          decided_by: string | null;
+          id: string;
+          organization_id: string;
+          program_id: string;
+          status: Database['public']['Enums']['qualification_status'];
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          id?: string;
+          organization_id: string;
+          program_id: string;
+          status?: Database['public']['Enums']['qualification_status'];
+        };
+        Update: {
+          created_at?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          id?: string;
+          organization_id?: string;
+          program_id?: string;
+          status?: Database['public']['Enums']['qualification_status'];
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'program_qualifications_decided_by_fkey';
+            columns: ['decided_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'program_qualifications_organization_id_fkey';
+            columns: ['organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'organizations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'program_qualifications_program_id_fkey';
+            columns: ['program_id'];
+            isOneToOne: false;
+            referencedRelation: 'programs';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      programs: {
+        Row: {
+          code: string;
+          created_at: string;
+          expert_verification: boolean;
+          id: string;
+          name: string;
+          program_type: Database['public']['Enums']['program_type'];
+          status: Database['public']['Enums']['program_status'];
+        };
+        ComputedFields: never;
+        Insert: {
+          code: string;
+          created_at?: string;
+          expert_verification?: boolean;
+          id?: string;
+          name: string;
+          program_type: Database['public']['Enums']['program_type'];
+          status?: Database['public']['Enums']['program_status'];
+        };
+        Update: {
+          code?: string;
+          created_at?: string;
+          expert_verification?: boolean;
+          id?: string;
+          name?: string;
+          program_type?: Database['public']['Enums']['program_type'];
+          status?: Database['public']['Enums']['program_status'];
+        };
+        Relationships: [];
+      };
+      protocol_versions: {
+        Row: {
+          acceptance_criteria: string;
+          created_at: string;
+          id: string;
+          photo_protocol: string;
+          program_id: string;
+          published_at: string | null;
+          safety_stop: string;
+          status: Database['public']['Enums']['protocol_status'];
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          acceptance_criteria?: string;
+          created_at?: string;
+          id?: string;
+          photo_protocol?: string;
+          program_id: string;
+          published_at?: string | null;
+          safety_stop?: string;
+          status?: Database['public']['Enums']['protocol_status'];
+          version: number;
+        };
+        Update: {
+          acceptance_criteria?: string;
+          created_at?: string;
+          id?: string;
+          photo_protocol?: string;
+          program_id?: string;
+          published_at?: string | null;
+          safety_stop?: string;
+          status?: Database['public']['Enums']['protocol_status'];
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'protocol_versions_program_id_fkey';
+            columns: ['program_id'];
+            isOneToOne: false;
+            referencedRelation: 'programs';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      qualification_items: {
+        Row: {
+          escalated_by: string | null;
+          escalation_reason: string | null;
+          id: string;
+          kind: Database['public']['Enums']['qualification_item_kind'];
+          label: string;
+          note: string;
+          qualification_id: string;
+          second_approver: string | null;
+          status: Database['public']['Enums']['qualification_item_status'];
+        };
+        ComputedFields: never;
+        Insert: {
+          escalated_by?: string | null;
+          escalation_reason?: string | null;
+          id?: string;
+          kind: Database['public']['Enums']['qualification_item_kind'];
+          label: string;
+          note?: string;
+          qualification_id: string;
+          second_approver?: string | null;
+          status?: Database['public']['Enums']['qualification_item_status'];
+        };
+        Update: {
+          escalated_by?: string | null;
+          escalation_reason?: string | null;
+          id?: string;
+          kind?: Database['public']['Enums']['qualification_item_kind'];
+          label?: string;
+          note?: string;
+          qualification_id?: string;
+          second_approver?: string | null;
+          status?: Database['public']['Enums']['qualification_item_status'];
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'qualification_items_escalated_by_fkey';
+            columns: ['escalated_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'qualification_items_qualification_id_fkey';
+            columns: ['qualification_id'];
+            isOneToOne: false;
+            referencedRelation: 'program_qualifications';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'qualification_items_second_approver_fkey';
+            columns: ['second_approver'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      release_items: {
+        Row: {
+          included: boolean;
+          outcome: Database['public']['Enums']['run_outcome'] | null;
+          quality_status: Database['public']['Enums']['data_quality'];
+          reason: string;
+          release_id: string;
+          run_id: string;
+          source_revision: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          included: boolean;
+          outcome?: Database['public']['Enums']['run_outcome'] | null;
+          quality_status: Database['public']['Enums']['data_quality'];
+          reason: string;
+          release_id: string;
+          run_id: string;
+          source_revision: number;
+        };
+        Update: {
+          included?: boolean;
+          outcome?: Database['public']['Enums']['run_outcome'] | null;
+          quality_status?: Database['public']['Enums']['data_quality'];
+          reason?: string;
+          release_id?: string;
+          run_id?: string;
+          source_revision?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'release_items_release_id_fkey';
+            columns: ['release_id'];
+            isOneToOne: false;
+            referencedRelation: 'dataset_releases';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'release_items_run_id_fkey';
+            columns: ['run_id'];
+            isOneToOne: false;
+            referencedRelation: 'runs';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      reviews: {
+        Row: {
+          decided_at: string;
+          decision: Database['public']['Enums']['review_decision'];
+          id: string;
+          note: string;
+          outcome: Database['public']['Enums']['run_outcome'] | null;
+          reviewer: string;
+          revision: number;
+          run_id: string;
+          stage: Database['public']['Enums']['review_stage'];
+        };
+        ComputedFields: never;
+        Insert: {
+          decided_at?: string;
+          decision: Database['public']['Enums']['review_decision'];
+          id?: string;
+          note?: string;
+          outcome?: Database['public']['Enums']['run_outcome'] | null;
+          reviewer: string;
+          revision: number;
+          run_id: string;
+          stage: Database['public']['Enums']['review_stage'];
+        };
+        Update: {
+          decided_at?: string;
+          decision?: Database['public']['Enums']['review_decision'];
+          id?: string;
+          note?: string;
+          outcome?: Database['public']['Enums']['run_outcome'] | null;
+          reviewer?: string;
+          revision?: number;
+          run_id?: string;
+          stage?: Database['public']['Enums']['review_stage'];
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'reviews_reviewer_fkey';
+            columns: ['reviewer'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'reviews_run_id_fkey';
+            columns: ['run_id'];
+            isOneToOne: false;
+            referencedRelation: 'runs';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      runs: {
+        Row: {
+          agreement_id: string | null;
+          assignment_id: string | null;
+          code: string | null;
+          committed_at: string | null;
+          committed_by: string | null;
+          created_at: string;
+          currency: string | null;
+          design_condition_id: string;
+          expert_status: Database['public']['Enums']['expert_status'];
+          id: string;
+          outcome: Database['public']['Enums']['run_outcome'] | null;
+          payment_terms: Database['public']['Enums']['payment_terms'] | null;
+          produced_at: string | null;
+          production_logged_by: string | null;
+          production_received_at: string | null;
+          production_request_id: string | null;
+          program_id: string;
+          proposed_outcome: Database['public']['Enums']['run_outcome'] | null;
+          protocol_version_id: string;
+          quality_status: Database['public']['Enums']['data_quality'];
+          rate_minor: number | null;
+          revision: number;
+          run_number: number;
+          stage: Database['public']['Enums']['run_stage'];
+          terms_version: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          agreement_id?: string | null;
+          assignment_id?: string | null;
+          code?: never;
+          committed_at?: string | null;
+          committed_by?: string | null;
+          created_at?: string;
+          currency?: string | null;
+          design_condition_id: string;
+          expert_status?: Database['public']['Enums']['expert_status'];
+          id?: string;
+          outcome?: Database['public']['Enums']['run_outcome'] | null;
+          payment_terms?: Database['public']['Enums']['payment_terms'] | null;
+          produced_at?: string | null;
+          production_logged_by?: string | null;
+          production_received_at?: string | null;
+          production_request_id?: string | null;
+          program_id: string;
+          proposed_outcome?: Database['public']['Enums']['run_outcome'] | null;
+          protocol_version_id: string;
+          quality_status?: Database['public']['Enums']['data_quality'];
+          rate_minor?: number | null;
+          revision?: number;
+          run_number: number;
+          stage?: Database['public']['Enums']['run_stage'];
+          terms_version?: number | null;
+        };
+        Update: {
+          agreement_id?: string | null;
+          assignment_id?: string | null;
+          code?: never;
+          committed_at?: string | null;
+          committed_by?: string | null;
+          created_at?: string;
+          currency?: string | null;
+          design_condition_id?: string;
+          expert_status?: Database['public']['Enums']['expert_status'];
+          id?: string;
+          outcome?: Database['public']['Enums']['run_outcome'] | null;
+          payment_terms?: Database['public']['Enums']['payment_terms'] | null;
+          produced_at?: string | null;
+          production_logged_by?: string | null;
+          production_received_at?: string | null;
+          production_request_id?: string | null;
+          program_id?: string;
+          proposed_outcome?: Database['public']['Enums']['run_outcome'] | null;
+          protocol_version_id?: string;
+          quality_status?: Database['public']['Enums']['data_quality'];
+          rate_minor?: number | null;
+          revision?: number;
+          run_number?: number;
+          stage?: Database['public']['Enums']['run_stage'];
+          terms_version?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'runs_agreement_id_fkey';
+            columns: ['agreement_id'];
+            isOneToOne: false;
+            referencedRelation: 'agreements';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'runs_assignment_id_fkey';
+            columns: ['assignment_id'];
+            isOneToOne: false;
+            referencedRelation: 'assignments';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'runs_committed_by_fkey';
+            columns: ['committed_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'runs_design_condition_id_fkey';
+            columns: ['design_condition_id'];
+            isOneToOne: false;
+            referencedRelation: 'design_conditions';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'runs_production_logged_by_fkey';
+            columns: ['production_logged_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'runs_program_id_fkey';
+            columns: ['program_id'];
+            isOneToOne: false;
+            referencedRelation: 'programs';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'runs_protocol_version_id_fkey';
+            columns: ['protocol_version_id'];
+            isOneToOne: false;
+            referencedRelation: 'protocol_versions';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      sample_groups: {
+        Row: {
+          container: string;
+          id: string;
+          name: string;
+          protocol_version_id: string;
+          samples_per_run: number;
+          storage: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          container?: string;
+          id?: string;
+          name: string;
+          protocol_version_id: string;
+          samples_per_run: number;
+          storage?: string;
+        };
+        Update: {
+          container?: string;
+          id?: string;
+          name?: string;
+          protocol_version_id?: string;
+          samples_per_run?: number;
+          storage?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'sample_groups_protocol_version_id_fkey';
+            columns: ['protocol_version_id'];
+            isOneToOne: false;
+            referencedRelation: 'protocol_versions';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      samples: {
+        Row: {
+          code: string;
+          created_at: string;
+          id: string;
+          labelled_at: string | null;
+          run_id: string;
+          sample_group_id: string;
+          sample_number: number;
+          status: Database['public']['Enums']['sample_status'];
+          storage_condition: string;
+          storage_location: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          code: string;
+          created_at?: string;
+          id?: string;
+          labelled_at?: string | null;
+          run_id: string;
+          sample_group_id: string;
+          sample_number: number;
+          status?: Database['public']['Enums']['sample_status'];
+          storage_condition?: string;
+          storage_location?: string;
+        };
+        Update: {
+          code?: string;
+          created_at?: string;
+          id?: string;
+          labelled_at?: string | null;
+          run_id?: string;
+          sample_group_id?: string;
+          sample_number?: number;
+          status?: Database['public']['Enums']['sample_status'];
+          storage_condition?: string;
+          storage_location?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'samples_run_id_fkey';
+            columns: ['run_id'];
+            isOneToOne: false;
+            referencedRelation: 'runs';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'samples_sample_group_id_fkey';
+            columns: ['sample_group_id'];
+            isOneToOne: false;
+            referencedRelation: 'sample_groups';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      simulation_ledger_entries: {
+        Row: {
+          amount_minor: number;
+          assignment_id: string;
+          created_at: string;
+          created_by: string | null;
+          currency: string;
+          id: string;
+          idempotency_key: string;
+          kind: Database['public']['Enums']['ledger_kind'];
+          organization_id: string;
+          program_id: string;
+          run_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_minor: number;
+          assignment_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          currency: string;
+          id?: string;
+          idempotency_key: string;
+          kind: Database['public']['Enums']['ledger_kind'];
+          organization_id: string;
+          program_id: string;
+          run_id?: string | null;
+        };
+        Update: {
+          amount_minor?: number;
+          assignment_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          currency?: string;
+          id?: string;
+          idempotency_key?: string;
+          kind?: Database['public']['Enums']['ledger_kind'];
+          organization_id?: string;
+          program_id?: string;
+          run_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'simulation_ledger_entries_assignment_id_fkey';
+            columns: ['assignment_id'];
+            isOneToOne: false;
+            referencedRelation: 'assignments';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'simulation_ledger_entries_organization_id_fkey';
+            columns: ['organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'organizations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'simulation_ledger_entries_program_id_fkey';
+            columns: ['program_id'];
+            isOneToOne: false;
+            referencedRelation: 'programs';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'simulation_ledger_entries_run_id_fkey';
+            columns: ['run_id'];
+            isOneToOne: false;
+            referencedRelation: 'runs';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      variables: {
+        Row: {
+          choices: string[] | null;
+          data_type: Database['public']['Enums']['variable_type'];
+          expected_max: number | null;
+          expected_min: number | null;
+          hard_max: number | null;
+          hard_min: number | null;
+          id: string;
+          key: string;
+          levels: number[] | null;
+          method: string;
+          name: string;
+          protocol_version_id: string;
+          role: Database['public']['Enums']['variable_role'];
+          sort_order: number;
+          stage: Database['public']['Enums']['record_stage'];
+          target: number | null;
+          tolerance: number | null;
+          unit: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          choices?: string[] | null;
+          data_type: Database['public']['Enums']['variable_type'];
+          expected_max?: number | null;
+          expected_min?: number | null;
+          hard_max?: number | null;
+          hard_min?: number | null;
+          id?: string;
+          key: string;
+          levels?: number[] | null;
+          method?: string;
+          name: string;
+          protocol_version_id: string;
+          role: Database['public']['Enums']['variable_role'];
+          sort_order?: number;
+          stage: Database['public']['Enums']['record_stage'];
+          target?: number | null;
+          tolerance?: number | null;
+          unit?: string | null;
+        };
+        Update: {
+          choices?: string[] | null;
+          data_type?: Database['public']['Enums']['variable_type'];
+          expected_max?: number | null;
+          expected_min?: number | null;
+          hard_max?: number | null;
+          hard_min?: number | null;
+          id?: string;
+          key?: string;
+          levels?: number[] | null;
+          method?: string;
+          name?: string;
+          protocol_version_id?: string;
+          role?: Database['public']['Enums']['variable_role'];
+          sort_order?: number;
+          stage?: Database['public']['Enums']['record_stage'];
+          target?: number | null;
+          tolerance?: number | null;
+          unit?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'variables_protocol_version_id_fkey';
+            columns: ['protocol_version_id'];
+            isOneToOne: false;
+            referencedRelation: 'protocol_versions';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
     };
     Views: {
-      [_ in never]: never;
+      earnings_by_organization: {
+        Row: {
+          currency: string;
+          earned_minor: number | null;
+          organization_id: string;
+          payable_minor: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: 'ledger_entries_organization_id_fkey';
+            columns: ['organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'organizations';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
     };
     Functions: {
+      accept_agreement: { Args: { p_agreement: string }; Returns: string };
       accept_invite: { Args: { p_token: string }; Returns: string };
+      add_expert_annotation: {
+        Args: {
+          p_alternatives?: string;
+          p_confidence: Database['public']['Enums']['confidence_level'];
+          p_evidence_ids: string[];
+          p_level: Database['public']['Enums']['annotation_level'];
+          p_limitations?: string;
+          p_linked_run_ids?: string[];
+          p_run: string;
+          p_statement: string;
+        };
+        Returns: string;
+      };
+      approve_payment: {
+        Args: { p_assignment: string; p_idempotency_key: string };
+        Returns: string;
+      };
       claim_job: {
         Args: { p_types?: string[]; p_worker: string };
         Returns: {
@@ -359,7 +2190,9 @@ export type Database = {
           isSetofReturn: true;
         };
       };
+      commit_run: { Args: { p_run: string }; Returns: string };
       complete_job: { Args: { p_job: string; p_worker: string }; Returns: boolean };
+      confirm_evidence: { Args: { p_evidence: string }; Returns: string };
       create_invite: {
         Args: {
           p_email: string;
@@ -371,6 +2204,15 @@ export type Database = {
           token: string;
         }[];
       };
+      create_release: {
+        Args: {
+          p_generator_version: string;
+          p_include_partial: boolean;
+          p_program: string;
+          p_version: string;
+        };
+        Returns: string;
+      };
       enqueue_job: {
         Args: {
           p_idempotency_key: string;
@@ -379,6 +2221,16 @@ export type Database = {
           p_run_after?: string;
           p_timeout_seconds?: number;
           p_type: string;
+        };
+        Returns: string;
+      };
+      expert_verify_run: {
+        Args: {
+          p_decision: Database['public']['Enums']['review_decision'];
+          p_note?: string;
+          p_outcome: Database['public']['Enums']['run_outcome'];
+          p_revision: number;
+          p_run: string;
         };
         Returns: string;
       };
@@ -398,10 +2250,98 @@ export type Database = {
           status: string;
         }[];
       };
+      lock_model_prediction: { Args: { p_prediction: string }; Returns: string };
+      log_production: {
+        Args: { p_produced_at: string; p_request_id: string; p_run: string; p_values: Json };
+        Returns: string;
+      };
+      propose_outcome: {
+        Args: { p_outcome: Database['public']['Enums']['run_outcome']; p_run: string };
+        Returns: undefined;
+      };
+      publish_protocol_version: { Args: { p_version: string }; Returns: string };
+      publish_release: { Args: { p_release: string }; Returns: string };
+      record_evidence_processing: {
+        Args: { p_derivatives: Json; p_evidence: string; p_server_quality: Json; p_sha256: string };
+        Returns: undefined;
+      };
       record_job_effect: { Args: { p_effect: string; p_job: string }; Returns: boolean };
+      record_release_build: {
+        Args: {
+          p_manifest: Json;
+          p_manifest_sha256: string;
+          p_release: string;
+          p_storage_prefix: string;
+        };
+        Returns: undefined;
+      };
+      record_unscheduled_observation: {
+        Args: {
+          p_note?: string;
+          p_request_id: string;
+          p_sample: string;
+          p_scan_method: Database['public']['Enums']['scan_method'];
+          p_values: Json;
+        };
+        Returns: string;
+      };
+      register_evidence: {
+        Args: {
+          p_byte_size: number;
+          p_capture_method: Database['public']['Enums']['capture_method'];
+          p_capture_session: string;
+          p_client_captured_at: string;
+          p_device: string;
+          p_height: number;
+          p_kind: Database['public']['Enums']['evidence_kind'];
+          p_mime_type: string;
+          p_observation: string;
+          p_override_reason: string;
+          p_quality: Json;
+          p_request_id: string;
+          p_run: string;
+          p_sample: string;
+          p_sha256: string;
+          p_width: number;
+        };
+        Returns: {
+          evidence_id: string;
+          storage_path: string;
+        }[];
+      };
       resend_invite: { Args: { p_invite: string }; Returns: string };
       retry_dead_job: { Args: { p_job: string }; Returns: boolean };
+      review_run: {
+        Args: {
+          p_decision: Database['public']['Enums']['review_decision'];
+          p_note?: string;
+          p_outcome: Database['public']['Enums']['run_outcome'];
+          p_revision: number;
+          p_run: string;
+        };
+        Returns: string;
+      };
       revoke_invite: { Args: { p_invite: string }; Returns: undefined };
+      scan_sample: {
+        Args: { p_code: string; p_method: Database['public']['Enums']['scan_method'] };
+        Returns: {
+          open_observation_id: string;
+          run_id: string;
+          sample_code: string;
+          sample_id: string;
+        }[];
+      };
+      simulate_days_passing: { Args: { p_days: number; p_run: string }; Returns: undefined };
+      submit_observation: {
+        Args: {
+          p_note?: string;
+          p_observation: string;
+          p_request_id: string;
+          p_scan_method: Database['public']['Enums']['scan_method'];
+          p_values: Json;
+        };
+        Returns: string;
+      };
       write_audit_event: {
         Args: {
           p_action: string;
@@ -415,6 +2355,8 @@ export type Database = {
       };
     };
     Enums: {
+      annotation_level:
+        'observed_fact' | 'interpretation' | 'hypothesis' | 'supported_causal_conclusion';
       app_role:
         | 'admin'
         | 'program_designer'
@@ -425,9 +2367,51 @@ export type Database = {
         | 'company_owner'
         | 'supervisor'
         | 'operator';
+      capture_method: 'in_app' | 'file_picker';
+      confidence_level: 'low' | 'medium' | 'high';
+      custody_kind:
+        'created' | 'labelled' | 'scanned' | 'moved' | 'label_reprinted' | 'consumed' | 'disposed';
+      data_quality:
+        'draft' | 'pending_review' | 'needs_correction' | 'verified' | 'incomplete' | 'invalid';
+      evidence_kind: 'photo' | 'video';
+      evidence_status: 'pending_upload' | 'received';
+      expert_status: 'not_required' | 'pending' | 'verified';
       job_status: 'queued' | 'running' | 'succeeded' | 'failed' | 'dead';
+      ledger_kind:
+        | 'earned'
+        | 'payable'
+        | 'approved'
+        | 'released'
+        | 'confirmed'
+        | 'void'
+        | 'reversal'
+        | 'variance';
       membership_status: 'active' | 'disabled';
+      observation_kind: 'scheduled' | 'unscheduled';
+      observation_status:
+        'scheduled' | 'submitted' | 'needs_correction' | 'verified' | 'missed' | 'not_applicable';
       organization_kind: 'datafield' | 'manufacturer' | 'expert_partner';
+      payment_terms: 'at_completion' | 'per_verified_run';
+      program_status: 'designing' | 'active' | 'closed';
+      program_type: 'draft' | 'synthetic' | 'internal_test' | 'real';
+      protocol_status: 'draft' | 'published';
+      qualification_item_kind: 'hard_blocker' | 'conditional';
+      qualification_item_status: 'open' | 'passed' | 'escalated' | 'failed';
+      qualification_status: 'in_progress' | 'passed' | 'failed';
+      record_stage: 'setup' | 'production' | 'observation';
+      release_kind: 'synthetic_demo' | 'commercial';
+      release_status:
+        'draft' | 'building' | 'built' | 'released' | 'superseded' | 'withdrawn' | 'recalled';
+      review_decision: 'verified' | 'needs_correction' | 'invalid';
+      review_stage: 'data' | 'expert';
+      run_outcome:
+        'successful' | 'partially_successful' | 'failed' | 'aborted_for_safety' | 'inconclusive';
+      run_stage: 'planned' | 'committed' | 'produced';
+      sample_status:
+        'awaiting_label' | 'active' | 'consumed' | 'destroyed' | 'lost' | 'transferred';
+      scan_method: 'camera' | 'typed';
+      variable_role: 'independent' | 'controlled' | 'dependent' | 'observed';
+      variable_type: 'number' | 'integer' | 'boolean' | 'single_choice' | 'text' | 'photo';
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -542,6 +2526,12 @@ export const Constants = {
   },
   public: {
     Enums: {
+      annotation_level: [
+        'observed_fact',
+        'interpretation',
+        'hypothesis',
+        'supported_causal_conclusion',
+      ],
       app_role: [
         'admin',
         'program_designer',
@@ -553,9 +2543,82 @@ export const Constants = {
         'supervisor',
         'operator',
       ],
+      capture_method: ['in_app', 'file_picker'],
+      confidence_level: ['low', 'medium', 'high'],
+      custody_kind: [
+        'created',
+        'labelled',
+        'scanned',
+        'moved',
+        'label_reprinted',
+        'consumed',
+        'disposed',
+      ],
+      data_quality: [
+        'draft',
+        'pending_review',
+        'needs_correction',
+        'verified',
+        'incomplete',
+        'invalid',
+      ],
+      evidence_kind: ['photo', 'video'],
+      evidence_status: ['pending_upload', 'received'],
+      expert_status: ['not_required', 'pending', 'verified'],
       job_status: ['queued', 'running', 'succeeded', 'failed', 'dead'],
+      ledger_kind: [
+        'earned',
+        'payable',
+        'approved',
+        'released',
+        'confirmed',
+        'void',
+        'reversal',
+        'variance',
+      ],
       membership_status: ['active', 'disabled'],
+      observation_kind: ['scheduled', 'unscheduled'],
+      observation_status: [
+        'scheduled',
+        'submitted',
+        'needs_correction',
+        'verified',
+        'missed',
+        'not_applicable',
+      ],
       organization_kind: ['datafield', 'manufacturer', 'expert_partner'],
+      payment_terms: ['at_completion', 'per_verified_run'],
+      program_status: ['designing', 'active', 'closed'],
+      program_type: ['draft', 'synthetic', 'internal_test', 'real'],
+      protocol_status: ['draft', 'published'],
+      qualification_item_kind: ['hard_blocker', 'conditional'],
+      qualification_item_status: ['open', 'passed', 'escalated', 'failed'],
+      qualification_status: ['in_progress', 'passed', 'failed'],
+      record_stage: ['setup', 'production', 'observation'],
+      release_kind: ['synthetic_demo', 'commercial'],
+      release_status: [
+        'draft',
+        'building',
+        'built',
+        'released',
+        'superseded',
+        'withdrawn',
+        'recalled',
+      ],
+      review_decision: ['verified', 'needs_correction', 'invalid'],
+      review_stage: ['data', 'expert'],
+      run_outcome: [
+        'successful',
+        'partially_successful',
+        'failed',
+        'aborted_for_safety',
+        'inconclusive',
+      ],
+      run_stage: ['planned', 'committed', 'produced'],
+      sample_status: ['awaiting_label', 'active', 'consumed', 'destroyed', 'lost', 'transferred'],
+      scan_method: ['camera', 'typed'],
+      variable_role: ['independent', 'controlled', 'dependent', 'observed'],
+      variable_type: ['number', 'integer', 'boolean', 'single_choice', 'text', 'photo'],
     },
   },
 } as const;
