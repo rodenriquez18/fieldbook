@@ -30,7 +30,7 @@ export interface OutboxItem {
   readonly runId: string;
   readonly sampleId: string;
   readonly scanMethod: 'camera' | 'typed';
-  readonly values: Record<string, { value: number | boolean | string; note?: string }>;
+  readonly values: Record<string, { value: unknown; unit?: string; note?: string }>;
   readonly note: string;
   readonly photo: OutboxPhoto | null;
   evidenceId?: string;

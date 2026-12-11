@@ -82,6 +82,13 @@ begin
   delete from public.agreements;
   delete from public.qualification_items;
   delete from public.program_qualifications;
+  delete from public.design_warning_acks;
+  delete from public.design_allocations;
+  delete from public.expert_approvals;
+  delete from public.expert_profiles;
+  delete from public.guideline_acks;
+  delete from public.guidelines;
+  delete from public.program_templates;
   delete from public.model_predictions;
   delete from public.observation_templates;
   delete from public.sample_groups;

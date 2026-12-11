@@ -1,0 +1,124 @@
+import { notFound } from 'next/navigation';
+import { getTranslations } from 'next-intl/server';
+import { PageHeader } from '@/components/shell/page-header';
+import { SyntheticMarker } from '@/components/ui/synthetic-marker';
+import { ProductionForm } from '../../../runs/[id]/production-form';
+import { ObservationForm } from '../../../samples/[id]/observation-form';
+import { requireActiveUser } from '@/lib/auth/session';
+import { createClient } from '@/lib/supabase/server';
+import { FORM_VARIABLE_COLUMNS, toFormVariable } from '@/lib/work/form-variables';
+
+/**
+ * Preview (spec: Templates > the preview shows exactly what an operator will see on a phone):
+ * the real operator forms, at phone width, for the latest version and its first condition.
+ * Nothing can be submitted from here.
+ */
+export default async function PreviewPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const user = await requireActiveUser();
+  const t = await getTranslations('Design');
+  const s = await getTranslations('Status');
+  const supabase = await createClient();
+  const { data: program } = await supabase
+    .from('programs')
+    .select('id, code, name, program_type')
+    .eq('id', id)
+    .maybeSingle();
+  if (!program) notFound();
+  const { data: version } = await supabase
+    .from('protocol_versions')
+    .select('id, version, photo_protocol')
+    .eq('program_id', id)
+    .order('version', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (!version) notFound();
+  const [{ data: vars }, { data: conds }, { data: tmpls }, { data: guides }] = await Promise.all([
+    supabase
+      .from('variables')
+      .select(FORM_VARIABLE_COLUMNS)
+      .eq('protocol_version_id', version.id)
+      .order('sort_order'),
+    supabase
+      .from('design_conditions')
+      .select('code, label, targets')
+      .eq('protocol_version_id', version.id)
+      .order('code')
+      .limit(1),
+    supabase
+      .from('observation_templates')
+      .select('day_offset, variable_keys, photo_required')
+      .eq('protocol_version_id', version.id)
+      .order('day_offset'),
+    supabase
+      .from('guidelines')
+      .select('kind, body')
+      .eq('protocol_version_id', version.id)
+      .order('kind'),
+  ]);
+  const condition = conds?.[0];
+  const targets = (condition?.targets ?? {}) as Record<string, unknown>;
+  const production = (vars ?? [])
+    .filter((v) => v.stage !== 'observation')
+    .map((v) => toFormVariable(v, targets));
+  return (
+    <>
+      <PageHeader
+        title={t('previewTitle', { code: program.code, version: version.version })}
+        actions={
+          program.program_type === 'synthetic' ? (
+            <SyntheticMarker label={s('synthetic')} />
+          ) : undefined
+        }
+      />
+      <div className="flex flex-wrap gap-8 px-4 py-6 md:px-8">
+        <section
+          aria-label={t('previewProduction')}
+          className="flex w-[390px] max-w-full flex-col gap-3 rounded-lg border-4 border-ink p-4"
+        >
+          <h2 className="text-title font-semibold">{t('previewProduction')}</h2>
+          {condition && (
+            <p className="text-dense text-ink-muted">
+              {t('previewCondition', { code: condition.code, label: condition.label })}
+            </p>
+          )}
+          {(guides ?? []).length > 0 && (
+            <details className="rounded-sm border border-rule p-2 text-dense">
+              <summary>{t('guidelines')}</summary>
+              {(guides ?? []).map((g) => (
+                <p key={`${g.kind}:${g.body}`} className="mt-2 whitespace-pre-line">
+                  <strong>{t(`guidelineKinds.${g.kind}`)}:</strong> {g.body}
+                </p>
+              ))}
+            </details>
+          )}
+          <ProductionForm runId={program.id} variables={production} preview />
+        </section>
+        {(tmpls ?? []).map((o) => (
+          <section
+            key={o.day_offset}
+            aria-label={t('day', { day: o.day_offset })}
+            className="flex w-[390px] max-w-full flex-col gap-3 rounded-lg border-4 border-ink p-4"
+          >
+            <h2 className="text-title font-semibold">
+              {t('previewObservation', { day: o.day_offset })}
+            </h2>
+            <ObservationForm
+              userId={`preview-${user.id}`}
+              observationId={`preview-${o.day_offset}`}
+              runId={program.id}
+              sampleId={program.id}
+              scanMethod="camera"
+              variables={(vars ?? [])
+                .filter((v) => o.variable_keys.includes(v.key))
+                .map((v) => toFormVariable(v))}
+              photoRequired={o.photo_required}
+              photoProtocol={version.photo_protocol}
+              preview
+            />
+          </section>
+        ))}
+      </div>
+    </>
+  );
+}

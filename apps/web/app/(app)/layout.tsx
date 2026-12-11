@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { AppShell } from '@/components/shell/app-shell';
 import { canManagePeople } from '@/lib/auth/permissions';
 import { requireActiveUser } from '@/lib/auth/session';
-import { isManufacturer, isStaff } from '@/lib/work/tasks';
+import { isExpertPartner, isManufacturer, isStaff } from '@/lib/work/tasks';
 
 /** Every app page checks the signed-in user and their active membership on each request. */
 export default async function AppLayout({ children }: { children: ReactNode }) {
@@ -10,7 +10,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   return (
     <AppShell
       canManagePeople={canManagePeople(user)}
-      staff={isStaff(user) && !isManufacturer(user)}
+      staff={(isStaff(user) || isExpertPartner(user)) && !isManufacturer(user)}
+      expert={user.memberships.some((m) => m.roles.includes('expert_reviewer'))}
     >
       {children}
     </AppShell>

@@ -34,6 +34,10 @@ export function isManufacturer(user: Pick<ActiveUser, 'memberships'>): boolean {
   return user.memberships.some((m) => m.organizationKind === 'manufacturer');
 }
 
+export function isExpertPartner(user: Pick<ActiveUser, 'memberships'>): boolean {
+  return user.memberships.some((m) => m.organizationKind === 'expert_partner');
+}
+
 export function isStaff(user: Pick<ActiveUser, 'memberships'>): boolean {
   return user.memberships.some((m) => m.organizationKind === 'datafield');
 }
