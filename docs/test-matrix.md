@@ -13,8 +13,8 @@ needs every row passing.
 ## Summary
 
 - Defined: 69
-- Passing: 19
-- Not yet: 48
+- Passing: 22
+- Not yet: 45
 
 ## Acceptance tests
 
