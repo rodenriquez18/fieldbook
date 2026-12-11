@@ -1,0 +1,101 @@
+import { createHash } from 'node:crypto';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import sharp from 'sharp';
+import { measurePhoto } from '@fieldbook/domain';
+import type { JobHandler } from '../runner.js';
+
+/**
+ * evidence.process (spec: Evidence capture; Storage and retention). For one received original:
+ * 1. download it and recompute its SHA-256 (a mismatch is flagged by the database);
+ * 2. measure photo quality again on the server;
+ * 3. write the derivatives: a 400 px thumbnail, a 2,000 px display copy and a metadata-scrubbed
+ *    full-size copy for datasets. The original is never modified.
+ * Every step is idempotent: uploads overwrite the same path, the database ignores repeats.
+ */
+
+export interface Derivative {
+  readonly kind: 'thumbnail' | 'display' | 'scrubbed';
+  readonly storage_path: string;
+  readonly width: number;
+  readonly height: number;
+  readonly byte_size: number;
+  readonly sha256: string;
+}
+
+const sha256 = (b: Uint8Array) => createHash('sha256').update(b).digest('hex');
+
+/** Derivatives and server-side quality for a photo. EXIF orientation is applied, all metadata dropped. */
+export async function processPhoto(evidenceId: string, original: Uint8Array) {
+  const meta = await sharp(original).metadata();
+  const longEdge = Math.max(meta.width ?? 0, meta.height ?? 0);
+  const sample = await sharp(original)
+    .rotate()
+    .resize(512, 512, { fit: 'inside', withoutEnlargement: true })
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const quality = measurePhoto(sample.data, sample.info.width, sample.info.height, longEdge);
+
+  const variants: { kind: Derivative['kind']; size: number | null }[] = [
+    { kind: 'thumbnail', size: 400 },
+    { kind: 'display', size: 2000 },
+    { kind: 'scrubbed', size: null },
+  ];
+  const files: { derivative: Derivative; bytes: Uint8Array }[] = [];
+  for (const v of variants) {
+    let image = sharp(original).rotate();
+    if (v.size) image = image.resize(v.size, v.size, { fit: 'inside', withoutEnlargement: true });
+    const out = await image
+      .jpeg({ quality: v.kind === 'thumbnail' ? 75 : 88, mozjpeg: false })
+      .toBuffer({ resolveWithObject: true });
+    const bytes = new Uint8Array(out.data);
+    files.push({
+      bytes,
+      derivative: {
+        kind: v.kind,
+        storage_path: `${evidenceId}/${v.kind}.jpg`,
+        width: out.info.width,
+        height: out.info.height,
+        byte_size: bytes.byteLength,
+        sha256: sha256(bytes),
+      },
+    });
+  }
+  return { quality, files };
+}
+
+export function evidenceHandler(db: SupabaseClient): JobHandler {
+  return async ({ job }) => {
+    const id = String(job.payload.evidence_id ?? '');
+    const { data: e, error } = await db
+      .from('evidence')
+      .select('id, kind, storage_path')
+      .eq('id', id)
+      .single();
+    if (error || !e) throw new Error(`evidence ${id} not found`);
+    const download = await db.storage.from('evidence-originals').download(e.storage_path as string);
+    if (download.error) throw new Error(`download failed: ${download.error.message}`);
+    const original = new Uint8Array(await download.data.arrayBuffer());
+
+    let quality: unknown = null;
+    const derivatives: Derivative[] = [];
+    if (e.kind === 'photo') {
+      const result = await processPhoto(id, original);
+      quality = result.quality;
+      for (const f of result.files) {
+        const up = await db.storage
+          .from('evidence-derivatives')
+          .upload(f.derivative.storage_path, f.bytes, { contentType: 'image/jpeg', upsert: true });
+        if (up.error) throw new Error(`upload ${f.derivative.kind} failed: ${up.error.message}`);
+        derivatives.push(f.derivative);
+      }
+    }
+    const rec = await db.rpc('record_evidence_processing', {
+      p_evidence: id,
+      p_sha256: sha256(original),
+      p_server_quality: quality,
+      p_derivatives: derivatives,
+    });
+    if (rec.error) throw new Error(`record_evidence_processing failed: ${rec.error.message}`);
+  };
+}

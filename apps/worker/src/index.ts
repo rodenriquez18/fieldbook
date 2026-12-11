@@ -1,6 +1,8 @@
 import { hostname } from 'node:os';
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { parseAppEnvironment, SPEC_VERSION } from '@fieldbook/domain';
+import { evidenceHandler } from './jobs/evidence.js';
+import { releaseHandler } from './jobs/release.js';
 import { supabaseQueue } from './queue.js';
 import { runLoop, type Handlers } from './runner.js';
 import { captureWorkerError, initWorkerSentry } from './sentry.js';
@@ -8,9 +10,14 @@ import { captureWorkerError, initWorkerSentry } from './sentry.js';
 /**
  * Worker entry point. Validates its environment, starts error reporting (off without
  * SENTRY_DSN), then runs the job loop (ADR 0002). Job handlers are registered by the
- * milestones that need them (M7 evidence, M10 Slack, ...).
+ * milestones that need them (M3: evidence derivatives and dataset builds).
  */
-export const handlers: Handlers = {};
+export function makeHandlers(db: SupabaseClient): Handlers {
+  return {
+    'evidence.process': evidenceHandler(db),
+    'release.build': releaseHandler(db),
+  };
+}
 
 export function describeWorker(env: NodeJS.ProcessEnv): string {
   const appEnv = parseAppEnvironment(env.APP_ENV);
@@ -32,7 +39,7 @@ export async function main(env: NodeJS.ProcessEnv): Promise<void> {
   const worker = `${hostname()}:${process.pid}`;
   const stop = new AbortController();
   for (const sig of ['SIGTERM', 'SIGINT'] as const) process.once(sig, () => stop.abort());
-  await runLoop(supabaseQueue(db), handlers, {
+  await runLoop(supabaseQueue(db), makeHandlers(db), {
     worker,
     pollIntervalMs: Number(env.WORKER_POLL_INTERVAL_MS ?? 2000),
     signal: stop.signal,
