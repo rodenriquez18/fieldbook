@@ -13,20 +13,20 @@ needs every row passing.
 ## Summary
 
 - Defined: 69
-- Passing: 4
-- Not yet: 65
+- Passing: 17
+- Not yet: 50
 
 ## Acceptance tests
 
 | QA id | Scenario | Expected | Exit milestone | Test file | Status |
 | --- | --- | --- | --- | --- | --- |
 | QA-001 | Manufacturer A opens Manufacturer B's run by URL | Access denied | M2 | e2e/qa-001-cross-tenant.spec.ts; supabase/tests/database/010-identity.test.sql | passing (CI on main, run 48682318204, Dec 11, 2026) |
-| QA-002 | Operator requests confidential program fields via the API | Not returned | M4 | — | not yet |
+| QA-002 | Operator requests confidential program fields via the API | Not returned | M4 | supabase/tests/database/050-programs-contracts.test.sql | passing at database level (CI, Dec 11, 2026); designer screens M4 |
 | QA-003 | Disabled operator submits with an open session | Denied | M2 | e2e/auth.spec.ts; supabase/tests/database/010-identity.test.sql | passing (CI on main, run 48682318204, Dec 11, 2026) |
-| QA-004 | Designer edits a published protocol | New version; existing runs keep theirs | M4 | — | not yet |
-| QA-005 | Failed experiment with complete evidence | Verifiable, payable, exportable | M10 | — | not yet |
-| QA-006 | Actual condition differs from target | Actual kept; deviation flagged | M6 | — | not yet |
-| QA-007 | Out-of-range observation | Preserved with note and review | M6 | — | not yet |
+| QA-004 | Designer edits a published protocol | New version; existing runs keep theirs | M4 | supabase/tests/database/050-programs-contracts.test.sql | passing at database level (CI, Dec 11, 2026); designer screens M4 |
+| QA-005 | Failed experiment with complete evidence | Verifiable, payable, exportable | M10 | e2e/m3-vertical-slice.spec.ts; supabase/tests/database/070-review-money-releases.test.sql | passing (CI, desktop-chromium and pixel-7, Dec 11, 2026) |
+| QA-006 | Actual condition differs from target | Actual kept; deviation flagged | M6 | supabase/tests/database/060-work.test.sql | passing at database level (CI, Dec 11, 2026) |
+| QA-007 | Out-of-range observation | Preserved with note and review | M6 | supabase/tests/database/060-work.test.sql | passing at database level (CI, Dec 11, 2026) |
 | QA-008 | Operator scans another run's sample | Mismatch caught before submission | M6 | — | not yet |
 | QA-009 | One batch split into several samples | Each keeps its own history | M6 | — | not yet |
 | QA-010 | Same photo on two runs | Duplicate flagged | M7 | — | not yet |
@@ -34,7 +34,7 @@ needs every row passing.
 | QA-012 | AI provider down | Evidence kept; human review works | M7 | — | not yet |
 | QA-013 | Observation window crosses DST or time zone | Correct window | M8 | — | not yet |
 | QA-014 | One observation missed | Recorded as missed; later ones valid | M8 | — | not yet |
-| QA-015 | Two reviewers approve at once | One approval, one earning | M10 | — | not yet |
+| QA-015 | Two reviewers approve at once | One approval, one earning | M10 | supabase/tests/database/070-review-money-releases.test.sql | passing at database level (CI, Dec 11, 2026) |
 | QA-016 | Double-click on payment release | One payment | M11 | — | not yet |
 | QA-017 | Paid data later invalidated | Auditable reconciliation | M11 | — | not yet |
 | QA-018 | Release spans protocol versions | Versions and units correct | M12 | — | not yet |
@@ -53,11 +53,11 @@ needs every row passing.
 | QA-031 | Publish a real program without expert approval | Publishing blocked | M4 | — | not yet |
 | QA-032 | Assign a program to an unqualified manufacturer | Blocked, or escalated with a second approver | M5 | — | not yet |
 | QA-033 | Design where site and treatment are fully confounded | Warning shown; acknowledgement required | M4 | — | not yet |
-| QA-034 | Observation submitted after the late limit | Kept as unscheduled; the missed observation unchanged | M8 | — | not yet |
+| QA-034 | Observation submitted after the late limit | Kept as unscheduled; the missed observation unchanged | M8 | supabase/tests/database/060-work.test.sql | passing at database level (CI, Dec 11, 2026) |
 | QA-035 | Invalidate a record that's in a delivered release | Affected releases and buyers identified; correction case opened | M12 | — | not yet |
-| QA-036 | Rebuild a release from its pinned source revisions | Files and checksums match the original manifest | M12 | — | not yet |
+| QA-036 | Rebuild a release from its pinned source revisions | Files and checksums match the original manifest | M12 | packages/domain/src/release.test.ts; e2e/m3-vertical-slice.spec.ts | not yet (M3 baseline passing; full test in M12) |
 | QA-037 | Release declared for AI training without that right | Blocked for that use | M12 | — | not yet |
-| QA-038 | Edit a locked model prediction after outcomes are recorded | Blocked; any new prediction is a separate record | M4 | — | not yet |
+| QA-038 | Edit a locked model prediction after outcomes are recorded | Blocked; any new prediction is a separate record | M4 | supabase/tests/database/050-programs-contracts.test.sql | passing at database level (CI, Dec 11, 2026) |
 | QA-039 | Held-out evaluation records in a training release | Blocked, or allowed only with a recorded exception | M12 | — | not yet |
 | QA-040 | Deposit exceeds final verified earnings | Correct balance owed generated | M11 | — | not yet |
 | QA-041 | Agreement rate changes after a run was produced | Original rate kept for that run | M11 | — | not yet |
@@ -70,15 +70,15 @@ needs every row passing.
 | QA-048 | Sample destroyed during measurement | Later observations Not applicable, with reason | M6 | — | not yet |
 | QA-049 | Confidential identifier inside an instrument attachment | Disclosure prevented; release blocked | M12 | — | not yet |
 | QA-050 | Admin tries to delete approved audit history | Blocked | M1 | supabase/tests/database/020-audit-log.test.sql | passing (CI on main, run 48652110763, Dec 10, 2026) |
-| QA-051 | Two admins try to override a hard blocker (safety, agreement, data rights, equipment, hazardous-work personnel, storage) | No override path in the UI, API or database; assignment stays locked | M5 | — | not yet |
-| QA-052 | Conditional requirement overridden | Allowed only with reason and second approver; recorded as an escalation | M5 | — | not yet |
-| QA-053 | Synthetic program run verified and "earned" | Only a simulation-ledger entry; no real ledger entry, payable or payment; payment API refuses | M11 | — | not yet |
-| QA-054 | Rate amended after a run is committed, before submission | The run keeps its locked terms unless a run-level amendment is accepted by both parties | M11 | — | not yet |
+| QA-051 | Two admins try to override a hard blocker (safety, agreement, data rights, equipment, hazardous-work personnel, storage) | No override path in the UI, API or database; assignment stays locked | M5 | supabase/tests/database/050-programs-contracts.test.sql | passing at database level (CI, Dec 11, 2026) |
+| QA-052 | Conditional requirement overridden | Allowed only with reason and second approver; recorded as an escalation | M5 | supabase/tests/database/050-programs-contracts.test.sql | passing at database level (CI, Dec 11, 2026) |
+| QA-053 | Synthetic program run verified and "earned" | Only a simulation-ledger entry; no real ledger entry, payable or payment; payment API refuses | M11 | e2e/m3-vertical-slice.spec.ts; supabase/tests/database/070-review-money-releases.test.sql | passing (CI, Dec 11, 2026) |
+| QA-054 | Rate amended after a run is committed, before submission | The run keeps its locked terms unless a run-level amendment is accepted by both parties | M11 | supabase/tests/database/060-work.test.sql | passing at database level (CI, Dec 11, 2026) |
 | QA-055 | Release rebuilt after the export generator is upgraded | Rebuilt with the pinned generator version; identical checksums; a newer generator means a new release version | M12 | — | not yet |
-| QA-056 | Same release built twice at different times | Byte-identical files; no build time inside data files | M12 | — | not yet |
+| QA-056 | Same release built twice at different times | Byte-identical files; no build time inside data files | M12 | packages/domain/src/release.test.ts; e2e/m3-vertical-slice.spec.ts | not yet (M3 baseline passing; full test in M12) |
 | QA-057 | Records from one sample or batch assigned to both training and held-out | Blocked by the grouped-split rule | M12 | — | not yet |
 | QA-058 | Grouping set at manufacturer level; one manufacturer's runs on both sides | Blocked | M12 | — | not yet |
-| QA-059 | Production financial report or metrics run where synthetic records exist | Synthetic records excluded, and can't be included by configuration | M11 | — | not yet |
+| QA-059 | Production financial report or metrics run where synthetic records exist | Synthetic records excluded, and can't be included by configuration | M11 | supabase/tests/database/070-review-money-releases.test.sql | passing at database level (CI, Dec 11, 2026) |
 | QA-060 | Held-out data released for training under a policy exception | That evaluation set is permanently marked compromised for that buyer and use; later evaluation releases to them are blocked or labelled | M12 | — | not yet |
 | QA-061 | Amendment pending while a run is in progress | Safety incidents, observations and time-sensitive measurements can still be recorded; only earnings and release eligibility wait | M5 | — | not yet |
 | QA-062 | Dependencies upgraded after a release was built | The pinned generator image still runs, and the reference rebuild matches the original checksums | M12 | — | not yet |
