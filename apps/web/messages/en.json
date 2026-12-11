@@ -58,7 +58,8 @@
       "home": "Home",
       "tasks": "Tasks",
       "samples": "Samples",
-      "account": "Account"
+      "account": "Account",
+      "people": "People"
     },
     "pages": {
       "today": {
@@ -116,5 +117,74 @@
     "verify": "Confirm",
     "wrongCode": "That code is not right. Check the app and try the current code.",
     "error": "Something went wrong. Try again in a moment."
+  },
+  "Roles": {
+    "admin": "Admin",
+    "program_designer": "Program designer",
+    "data_reviewer": "Data reviewer",
+    "expert_reviewer": "Expert reviewer",
+    "payment_approver": "Payment approver",
+    "finance": "Finance",
+    "company_owner": "Company owner",
+    "supervisor": "Supervisor",
+    "operator": "Operator"
+  },
+  "People": {
+    "title": "People",
+    "organisations": "Organisations",
+    "membersOf": "Members of {name}",
+    "noMembers": "No members yet. Invite the first person below.",
+    "disabled": "Disabled",
+    "invites": "Invites",
+    "noInvites": "No invites yet.",
+    "expires": "expires {date}",
+    "inviteStatus": {
+      "open": "Open",
+      "accepted": "Accepted",
+      "expired": "Expired",
+      "cancelled": "Cancelled"
+    },
+    "resend": "Re-send",
+    "cancel": "Cancel invite",
+    "inviteSomeone": "Invite someone",
+    "email": "Email address",
+    "role": "Role",
+    "sendInvite": "Send invite",
+    "invalid": "Enter a valid email address and choose a role.",
+    "result": {
+      "sent": "Invite sent to {email}. The link works once and expires after 7 days.",
+      "not-allowed": "You can’t invite someone with that role here.",
+      "already-member": "{email} is already a member.",
+      "already-invited": "{email} already has an open invite. Re-send it from the list above.",
+      "other-org": "{email} already belongs to another organisation. Ask Datafield to add them.",
+      "email-failed": "The invite was created, but the email could not be sent. Use Re-send to try again.",
+      "error": "Something went wrong. Try again in a moment."
+    },
+    "newOrg": "New manufacturer",
+    "orgName": "Company name",
+    "orgCode": "Code",
+    "orgCodeHelp": "Used instead of the name in datasets, for example MFR-001.",
+    "timeZone": "Time zone",
+    "timeZoneHelp": "Where the company works, for example Asia/Manila. Due dates use it.",
+    "createOrg": "Create manufacturer",
+    "orgResult": {
+      "created": "Created. Choose it above to invite its company owner.",
+      "invalid": "Check the name, the code (capital letters, digits and hyphens) and the time zone.",
+      "duplicate": "That code is already used.",
+      "not-allowed": "Only Datafield admins can create organisations.",
+      "error": "Something went wrong. Try again in a moment."
+    }
+  },
+  "InviteProblem": {
+    "title": "This invite can’t be used",
+    "signIn": "Go to sign in",
+    "reason": {
+      "invite_not_found": "This invite link is not valid. It may have been replaced by a newer email: use the most recent invite.",
+      "invite_revoked": "This invite was cancelled. Ask the person who invited you for a new one.",
+      "invite_used": "This invite has already been used. Sign in instead.",
+      "invite_expired": "This invite has expired (invites last 7 days). Ask for a new one.",
+      "invite_wrong_account": "This invite was sent to a different email address. Sign in with the address it was sent to.",
+      "membership_disabled": "Your access to this organisation was turned off. Ask Datafield to restore it."
+    }
   }
 }

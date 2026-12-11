@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/cn';
-import { OPERATOR_NAV, type NavItem } from './nav-items';
+import { ALL_NAV, type NavItem } from './nav-items';
 
 /** One navigation entry: icon always paired with its text label; active state is not colour-only. */
 export function NavLink({
@@ -17,7 +17,7 @@ export function NavLink({
   layout: 'tab' | 'rail' | 'sidebar';
 }) {
   const pathname = usePathname();
-  const entry = OPERATOR_NAV.find((n) => n.labelKey === item);
+  const entry = ALL_NAV.find((n) => n.labelKey === item);
   if (!entry) throw new Error(`unknown nav item: ${item}`);
   const { href, icon: Icon } = entry;
   const active = pathname === href || pathname.startsWith(`${href}/`);

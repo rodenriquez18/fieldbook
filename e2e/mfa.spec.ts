@@ -42,6 +42,8 @@ test('a wrong code is refused with a plain message', async ({ page }) => {
 });
 
 test('on later sign-ins the admin enters a code from the same app', async ({ page }) => {
+  // Waits for the authenticator's next 30-second step, so it needs more than the 30 s default.
+  test.setTimeout(90_000);
   const admin = await createMember(['admin'], 'datafield');
   await signInAs(page, admin.email);
   await page.getByRole('button', { name: 'Set up authenticator app' }).click();

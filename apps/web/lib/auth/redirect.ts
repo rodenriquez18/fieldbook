@@ -19,6 +19,7 @@ export function safeNextPath(next: string | null | undefined, fallback = '/today
 export function isPublicPath(pathname: string): boolean {
   return (
     pathname === '/sign-in' ||
+    pathname === '/invite/problem' ||
     pathname.startsWith('/auth/') ||
     pathname === '/design-system' ||
     pathname === '/manifest.webmanifest' ||

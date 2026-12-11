@@ -38,7 +38,16 @@ describe('isPublicPath', () => {
     }
   });
   it('protects the app', () => {
-    for (const p of ['/', '/today', '/tasks', '/account', '/sign-in-x', '/authx']) {
+    for (const p of [
+      '/',
+      '/today',
+      '/tasks',
+      '/account',
+      '/people',
+      '/invite/accept',
+      '/sign-in-x',
+      '/authx',
+    ]) {
       expect(isPublicPath(p)).toBe(false);
     }
   });

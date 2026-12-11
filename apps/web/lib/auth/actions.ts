@@ -1,24 +1,14 @@
 'use server';
 
-import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
+import { requestOrigin } from '@/lib/http-origin';
 import { createClient } from '@/lib/supabase/server';
 import { safeNextPath } from './redirect';
 
 export type SignInState = { status: 'idle' | 'sent' | 'invalid' | 'error'; email?: string };
 
 const emailSchema = z.string().trim().toLowerCase().email().max(254);
-
-async function requestOrigin(): Promise<string> {
-  const h = await headers();
-  const host = h.get('x-forwarded-host') ?? h.get('host');
-  const proto =
-    h.get('x-forwarded-proto') ??
-    (host?.startsWith('localhost') || host?.startsWith('127.') ? 'http' : 'https');
-  if (!host) throw new Error('cannot determine request origin');
-  return `${proto}://${host}`;
-}
 
 /**
  * Send a magic link (spec: invite-only access, rule 4). Sign-ups are off (shouldCreateUser: false),
