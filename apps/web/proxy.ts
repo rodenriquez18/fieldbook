@@ -30,7 +30,16 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { pathname, search } = request.nextUrl;
+  const { pathname, search, searchParams } = request.nextUrl;
+  // A link from Supabase's default email template lands on the Site URL with ?code=: finish it.
+  const code = searchParams.get('code');
+  if (pathname === '/' && code) {
+    return redirectOnBrowserHost(
+      request,
+      `/auth/confirm?code=${encodeURIComponent(code)}`,
+      response,
+    );
+  }
   if (!user && !isPublicPath(pathname)) {
     const target =
       pathname === '/' ? '/sign-in' : `/sign-in?next=${encodeURIComponent(`${pathname}${search}`)}`;
