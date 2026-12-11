@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { AppShell } from '@/components/shell/app-shell';
-import { canManagePeople } from '@/lib/auth/permissions';
+import { canManagePeople, managedCompanies } from '@/lib/auth/permissions';
 import { requireActiveUser } from '@/lib/auth/session';
 import { isExpertPartner, isManufacturer, isStaff } from '@/lib/work/tasks';
 
@@ -12,6 +12,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       canManagePeople={canManagePeople(user)}
       staff={(isStaff(user) || isExpertPartner(user)) && !isManufacturer(user)}
       expert={user.memberships.some((m) => m.roles.includes('expert_reviewer'))}
+      companyManager={managedCompanies(user).length > 0}
     >
       {children}
     </AppShell>

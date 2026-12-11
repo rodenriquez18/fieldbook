@@ -1,0 +1,348 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { getFormatter, getTranslations } from 'next-intl/server';
+import { ActionForm } from '@/components/design/action-form';
+import { Check, Hidden, Select, TextArea, TextInput } from '@/components/design/inputs';
+import { PageHeader } from '@/components/shell/page-header';
+import { Badge } from '@/components/ui/badge';
+import { managedCompanies } from '@/lib/auth/permissions';
+import { requireActiveUser } from '@/lib/auth/session';
+import {
+  recordDeviceCheck,
+  saveCapabilities,
+  saveEquipment,
+  signOffSafety,
+} from '@/lib/manufacturers/actions';
+import { calibrationState, ITEM_TONE, QUAL_TONE } from '@/lib/manufacturers/labels';
+import { createClient } from '@/lib/supabase/server';
+
+/**
+ * The manufacturer's own records (spec: Manufacturer qualification > capability profile, device
+ * and connectivity check): kept up to date by the company owner or a supervisor. The database
+ * re-checks qualifications whenever these change (re-qualification).
+ */
+export default async function CompanyPage() {
+  const user = await requireActiveUser();
+  const company = managedCompanies(user)[0];
+  if (!company) notFound();
+  const org = company.organizationId;
+  const t = await getTranslations('Company');
+  const m = await getTranslations('Manufacturers');
+  const format = await getFormatter();
+  const supabase = await createClient();
+  const today = new Date().toISOString().slice(0, 10);
+
+  const [
+    { data: caps },
+    { data: equipment },
+    { data: checks },
+    { data: quals },
+    { data: agreements },
+  ] = await Promise.all([
+    supabase.from('manufacturer_capabilities').select('*').eq('organization_id', org).maybeSingle(),
+    supabase
+      .from('equipment')
+      .select(
+        'id, name, model, capacity, precision, calibration_certificate, calibration_valid_until',
+      )
+      .eq('organization_id', org)
+      .is('retired_at', null)
+      .order('name'),
+    supabase
+      .from('device_checks')
+      .select('*')
+      .eq('organization_id', org)
+      .order('checked_at', { ascending: false })
+      .limit(1),
+    supabase
+      .from('program_qualifications')
+      .select(
+        'id, status, program_id, programs ( code, name ), qualification_items ( id, label, kind, status, requirement )',
+      )
+      .eq('organization_id', org),
+    supabase
+      .from('agreements')
+      .select('id, program_id, version, withdrawn_at, agreement_acceptances ( accepted_at )')
+      .eq('organization_id', org)
+      .order('version', { ascending: false }),
+  ]);
+  const check = checks?.[0];
+  const checkPassed =
+    check &&
+    check.camera_available &&
+    check.test_capture_ok &&
+    check.test_upload_ok &&
+    check.production_signal !== 'none' &&
+    check.storage_signal !== 'none';
+  const lines = (v: readonly string[] | undefined) => (v ?? []).join('\n');
+  const signals = (['good', 'weak', 'none'] as const).map((v) => ({
+    value: v,
+    label: t(`signal.${v}`),
+  }));
+
+  return (
+    <>
+      <PageHeader title={t('title')} />
+      <div className="flex max-w-[960px] flex-col gap-8 px-4 py-6 md:px-8">
+        <p className="text-body text-ink-muted">
+          {company.organizationName} · {t('intro')}
+        </p>
+
+        <section aria-labelledby="programs" className="flex flex-col gap-3">
+          <h2 id="programs" className="text-title font-semibold">
+            {t('programs')}
+          </h2>
+          {(quals ?? []).length === 0 ? (
+            <p className="text-body text-ink-muted">{t('noPrograms')}</p>
+          ) : (
+            (quals ?? []).map((q) => {
+              const agreement = (agreements ?? []).find(
+                (a) => a.program_id === q.program_id && !a.withdrawn_at,
+              );
+              return (
+                <div
+                  key={q.id}
+                  className="flex flex-col gap-2 rounded-md border border-rule bg-surface p-4"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-body font-medium">
+                      {q.programs?.code} · {q.programs?.name}
+                    </span>
+                    <Badge tone={QUAL_TONE[q.status] ?? 'neutral'}>
+                      {m(`qstatus.${q.status}`)}
+                    </Badge>
+                  </div>
+                  <ul className="flex flex-col gap-2">
+                    {q.qualification_items.map((i) => (
+                      <li key={i.id} className="flex flex-col gap-1">
+                        <div className="flex flex-wrap items-start justify-between gap-2 text-dense">
+                          <span>{i.label}</span>
+                          <Badge tone={ITEM_TONE[i.status] ?? 'neutral'}>
+                            {m(`istatus.${i.status}`)}
+                          </Badge>
+                        </div>
+                        {i.requirement === 'safety' && i.status === 'open' && (
+                          <ActionForm
+                            action={signOffSafety}
+                            submitLabel={t('signOff')}
+                            variant="primary"
+                          >
+                            <Hidden values={{ itemId: i.id }} />
+                            <p className="text-dense text-ink-muted">{t('signOffHelp')}</p>
+                            <TextInput label={m('note')} name="note" />
+                          </ActionForm>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                  {agreement && (
+                    <Link
+                      href={`/agreements/${agreement.id}`}
+                      className="text-dense text-accent underline"
+                    >
+                      {t('agreement')} v{agreement.version}
+                    </Link>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </section>
+
+        <section aria-labelledby="equipment" className="flex flex-col gap-3">
+          <h2 id="equipment" className="text-title font-semibold">
+            {t('equipment')}
+          </h2>
+          {(equipment ?? []).length === 0 ? (
+            <p className="text-body text-ink-muted">{t('noEquipment')}</p>
+          ) : (
+            <ul className="divide-y divide-rule rounded-md border border-rule bg-surface">
+              {(equipment ?? []).map((e) => {
+                const state = calibrationState(
+                  e.calibration_valid_until,
+                  e.calibration_certificate,
+                  today,
+                );
+                return (
+                  <li key={e.id} className="flex flex-col gap-2 px-4 py-3">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <span className="text-body">
+                        {e.name}
+                        {e.model && ` · ${e.model}`}
+                        {e.precision && ` · ${e.precision}`}
+                      </span>
+                      <span
+                        className={state === 'valid' ? 'text-dense text-ok' : 'text-dense text-bad'}
+                      >
+                        {state === 'valid'
+                          ? t('calibratedUntil', { date: e.calibration_valid_until ?? '' })
+                          : state === 'expired'
+                            ? t('expired')
+                            : t('notCalibrated')}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-end gap-3">
+                      <ActionForm action={saveEquipment} submitLabel={t('update')}>
+                        <Hidden values={{ organizationId: org, equipmentId: e.id }} />
+                        <div className="grid gap-3 md:grid-cols-2">
+                          <TextInput
+                            label={t('certificate')}
+                            name="calibration_certificate"
+                            defaultValue={e.calibration_certificate}
+                          />
+                          <TextInput
+                            label={t('validUntil')}
+                            name="calibration_valid_until"
+                            type="date"
+                            defaultValue={e.calibration_valid_until ?? ''}
+                          />
+                        </div>
+                      </ActionForm>
+                      <ActionForm
+                        action={saveEquipment}
+                        submitLabel={t('retire')}
+                        variant="tertiary"
+                      >
+                        <Hidden
+                          values={{ organizationId: org, equipmentId: e.id, retired: 'true' }}
+                        />
+                      </ActionForm>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <ActionForm action={saveEquipment} submitLabel={t('addEquipment')} reset>
+            <Hidden values={{ organizationId: org }} />
+            <div className="grid gap-3 md:grid-cols-3">
+              <TextInput label={t('name')} name="name" required />
+              <TextInput label={t('model')} name="model" />
+              <TextInput label={t('capacity')} name="capacity" />
+              <TextInput label={t('precision')} name="precision" />
+              <TextInput label={t('certificate')} name="calibration_certificate" />
+              <TextInput label={t('validUntil')} name="calibration_valid_until" type="date" />
+            </div>
+          </ActionForm>
+        </section>
+
+        <section aria-labelledby="device" className="flex flex-col gap-3">
+          <h2 id="device" className="text-title font-semibold">
+            {t('device')}
+          </h2>
+          <p className="text-dense text-ink-muted">{t('deviceHelp')}</p>
+          {check && (
+            <p
+              role="status"
+              className={checkPassed ? 'text-dense text-ok' : 'text-dense text-warn'}
+            >
+              {t('lastCheck', {
+                date: format.dateTime(new Date(check.checked_at), { dateStyle: 'medium' }),
+                result: checkPassed ? t('passed') : t('gaps'),
+              })}
+            </p>
+          )}
+          <ActionForm action={recordDeviceCheck} submitLabel={t('record')}>
+            <Hidden values={{ organizationId: org }} />
+            <div className="grid gap-3 md:grid-cols-2">
+              <TextInput
+                label={t('devices')}
+                name="devices"
+                defaultValue={check?.devices ?? ''}
+                required
+              />
+              <TextInput
+                label={t('os')}
+                name="operating_systems"
+                defaultValue={check?.operating_systems ?? ''}
+              />
+              <Select label={t('productionSignal')} name="production_signal" options={signals} />
+              <Select label={t('storageSignal')} name="storage_signal" options={signals} />
+              <TextInput
+                label={t('photoAlternative')}
+                help={t('photoAlternativeHelp')}
+                name="photo_alternative"
+                defaultValue={check?.photo_alternative ?? ''}
+              />
+            </div>
+            <div className="flex flex-wrap gap-x-6">
+              <Check label={t('camera')} name="camera_available" />
+              <Check label={t('photoAllowed')} name="photography_allowed" />
+              <Check label={t('captureOk')} name="test_capture_ok" />
+              <Check label={t('uploadOk')} name="test_upload_ok" />
+            </div>
+          </ActionForm>
+        </section>
+
+        <section aria-labelledby="capabilities" className="flex flex-col gap-3">
+          <h2 id="capabilities" className="text-title font-semibold">
+            {t('capabilities')}
+          </h2>
+          <ActionForm action={saveCapabilities} submitLabel={t('save')}>
+            <Hidden values={{ organizationId: org }} />
+            <div className="grid gap-3 md:grid-cols-2">
+              <TextArea
+                label={t('categories')}
+                help={t('listHelp')}
+                name="categories"
+                defaultValue={lines(caps?.categories)}
+              />
+              <TextArea
+                label={t('sites')}
+                help={t('listHelp')}
+                name="sites"
+                defaultValue={lines(caps?.sites)}
+              />
+              <TextInput
+                label={t('batchMin')}
+                name="batch_min"
+                inputMode="decimal"
+                defaultValue={caps?.batch_min?.toString() ?? ''}
+              />
+              <TextInput
+                label={t('batchMax')}
+                name="batch_max"
+                inputMode="decimal"
+                defaultValue={caps?.batch_max?.toString() ?? ''}
+              />
+              <TextInput
+                label={t('batchUnit')}
+                name="batch_unit"
+                defaultValue={caps?.batch_unit ?? ''}
+              />
+              <TextInput
+                label={t('trainedStaff')}
+                name="trained_staff"
+                inputMode="numeric"
+                defaultValue={caps?.trained_staff?.toString() ?? ''}
+              />
+              <TextArea
+                label={t('testing')}
+                help={t('listHelp')}
+                name="in_house_testing"
+                defaultValue={lines(caps?.in_house_testing)}
+              />
+              <TextArea
+                label={t('storage')}
+                help={t('listHelp')}
+                name="storage_conditions"
+                defaultValue={lines(caps?.storage_conditions)}
+              />
+              <TextArea
+                label={t('certifications')}
+                help={t('listHelp')}
+                name="certifications"
+                defaultValue={lines(caps?.certifications)}
+              />
+              <TextInput
+                label={t('safetyContact')}
+                name="safety_contact"
+                defaultValue={caps?.safety_contact ?? ''}
+              />
+            </div>
+          </ActionForm>
+        </section>
+      </div>
+    </>
+  );
+}

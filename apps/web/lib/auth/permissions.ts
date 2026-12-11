@@ -17,6 +17,15 @@ export function ownedCompanies(user: Pick<ActiveUser, 'memberships'>): ActiveMem
   );
 }
 
+/** Manufacturers this user manages as company owner or supervisor (capability profile, equipment). */
+export function managedCompanies(user: Pick<ActiveUser, 'memberships'>): ActiveMembership[] {
+  return user.memberships.filter(
+    (m) =>
+      m.organizationKind === 'manufacturer' &&
+      (m.roles.includes('company_owner') || m.roles.includes('supervisor')),
+  );
+}
+
 export function canManagePeople(user: Pick<ActiveUser, 'memberships'>): boolean {
   return isDatafieldAdmin(user) || ownedCompanies(user).length > 0;
 }
