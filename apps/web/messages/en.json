@@ -179,7 +179,12 @@
       "not-allowed": "Only Datafield admins can create organizations.",
       "error": "Something went wrong. Try again in a moment."
     },
-    "expertProfiles": "Expert profiles"
+    "expertProfiles": "Expert profiles",
+    "resending": "Re-sending…",
+    "cancelling": "Cancelling…",
+    "resent": "New link sent.",
+    "actionFailed": "That did not work. Refresh the page and try again.",
+    "resendEmailFailed": "A new link was made, but the email could not be sent."
   },
   "InviteProblem": {
     "title": "This invite can’t be used",

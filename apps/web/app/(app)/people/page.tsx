@@ -2,15 +2,13 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getFormatter, getTranslations } from 'next-intl/server';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/shell/page-header';
 import { cn } from '@/lib/cn';
 import { invitableRoles, isDatafieldAdmin, ownedCompanies } from '@/lib/auth/permissions';
 import { requireActiveUser } from '@/lib/auth/session';
-import { cancelInvite, resendInvite } from '@/lib/invites/actions';
 import { createClient } from '@/lib/supabase/server';
 import type { Tone } from '@/lib/status';
-import { InviteForm, NewOrganizationForm } from './forms';
+import { InviteActions, InviteForm, NewOrganizationForm } from './forms';
 
 const INVITE_TONE: Record<string, Tone> = {
   open: 'info',
@@ -160,21 +158,7 @@ export default async function PeoplePage({
                       {t(`inviteStatus.${i.status}`)}
                     </Badge>
                     {(i.status === 'open' || i.status === 'expired') && (
-                      <>
-                        <form action={resendInvite}>
-                          <input type="hidden" name="inviteId" value={i.id} />
-                          <input type="hidden" name="email" value={i.email} />
-                          <Button size="dense" variant="secondary">
-                            {t('resend')}
-                          </Button>
-                        </form>
-                        <form action={cancelInvite}>
-                          <input type="hidden" name="inviteId" value={i.id} />
-                          <Button size="dense" variant="tertiary">
-                            {t('cancel')}
-                          </Button>
-                        </form>
-                      </>
+                      <InviteActions inviteId={i.id} email={i.email} />
                     )}
                   </div>
                 </li>
