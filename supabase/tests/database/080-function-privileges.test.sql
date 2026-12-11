@@ -1,0 +1,26 @@
+-- Standing guard (regression for 20261211030000_function_privileges): anonymous visitors can call
+-- none of our functions, and worker-only functions are not callable by signed-in users.
+begin;
+create extension if not exists pgtap with schema extensions;
+
+select plan(4);
+
+select is_empty(
+  $$ select p.oid::regprocedure::text
+       from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'public' and p.prosecdef
+        and p.proname not in ('rls_auto_enable')
+        and p.pronamespace = 'public'::regnamespace
+        and has_function_privilege('anon', p.oid, 'execute')
+        and p.proowner = (select oid from pg_roles where rolname = 'postgres') $$,
+  'anon can execute no security-definer function in the public schema');
+
+select ok(not has_function_privilege('authenticated', 'public.record_evidence_processing(uuid, text, jsonb, jsonb)', 'execute'),
+  'signed-in users cannot record evidence processing (worker only)');
+select ok(not has_function_privilege('authenticated', 'public.record_release_build(uuid, jsonb, text, text)', 'execute'),
+  'signed-in users cannot record a release build (worker only)');
+select ok(has_function_privilege('service_role', 'public.record_release_build(uuid, jsonb, text, text)', 'execute'),
+  'the worker (service role) still can');
+
+select * from finish();
+rollback;
