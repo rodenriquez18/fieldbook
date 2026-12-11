@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { getTranslations } from 'next-intl/server';
 import { NavLink } from './nav-link';
-import { OPERATOR_NAV, PEOPLE_NAV, STAFF_NAV } from './nav-items';
+import { APPROVALS_NAV, OPERATOR_NAV, PEOPLE_NAV, STAFF_NAV } from './nav-items';
 import { CollapsibleRail } from './rail-toggle';
 import { OfflineBanner } from './offline-banner';
 
@@ -13,15 +13,19 @@ export async function AppShell({
   children,
   canManagePeople = false,
   staff = false,
+  expert = false,
 }: {
   children: ReactNode;
   canManagePeople?: boolean;
   /** Datafield staff (and not also a manufacturer member) get the staff navigation. */
   staff?: boolean;
+  /** Expert reviewers see their approvals queue. */
+  expert?: boolean;
 }) {
   const t = await getTranslations('Shell');
   const base = staff ? STAFF_NAV : OPERATOR_NAV;
-  const items = canManagePeople ? [...base.slice(0, 3), PEOPLE_NAV, ...base.slice(3)] : base;
+  const extra = [...(expert ? [APPROVALS_NAV] : []), ...(canManagePeople ? [PEOPLE_NAV] : [])];
+  const items = [...base.slice(0, 3), ...extra, ...base.slice(3)];
   const nav = items.map((item) => ({ ...item, label: t(`nav.${item.labelKey}`) }));
 
   return (

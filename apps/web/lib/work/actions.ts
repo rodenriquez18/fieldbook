@@ -75,7 +75,7 @@ export async function logProduction(input: {
   runId: string;
   requestId: string;
   producedAt: string;
-  values: Record<string, { value: number | boolean | string; note?: string }>;
+  values: Record<string, { value: unknown; unit?: string; note?: string }>;
 }): Promise<ActionResult<string>> {
   const parsed = z
     .object({
@@ -180,7 +180,7 @@ export async function submitObservation(input: {
   observationId: string;
   requestId: string;
   scanMethod: 'camera' | 'typed';
-  values: Record<string, { value: number | boolean | string; note?: string }>;
+  values: Record<string, { value: unknown; unit?: string; note?: string }>;
   note?: string;
 }): Promise<ActionResult<string>> {
   const parsed = z

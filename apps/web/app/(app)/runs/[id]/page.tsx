@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getFormatter, getTranslations } from 'next-intl/server';
 import { PageHeader } from '@/components/shell/page-header';
+import { GuidelinesGate } from '@/components/work/guidelines-gate';
 import { Badge } from '@/components/ui/badge';
 import { Measure } from '@/components/ui/measure';
 import { SyntheticMarker } from '@/components/ui/synthetic-marker';
@@ -11,6 +12,7 @@ import { ProductionForm, type ProductionVariable } from './production-form';
 import { requireActiveUser } from '@/lib/auth/session';
 import { OUTCOME_TONE, QUALITY_TONE } from '@/lib/status';
 import { createClient } from '@/lib/supabase/server';
+import { FORM_VARIABLE_COLUMNS, toFormVariable } from '@/lib/work/form-variables';
 
 /** A run for the manufacturer: commit, log production (target vs actual), labels, outcome. */
 export default async function RunPage({ params }: { params: Promise<{ id: string }> }) {
@@ -37,12 +39,9 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
     await Promise.all([
       supabase
         .from('variables')
-        .select(
-          'id, key, name, data_type, unit, target, tolerance, expected_min, expected_max, hard_min, hard_max, choices, stage, sort_order',
-        )
+        .select(FORM_VARIABLE_COLUMNS)
         .eq('protocol_version_id', run.protocol_version_id)
         .in('stage', ['setup', 'production'])
-        .neq('data_type', 'photo')
         .order('sort_order'),
       supabase
         .from('measurements')
@@ -66,19 +65,9 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
         .maybeSingle(),
     ]);
   const targets = (run.design_conditions?.targets ?? {}) as Record<string, number>;
-  const formVariables: ProductionVariable[] = (variables ?? []).map((v) => ({
-    key: v.key,
-    name: v.name,
-    dataType: v.data_type,
-    unit: v.unit,
-    target: targets[v.key] ?? v.target,
-    tolerance: v.tolerance,
-    expectedMin: v.expected_min,
-    expectedMax: v.expected_max,
-    hardMin: v.hard_min,
-    hardMax: v.hard_max,
-    choices: v.choices,
-  }));
+  const formVariables: ProductionVariable[] = (variables ?? []).map((v) =>
+    toFormVariable(v, targets),
+  );
   const byVariable = new Map((measurements ?? []).map((m) => [m.variable_id, m]));
   const agreementAccepted = Boolean(agreement?.agreement_acceptances);
 
@@ -159,7 +148,9 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
         {run.stage === 'committed' && (
           <section className="flex flex-col gap-3">
             <h2 className="text-title font-semibold">{t('productionHeading')}</h2>
-            <ProductionForm runId={run.id} variables={formVariables} />
+            <GuidelinesGate versionId={run.protocol_version_id} userId={user.id}>
+              <ProductionForm runId={run.id} variables={formVariables} />
+            </GuidelinesGate>
           </section>
         )}
 

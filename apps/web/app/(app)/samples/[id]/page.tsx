@@ -3,12 +3,14 @@ import { notFound } from 'next/navigation';
 import { getFormatter, getTranslations } from 'next-intl/server';
 import { observationDisplayStatus } from '@fieldbook/domain';
 import { PageHeader } from '@/components/shell/page-header';
+import { GuidelinesGate } from '@/components/work/guidelines-gate';
 import { Badge } from '@/components/ui/badge';
 import { SyntheticMarker } from '@/components/ui/synthetic-marker';
 import { ObservationForm, type ObservationVariable } from './observation-form';
 import { requireActiveUser } from '@/lib/auth/session';
 import type { Tone } from '@/lib/status';
 import { createClient } from '@/lib/supabase/server';
+import { FORM_VARIABLE_COLUMNS, toFormVariable } from '@/lib/work/form-variables';
 
 const STATUS_TONE: Record<string, Tone> = {
   upcoming: 'neutral',
@@ -60,9 +62,7 @@ export default async function SamplePage({
       .order('submitted_at'),
     supabase
       .from('variables')
-      .select(
-        'key, name, data_type, unit, expected_min, expected_max, hard_min, hard_max, sort_order',
-      )
+      .select(FORM_VARIABLE_COLUMNS)
       .eq('protocol_version_id', sample.runs?.protocol_version_id ?? '')
       .eq('stage', 'observation')
       .order('sort_order'),
@@ -83,21 +83,8 @@ export default async function SamplePage({
     return st === 'due' || st === 'overdue' || st === 'needs_correction';
   });
   const formVars: ObservationVariable[] = (variables ?? [])
-    .filter(
-      (v) =>
-        v.data_type !== 'photo' &&
-        (open?.observation_templates?.variable_keys ?? []).includes(v.key),
-    )
-    .map((v) => ({
-      key: v.key,
-      name: v.name,
-      dataType: v.data_type,
-      unit: v.unit,
-      expectedMin: v.expected_min,
-      expectedMax: v.expected_max,
-      hardMin: v.hard_min,
-      hardMax: v.hard_max,
-    }));
+    .filter((v) => (open?.observation_templates?.variable_keys ?? []).includes(v.key))
+    .map((v) => toFormVariable(v));
   const canRecord = user.memberships.some(
     (m) =>
       m.organizationKind === 'manufacturer' &&
@@ -162,16 +149,18 @@ export default async function SamplePage({
               {t('observationTitle', { day: open.day_offset ?? 0 })}
             </h2>
             {scanMethod ? (
-              <ObservationForm
-                userId={user.id}
-                observationId={open.id}
-                runId={sample.run_id}
-                sampleId={sample.id}
-                scanMethod={scanMethod}
-                variables={formVars}
-                photoRequired={open.observation_templates?.photo_required ?? false}
-                photoProtocol={sample.runs?.protocol_versions?.photo_protocol ?? ''}
-              />
+              <GuidelinesGate versionId={sample.runs?.protocol_version_id ?? ''} userId={user.id}>
+                <ObservationForm
+                  userId={user.id}
+                  observationId={open.id}
+                  runId={sample.run_id}
+                  sampleId={sample.id}
+                  scanMethod={scanMethod}
+                  variables={formVars}
+                  photoRequired={open.observation_templates?.photo_required ?? false}
+                  photoProtocol={sample.runs?.protocol_versions?.photo_protocol ?? ''}
+                />
+              </GuidelinesGate>
             ) : (
               <>
                 <p className="text-body text-ink-muted">{t('scanToStart')}</p>

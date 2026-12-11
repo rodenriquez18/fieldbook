@@ -1,4 +1,5 @@
 import {
+  BadgeCheck,
   ClipboardCheck,
   ClipboardList,
   FlaskConical,
@@ -12,7 +13,8 @@ import {
 /** Navigation (spec: Operator experience > home screen; design.md section 3). */
 export interface NavItem {
   readonly href: string;
-  readonly labelKey: 'home' | 'tasks' | 'samples' | 'people' | 'account' | 'programs' | 'review';
+  readonly labelKey:
+    'home' | 'tasks' | 'samples' | 'people' | 'account' | 'programs' | 'review' | 'approvals';
   readonly icon: LucideIcon;
 }
 
@@ -31,7 +33,19 @@ export const STAFF_NAV: readonly NavItem[] = [
   { href: '/account', labelKey: 'account', icon: UserRound },
 ];
 
+/** Shown to expert reviewers (Datafield or expert partners), before Account. */
+export const APPROVALS_NAV: NavItem = {
+  href: '/approvals',
+  labelKey: 'approvals',
+  icon: BadgeCheck,
+};
+
 /** Shown to company owners and Datafield admins, before Account. */
 export const PEOPLE_NAV: NavItem = { href: '/people', labelKey: 'people', icon: Users };
 
-export const ALL_NAV: readonly NavItem[] = [...OPERATOR_NAV, ...STAFF_NAV.slice(1, 3), PEOPLE_NAV];
+export const ALL_NAV: readonly NavItem[] = [
+  ...OPERATOR_NAV,
+  ...STAFF_NAV.slice(1, 3),
+  APPROVALS_NAV,
+  PEOPLE_NAV,
+];

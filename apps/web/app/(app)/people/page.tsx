@@ -67,7 +67,16 @@ export default async function PeoplePage({
 
   return (
     <>
-      <PageHeader title={t('title')} />
+      <PageHeader
+        title={t('title')}
+        actions={
+          admin ? (
+            <Link className="text-dense text-accent underline" href="/experts">
+              {t('expertProfiles')}
+            </Link>
+          ) : undefined
+        }
+      />
       <div className="flex flex-col gap-8 px-4 py-6 md:px-8">
         {admin && (
           <nav aria-label={t('organizations')} className="flex flex-wrap gap-2">
