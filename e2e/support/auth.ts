@@ -121,3 +121,21 @@ export function firstLink(html: string): string {
   if (!match?.[1]) throw new Error('no link in email');
   return match[1].replace(/&amp;/g, '&');
 }
+
+/**
+ * A Supabase client signed in as this user, exactly as their browser would be (publishable key +
+ * their own session token), for testing what the API itself allows, bypassing the screens.
+ */
+export async function apiAs(email: string) {
+  const link = await admin().auth.admin.generateLink({ type: 'magiclink', email });
+  if (link.error) throw link.error;
+  const client = createClient(env('SUPABASE_URL'), env('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY'), {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const verified = await client.auth.verifyOtp({
+    type: 'magiclink',
+    token_hash: link.data.properties.hashed_token,
+  });
+  if (verified.error) throw verified.error;
+  return client;
+}

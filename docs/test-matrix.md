@@ -13,14 +13,14 @@ needs every row passing.
 ## Summary
 
 - Defined: 69
-- Passing: 3
-- Not yet: 66
+- Passing: 4
+- Not yet: 65
 
 ## Acceptance tests
 
 | QA id | Scenario | Expected | Exit milestone | Test file | Status |
 | --- | --- | --- | --- | --- | --- |
-| QA-001 | Manufacturer A opens Manufacturer B's run by URL | Access denied | M2 | — | not yet |
+| QA-001 | Manufacturer A opens Manufacturer B's run by URL | Access denied | M2 | e2e/qa-001-cross-tenant.spec.ts; supabase/tests/database/010-identity.test.sql | passing (local, Dec 11, 2026) |
 | QA-002 | Operator requests confidential program fields via the API | Not returned | M4 | — | not yet |
 | QA-003 | Disabled operator submits with an open session | Denied | M2 | e2e/auth.spec.ts; supabase/tests/database/010-identity.test.sql | passing (local, Dec 10, 2026) |
 | QA-004 | Designer edits a published protocol | New version; existing runs keep theirs | M4 | — | not yet |
