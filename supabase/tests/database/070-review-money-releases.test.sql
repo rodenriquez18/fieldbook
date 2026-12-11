@@ -20,7 +20,7 @@ declare
   v_photo uuid;
 begin
   perform pg_temp.act_as(pg_temp.id(p || '.owner'));
-  perform public.accept_agreement(pg_temp.id(p || '.agreement'));
+  perform pg_temp.accept(pg_temp.id(p || '.agreement'));
   perform public.commit_run(pg_temp.id(p || '.run'));
   reset role;
   perform pg_temp.act_as(pg_temp.id(p || '.operator'));

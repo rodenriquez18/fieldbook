@@ -103,15 +103,15 @@ select throws_like($$ update public.program_qualifications set status = 'passed'
 
 -- ===================== Agreements =====================
 select pg_temp.act_as(pg_temp.id('901.operator'));
-select throws_like($$ select public.accept_agreement(pg_temp.id('901.agreement')) $$,
+select throws_like($$ select pg_temp.accept(pg_temp.id('901.agreement')) $$,
   '%only the company owner%', 'an operator can''t accept the agreement');
 reset role;
 select pg_temp.act_as(pg_temp.id('902.owner'));
-select throws_like($$ select public.accept_agreement(pg_temp.id('901.agreement')) $$,
+select throws_like($$ select pg_temp.accept(pg_temp.id('901.agreement')) $$,
   '%only the company owner%', 'another company''s owner can''t accept it');
 reset role;
 select pg_temp.act_as(pg_temp.id('901.owner'));
-select isnt(public.accept_agreement(pg_temp.id('901.agreement')), null, 'the company owner accepts the agreement');
+select isnt(pg_temp.accept(pg_temp.id('901.agreement')), null, 'the company owner accepts the agreement');
 reset role;
 select throws_like($$ update public.agreements set rate_per_run_minor = 1 where id = pg_temp.id('901.agreement') $$,
   '%accepted and is locked%', 'an accepted agreement version is locked');

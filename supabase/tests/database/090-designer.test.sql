@@ -162,7 +162,7 @@ set local session_replication_role = replica;
 insert into public.guidelines (protocol_version_id, kind, body) values (pg_temp.id('901.protocol'), 'safety', 'Stop if fumes.');
 set local session_replication_role = origin;
 select pg_temp.act_as(pg_temp.id('901.owner'));
-select public.accept_agreement(pg_temp.id('901.agreement'));
+select pg_temp.accept(pg_temp.id('901.agreement'));
 select public.commit_run(pg_temp.id('901.run'));
 reset role;
 select pg_temp.act_as(pg_temp.id('901.operator'));

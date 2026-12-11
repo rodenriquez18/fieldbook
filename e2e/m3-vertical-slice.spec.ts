@@ -91,8 +91,17 @@ test.describe('M3 vertical slice: synthetic Program 000', () => {
     const ownerPage = await as(browser, owner.email, '/today');
     await page_click(ownerPage, `Accept the agreement for program ${program.code}`);
     await ownerPage.getByLabel('I have read the agreement and accept it for my company.').check();
+    await ownerPage.getByLabel('Your full name').fill('Synthetic Owner');
+    await ownerPage.getByLabel('Your job title').fill('Company owner');
     await ownerPage.getByRole('button', { name: 'Accept agreement' }).click();
-    await expect(ownerPage.getByText(/^Accepted /)).toBeVisible();
+    await expect(ownerPage.getByText(/^Accepted by Synthetic Owner, Company owner/)).toBeVisible();
+    // M5: the signed PDF both sides can download carries the acceptance record.
+    const pdfHref = await ownerPage
+      .getByRole('link', { name: 'Download signed PDF' })
+      .getAttribute('href');
+    const signed = await ownerPage.request.get(pdfHref ?? '');
+    expect(signed.headers()['content-type']).toBe('application/pdf');
+    expect((await signed.body()).subarray(0, 5).toString()).toBe('%PDF-');
     await ownerPage.goto(`/runs/${program.runId}`);
     await ownerPage.getByRole('button', { name: 'Commit to run' }).click();
     await expect(ownerPage.getByText(/Terms locked at commitment/)).toBeVisible();

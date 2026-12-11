@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getFormatter, getTranslations } from 'next-intl/server';
 import { PageHeader } from '@/components/shell/page-header';
@@ -17,7 +18,7 @@ export default async function AgreementPage({ params }: { params: Promise<{ id: 
   const { data: a } = await supabase
     .from('agreements')
     .select(
-      'id, version, currency, rate_per_run_minor, payment_terms, terms_text, organization_id, programs ( code, name, program_type ), agreement_acceptances ( accepted_at )',
+      'id, version, currency, rate_per_run_minor, payment_terms, terms_text, terms_sha256, permitted_uses, withdrawn_at, program_id, organization_id, programs ( code, name, program_type ), agreement_acceptances ( accepted_at, full_name, job_title )',
     )
     .eq('id', id)
     .maybeSingle();
@@ -26,7 +27,25 @@ export default async function AgreementPage({ params }: { params: Promise<{ id: 
   const owner = user.memberships.some(
     (m) => m.organizationId === a.organization_id && m.roles.includes('company_owner'),
   );
-  const accepted = a.agreement_acceptances?.accepted_at;
+  const acceptance = a.agreement_acceptances;
+  const accepted = acceptance?.accepted_at;
+  // Every version for this program and company (amendments are new versions).
+  const { data: versions } = await supabase
+    .from('agreements')
+    .select('id, version, withdrawn_at, agreement_acceptances ( accepted_at )')
+    .eq('program_id', a.program_id)
+    .eq('organization_id', a.organization_id)
+    .order('version');
+  const all = versions ?? [];
+  const newer = all.some((v) => v.version > a.version && !v.withdrawn_at);
+  const isAmendment = all.some((v) => v.version < a.version && v.agreement_acceptances);
+  const uses = [
+    'ai_training',
+    'evaluation',
+    'redistribution',
+    'publication',
+    'sublicensing',
+  ] as const;
   return (
     <>
       <PageHeader
@@ -54,22 +73,80 @@ export default async function AgreementPage({ params }: { params: Promise<{ id: 
             <dd className="text-body">{t(`paymentTerms.${a.payment_terms}`)}</dd>
           </div>
         </dl>
+        <section aria-labelledby="uses" className="flex flex-col gap-2">
+          <h2 id="uses" className="text-dense font-medium text-ink">
+            {t('permittedUses')}
+          </h2>
+          <ul className="divide-y divide-rule rounded-md border border-rule bg-surface">
+            {uses.map((u) => (
+              <li key={u} className="flex items-center justify-between px-4 py-2 text-body">
+                <span>{t(`use.${u}`)}</span>
+                <span className={a.permitted_uses.includes(u) ? 'text-ok' : 'text-ink-muted'}>
+                  {a.permitted_uses.includes(u) ? t('allowed') : t('notAllowed')}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
         <p className="rounded-md border border-rule bg-surface p-4 text-body whitespace-pre-line">
           {a.terms_text}
         </p>
+        <div className="flex flex-col gap-1">
+          <span className="text-dense text-ink-muted">{t('fingerprint')}</span>
+          <code className="font-mono text-dense break-all">{a.terms_sha256}</code>
+        </div>
         {accepted ? (
-          <p role="status" className="text-body text-ok">
-            {t('accepted', {
-              time: format.dateTime(new Date(accepted), {
-                dateStyle: 'medium',
-                timeStyle: 'short',
-              }),
-            })}
-          </p>
+          <div className="flex flex-col gap-3">
+            <p role="status" className="text-body text-ok">
+              {acceptance?.full_name
+                ? t('acceptedBy', {
+                    name: acceptance.full_name,
+                    title: acceptance.job_title ?? '',
+                    time: format.dateTime(new Date(accepted), {
+                      dateStyle: 'medium',
+                      timeStyle: 'short',
+                    }),
+                  })
+                : t('accepted', {
+                    time: format.dateTime(new Date(accepted), {
+                      dateStyle: 'medium',
+                      timeStyle: 'short',
+                    }),
+                  })}
+            </p>
+            <a className="text-dense text-accent underline" href={`/agreements/${a.id}/pdf`}>
+              {t('downloadPdf')}
+            </a>
+          </div>
+        ) : a.withdrawn_at ? (
+          <p className="text-body text-ink-muted">{t('withdrawn')}</p>
+        ) : newer ? (
+          <p className="text-body text-ink-muted">{t('newer')}</p>
         ) : owner ? (
-          <AcceptAgreement agreementId={a.id} />
+          <div className="flex flex-col gap-4">
+            {isAmendment && (
+              <p role="note" className="rounded-md border border-warn bg-warn-tint p-4 text-body">
+                {t('pending')}
+              </p>
+            )}
+            <AcceptAgreement agreementId={a.id} termsSha256={a.terms_sha256 ?? ''} />
+          </div>
         ) : (
           <p className="text-body text-ink-muted">{t('ownerOnly')}</p>
+        )}
+        {all.length > 1 && (
+          <nav aria-label={t('versions')} className="flex flex-wrap gap-3 text-dense">
+            {all.map((v) => (
+              <Link
+                key={v.id}
+                href={`/agreements/${v.id}`}
+                aria-current={v.id === a.id ? 'page' : undefined}
+                className={v.id === a.id ? 'font-semibold text-ink' : 'text-accent underline'}
+              >
+                {t('version', { version: v.version })}
+              </Link>
+            ))}
+          </nav>
         )}
       </div>
     </>
