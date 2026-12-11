@@ -1,5 +1,6 @@
 'use client';
 
+import type { Database } from '@/lib/supabase/database.types';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState, useTransition } from 'react';
@@ -10,7 +11,7 @@ import { logProduction } from '@/lib/work/actions';
 export interface ProductionVariable {
   readonly key: string;
   readonly name: string;
-  readonly dataType: 'number' | 'integer' | 'boolean' | 'single_choice' | 'text' | 'photo';
+  readonly dataType: Database['public']['Enums']['variable_type'];
   readonly unit: string | null;
   readonly target: number | null;
   readonly tolerance: number | null;

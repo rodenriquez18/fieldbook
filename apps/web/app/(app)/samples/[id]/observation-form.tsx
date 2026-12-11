@@ -1,5 +1,6 @@
 'use client';
 
+import type { Database } from '@/lib/supabase/database.types';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
@@ -12,7 +13,7 @@ import { outbox, send, type OutboxItem, type OutboxPhoto } from '@/lib/work/outb
 export interface ObservationVariable {
   readonly key: string;
   readonly name: string;
-  readonly dataType: 'number' | 'integer' | 'boolean' | 'single_choice' | 'text' | 'photo';
+  readonly dataType: Database['public']['Enums']['variable_type'];
   readonly unit: string | null;
   readonly expectedMin: number | null;
   readonly expectedMax: number | null;
