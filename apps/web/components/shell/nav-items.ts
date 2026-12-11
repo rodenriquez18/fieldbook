@@ -2,6 +2,7 @@ import {
   BadgeCheck,
   ClipboardCheck,
   ClipboardList,
+  Factory,
   FlaskConical,
   Home,
   ScanLine,
@@ -14,7 +15,15 @@ import {
 export interface NavItem {
   readonly href: string;
   readonly labelKey:
-    'home' | 'tasks' | 'samples' | 'people' | 'account' | 'programs' | 'review' | 'approvals';
+    | 'home'
+    | 'tasks'
+    | 'samples'
+    | 'people'
+    | 'account'
+    | 'programs'
+    | 'review'
+    | 'approvals'
+    | 'company';
   readonly icon: LucideIcon;
 }
 
@@ -43,9 +52,13 @@ export const APPROVALS_NAV: NavItem = {
 /** Shown to company owners and Datafield admins, before Account. */
 export const PEOPLE_NAV: NavItem = { href: '/people', labelKey: 'people', icon: Users };
 
+/** Shown to manufacturer company owners and supervisors: capability profile, equipment, device check. */
+export const COMPANY_NAV: NavItem = { href: '/company', labelKey: 'company', icon: Factory };
+
 export const ALL_NAV: readonly NavItem[] = [
   ...OPERATOR_NAV,
   ...STAFF_NAV.slice(1, 3),
   APPROVALS_NAV,
   PEOPLE_NAV,
+  COMPANY_NAV,
 ];

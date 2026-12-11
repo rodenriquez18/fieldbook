@@ -76,10 +76,12 @@ begin
   delete from public.observations;
   delete from public.custody_events;
   delete from public.samples;
+  delete from public.run_terms_changes;
   delete from public.runs;
   delete from public.assignments;
   delete from public.agreement_acceptances;
   delete from public.agreements;
+  delete from public.escalations;
   delete from public.qualification_items;
   delete from public.program_qualifications;
   delete from public.design_warning_acks;
@@ -97,6 +99,9 @@ begin
   delete from public.protocol_versions;
   delete from public.program_confidential;
   delete from public.programs;
+  delete from public.device_checks;
+  delete from public.equipment;
+  delete from public.manufacturer_capabilities;
   set local session_replication_role = origin;
   delete from public.job_effects;
   delete from public.jobs;

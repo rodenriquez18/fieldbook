@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { getTranslations } from 'next-intl/server';
 import { NavLink } from './nav-link';
-import { APPROVALS_NAV, OPERATOR_NAV, PEOPLE_NAV, STAFF_NAV } from './nav-items';
+import { APPROVALS_NAV, COMPANY_NAV, OPERATOR_NAV, PEOPLE_NAV, STAFF_NAV } from './nav-items';
 import { CollapsibleRail } from './rail-toggle';
 import { OfflineBanner } from './offline-banner';
 
@@ -14,6 +14,7 @@ export async function AppShell({
   canManagePeople = false,
   staff = false,
   expert = false,
+  companyManager = false,
 }: {
   children: ReactNode;
   canManagePeople?: boolean;
@@ -21,10 +22,16 @@ export async function AppShell({
   staff?: boolean;
   /** Expert reviewers see their approvals queue. */
   expert?: boolean;
+  /** Manufacturer owners and supervisors keep the company profile up to date. */
+  companyManager?: boolean;
 }) {
   const t = await getTranslations('Shell');
   const base = staff ? STAFF_NAV : OPERATOR_NAV;
-  const extra = [...(expert ? [APPROVALS_NAV] : []), ...(canManagePeople ? [PEOPLE_NAV] : [])];
+  const extra = [
+    ...(expert ? [APPROVALS_NAV] : []),
+    ...(canManagePeople ? [PEOPLE_NAV] : []),
+    ...(companyManager ? [COMPANY_NAV] : []),
+  ];
   const items = [...base.slice(0, 3), ...extra, ...base.slice(3)];
   const nav = items.map((item) => ({ ...item, label: t(`nav.${item.labelKey}`) }));
 
