@@ -25,6 +25,7 @@ export interface TestMember {
   userId: string;
   organizationId: string;
   organizationCode: string;
+  organizationName: string;
   membershipId: string;
 }
 
@@ -40,18 +41,20 @@ export async function createMember(
   const email = `e2e-${suffix().toLowerCase()}@${code.toLowerCase()}.example.test`;
 
   let organizationId: string;
+  let organizationName = kind === 'datafield' ? 'Datafield (synthetic)' : `Synthetic ${code}`;
   if (kind === 'datafield') {
     const existing = await db
       .from('organizations')
-      .select('id')
+      .select('id, name')
       .eq('kind', 'datafield')
       .maybeSingle();
     if (existing.data) {
       organizationId = existing.data.id;
+      organizationName = existing.data.name;
     } else {
       const org = await db
         .from('organizations')
-        .insert({ kind, code, name: 'Datafield (synthetic)' })
+        .insert({ kind, code, name: organizationName })
         .select('id')
         .single();
       if (org.error) throw org.error;
@@ -60,7 +63,7 @@ export async function createMember(
   } else {
     const org = await db
       .from('organizations')
-      .insert({ kind, code, name: `Synthetic ${code}` })
+      .insert({ kind, code, name: organizationName })
       .select('id')
       .single();
     if (org.error) throw org.error;
@@ -87,6 +90,7 @@ export async function createMember(
     userId,
     organizationId,
     organizationCode: code,
+    organizationName,
     membershipId: membership.data.id,
   };
 }

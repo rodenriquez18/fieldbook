@@ -4,8 +4,6 @@ import { NavLink } from './nav-link';
 import { OPERATOR_NAV, PEOPLE_NAV } from './nav-items';
 import { CollapsibleRail } from './rail-toggle';
 import { OfflineBanner } from './offline-banner';
-import { SyntheticRibbon } from './synthetic-ribbon';
-import { isSyntheticEnvironment } from './synthetic-env';
 
 /**
  * Responsive shell (design.md section 3): phone bottom tab bar; tablet collapsible rail; desktop
@@ -23,11 +21,9 @@ export async function AppShell({
     ? [...OPERATOR_NAV.slice(0, 3), PEOPLE_NAV, ...OPERATOR_NAV.slice(3)]
     : OPERATOR_NAV;
   const nav = items.map((item) => ({ ...item, label: t(`nav.${item.labelKey}`) }));
-  const synthetic = isSyntheticEnvironment(process.env.APP_ENV);
 
   return (
     <div className="flex min-h-dvh flex-col">
-      {synthetic && <SyntheticRibbon label={t('syntheticRibbon')} />}
       <OfflineBanner message={t('offline')} />
       <div className="flex flex-1">
         {/* Tablet rail (768–1279 px) */}
