@@ -1,0 +1,331 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
+import { EXPERIMENT_OUTCOMES, type DATA_QUALITY_STATUSES } from '@fieldbook/domain';
+import { requireActiveUser } from '@/lib/auth/session';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { createClient } from '@/lib/supabase/server';
+
+/**
+ * Server actions for the M3 slice. Each one calls a database function as the signed-in user, so
+ * the database decides what is allowed (roles, tenancy, state) and RLS applies. The service-role
+ * client is used only to issue a signed upload URL, after register_evidence has authorised it.
+ * Database messages are plain English written for these screens.
+ */
+
+export type ActionResult<T = undefined> =
+  { ok: true; data: T } | { ok: false; message: string; hint?: string };
+
+const uuid = z.string().uuid();
+const outcome = z.enum(EXPERIMENT_OUTCOMES);
+
+function failure(error: { message: string; hint?: string | null }): {
+  ok: false;
+  message: string;
+  hint?: string;
+} {
+  return error.hint
+    ? { ok: false, message: error.message, hint: error.hint }
+    : { ok: false, message: error.message };
+}
+
+async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<ActionResult<T>> {
+  await requireActiveUser();
+  const supabase = await createClient();
+  // The generated types know every function; the names here are checked by the tests that call them.
+  const { data, error } = await (
+    supabase.rpc as unknown as (
+      f: string,
+      a: Record<string, unknown>,
+    ) => Promise<{ data: T; error: { message: string; hint?: string | null } | null }>
+  )(fn, args);
+  if (error) return failure(error);
+  return { ok: true, data };
+}
+
+function invalid(): { ok: false; message: string } {
+  return { ok: false, message: 'Some values are not valid.' };
+}
+
+// ---------------------------------------------------------------------------
+// Manufacturer
+// ---------------------------------------------------------------------------
+export async function acceptAgreement(agreementId: string): Promise<ActionResult<string>> {
+  if (!uuid.safeParse(agreementId).success) return invalid();
+  const r = await rpc<string>('accept_agreement', { p_agreement: agreementId });
+  revalidatePath('/', 'layout');
+  return r;
+}
+
+export async function commitRun(runId: string): Promise<ActionResult<string>> {
+  if (!uuid.safeParse(runId).success) return invalid();
+  const r = await rpc<string>('commit_run', { p_run: runId });
+  revalidatePath(`/runs/${runId}`);
+  return r;
+}
+
+const entry = z.object({
+  value: z.union([z.number(), z.boolean(), z.string()]),
+  note: z.string().max(2000).optional(),
+});
+const values = z.record(z.string().regex(/^[a-z][a-z0-9_]{0,39}$/), entry);
+
+export async function logProduction(input: {
+  runId: string;
+  requestId: string;
+  producedAt: string;
+  values: Record<string, { value: number | boolean | string; note?: string }>;
+}): Promise<ActionResult<string>> {
+  const parsed = z
+    .object({
+      runId: uuid,
+      requestId: uuid,
+      producedAt: z.string().datetime({ offset: true }),
+      values,
+    })
+    .safeParse(input);
+  if (!parsed.success) return invalid();
+  const r = await rpc<string>('log_production', {
+    p_run: parsed.data.runId,
+    p_request_id: parsed.data.requestId,
+    p_produced_at: parsed.data.producedAt,
+    p_values: parsed.data.values,
+  });
+  revalidatePath(`/runs/${parsed.data.runId}`);
+  return r;
+}
+
+export async function scanSample(
+  code: string,
+  method: 'camera' | 'typed',
+): Promise<ActionResult<{ sampleId: string; observationId: string | null }>> {
+  const parsed = z
+    .object({ code: z.string().trim().min(3).max(40), method: z.enum(['camera', 'typed']) })
+    .safeParse({ code, method });
+  if (!parsed.success) return invalid();
+  const r = await rpc<{ sample_id: string; open_observation_id: string | null }[]>('scan_sample', {
+    p_code: parsed.data.code,
+    p_method: parsed.data.method,
+  });
+  if (!r.ok) return r;
+  const row = r.data[0];
+  if (!row) return { ok: false, message: 'No sample with that ID in your work.' };
+  return { ok: true, data: { sampleId: row.sample_id, observationId: row.open_observation_id } };
+}
+
+const evidenceInput = z.object({
+  requestId: uuid,
+  runId: uuid,
+  sampleId: uuid.nullable(),
+  observationId: uuid.nullable(),
+  mimeType: z.enum(['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif']),
+  byteSize: z.number().int().positive().max(52428800),
+  sha256: z.string().regex(/^[0-9a-f]{64}$/),
+  width: z.number().int().positive().nullable(),
+  height: z.number().int().positive().nullable(),
+  captureMethod: z.enum(['in_app', 'file_picker']),
+  quality: z.record(z.string(), z.number()),
+  overrideReason: z.string().max(500).nullable(),
+  capturedAt: z.string().datetime({ offset: true }),
+  captureSessionId: uuid,
+  device: z.string().max(200),
+});
+
+/**
+ * Register a photo, then hand back a short-lived signed URL so the device uploads the original
+ * straight to private storage (Vercel never carries the file).
+ */
+export async function startEvidenceUpload(
+  input: z.input<typeof evidenceInput>,
+): Promise<ActionResult<{ evidenceId: string; signedUrl: string }>> {
+  const parsed = evidenceInput.safeParse(input);
+  if (!parsed.success) return invalid();
+  const e = parsed.data;
+  const r = await rpc<{ evidence_id: string; storage_path: string }[]>('register_evidence', {
+    p_request_id: e.requestId,
+    p_run: e.runId,
+    p_sample: e.sampleId,
+    p_observation: e.observationId,
+    p_kind: 'photo',
+    p_mime_type: e.mimeType,
+    p_byte_size: e.byteSize,
+    p_sha256: e.sha256,
+    p_width: e.width,
+    p_height: e.height,
+    p_capture_method: e.captureMethod,
+    p_quality: e.quality,
+    p_override_reason: e.overrideReason,
+    p_client_captured_at: e.capturedAt,
+    p_capture_session: e.captureSessionId,
+    p_device: e.device,
+  });
+  if (!r.ok) return r;
+  const row = r.data[0];
+  if (!row) return { ok: false, message: 'The photo could not be registered.' };
+  // Authorised above by register_evidence (as the user); only now does the server sign the upload.
+  const signed = await createAdminClient()
+    .storage.from('evidence-originals')
+    .createSignedUploadUrl(row.storage_path);
+  if (signed.error) return { ok: false, message: 'The upload could not be prepared. Try again.' };
+  return { ok: true, data: { evidenceId: row.evidence_id, signedUrl: signed.data.signedUrl } };
+}
+
+export async function confirmEvidence(evidenceId: string): Promise<ActionResult<string>> {
+  if (!uuid.safeParse(evidenceId).success) return invalid();
+  return rpc<string>('confirm_evidence', { p_evidence: evidenceId });
+}
+
+export async function submitObservation(input: {
+  observationId: string;
+  requestId: string;
+  scanMethod: 'camera' | 'typed';
+  values: Record<string, { value: number | boolean | string; note?: string }>;
+  note?: string;
+}): Promise<ActionResult<string>> {
+  const parsed = z
+    .object({
+      observationId: uuid,
+      requestId: uuid,
+      scanMethod: z.enum(['camera', 'typed']),
+      values,
+      note: z.string().max(2000).optional(),
+    })
+    .safeParse(input);
+  if (!parsed.success) return invalid();
+  const r = await rpc<string>('submit_observation', {
+    p_observation: parsed.data.observationId,
+    p_request_id: parsed.data.requestId,
+    p_scan_method: parsed.data.scanMethod,
+    p_values: parsed.data.values,
+    p_note: parsed.data.note ?? '',
+  });
+  // No revalidation: the form keeps showing "Received" (pages read fresh data on the next visit).
+  return r;
+}
+
+export async function proposeOutcome(runId: string, value: string): Promise<ActionResult<null>> {
+  const parsed = z.object({ runId: uuid, value: outcome }).safeParse({ runId, value });
+  if (!parsed.success) return invalid();
+  const r = await rpc<null>('propose_outcome', {
+    p_run: parsed.data.runId,
+    p_outcome: parsed.data.value,
+  });
+  revalidatePath(`/runs/${runId}`);
+  return r;
+}
+
+// ---------------------------------------------------------------------------
+// Datafield staff
+// ---------------------------------------------------------------------------
+const decision = z.enum(['verified', 'needs_correction', 'invalid']);
+
+export async function reviewRun(input: {
+  runId: string;
+  revision: number;
+  stage: 'data' | 'expert';
+  decision: string;
+  outcome: string | null;
+  note: string;
+}): Promise<ActionResult<string>> {
+  const parsed = z
+    .object({
+      runId: uuid,
+      revision: z.number().int().positive(),
+      stage: z.enum(['data', 'expert']),
+      decision,
+      outcome: outcome.nullable(),
+      note: z.string().max(4000),
+    })
+    .safeParse(input);
+  if (!parsed.success) return invalid();
+  const d = parsed.data;
+  const r = await rpc<string>(d.stage === 'data' ? 'review_run' : 'expert_verify_run', {
+    p_run: d.runId,
+    p_revision: d.revision,
+    p_decision: d.decision,
+    p_outcome: d.outcome,
+    p_note: d.note,
+  });
+  revalidatePath(`/review/${d.runId}`);
+  return r;
+}
+
+export async function addAnnotation(input: {
+  runId: string;
+  level: string;
+  statement: string;
+  confidence: string;
+  evidenceIds: string[];
+  alternatives: string;
+  limitations: string;
+}): Promise<ActionResult<string>> {
+  const parsed = z
+    .object({
+      runId: uuid,
+      level: z.enum([
+        'observed_fact',
+        'interpretation',
+        'hypothesis',
+        'supported_causal_conclusion',
+      ]),
+      statement: z.string().trim().min(1).max(2000),
+      confidence: z.enum(['low', 'medium', 'high']),
+      evidenceIds: z.array(uuid).max(50),
+      alternatives: z.string().max(2000),
+      limitations: z.string().max(2000),
+    })
+    .safeParse(input);
+  if (!parsed.success) return invalid();
+  const d = parsed.data;
+  const r = await rpc<string>('add_expert_annotation', {
+    p_run: d.runId,
+    p_level: d.level,
+    p_statement: d.statement,
+    p_confidence: d.confidence,
+    p_evidence_ids: d.evidenceIds,
+    p_alternatives: d.alternatives,
+    p_limitations: d.limitations,
+  });
+  revalidatePath(`/review/${d.runId}`);
+  return r;
+}
+
+export async function simulateDays(runId: string, days: number): Promise<ActionResult<null>> {
+  const parsed = z
+    .object({ runId: uuid, days: z.number().int().min(1).max(60) })
+    .safeParse({ runId, days });
+  if (!parsed.success) return invalid();
+  const r = await rpc<null>('simulate_days_passing', { p_run: runId, p_days: days });
+  revalidatePath('/', 'layout');
+  return r;
+}
+
+export async function createRelease(
+  programId: string,
+  version: string,
+): Promise<ActionResult<string>> {
+  const parsed = z
+    .object({ programId: uuid, version: z.string().regex(/^[0-9]+\.[0-9]+$/) })
+    .safeParse({ programId, version });
+  if (!parsed.success) return invalid();
+  const { RELEASE_GENERATOR_VERSION } = await import('@fieldbook/domain');
+  const r = await rpc<string>('create_release', {
+    p_program: programId,
+    p_version: version,
+    p_include_partial: false,
+    p_generator_version: RELEASE_GENERATOR_VERSION,
+  });
+  revalidatePath(`/programs/${programId}`);
+  return r;
+}
+
+export async function publishRelease(releaseId: string): Promise<ActionResult<string>> {
+  if (!uuid.safeParse(releaseId).success) return invalid();
+  const r = await rpc<string>('publish_release', { p_release: releaseId });
+  revalidatePath(`/releases/${releaseId}`);
+  return r;
+}
+
+/** Statuses accepted from forms, re-exported for client components. */
+export type QualityStatus = (typeof DATA_QUALITY_STATUSES)[number];

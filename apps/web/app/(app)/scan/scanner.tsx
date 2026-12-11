@@ -1,0 +1,141 @@
+'use client';
+
+import jsQR from 'jsqr';
+import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
+import { useEffect, useRef, useState, useTransition } from 'react';
+import { Button } from '@/components/ui/button';
+import { Field } from '@/components/ui/field';
+import { scanSample } from '@/lib/work/actions';
+
+/**
+ * Camera scanning with jsQR, and a typed fallback that is flagged for review (spec: Fallbacks).
+ * A short explanation comes before the browser's permission prompt.
+ */
+export function Scanner() {
+  const t = useTranslations('Work.scan');
+  const router = useRouter();
+  const video = useRef<HTMLVideoElement>(null);
+  const [camera, setCamera] = useState<'off' | 'starting' | 'on' | 'denied'>('off');
+  const [typed, setTyped] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const busy = useRef(false);
+
+  function open(code: string, method: 'camera' | 'typed') {
+    if (busy.current) return;
+    busy.current = true;
+    start(async () => {
+      const r = await scanSample(code, method);
+      if (r.ok) {
+        router.push(`/samples/${r.data.sampleId}?scan=${method}`);
+      } else {
+        setError(r.message);
+        busy.current = false;
+      }
+    });
+  }
+
+  useEffect(() => {
+    if (camera !== 'starting') return;
+    let stream: MediaStream | null = null;
+    let frame = 0;
+    let stopped = false;
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const tick = () => {
+      if (stopped) return;
+      const v = video.current;
+      if (v && ctx && v.readyState >= 2 && v.videoWidth > 0) {
+        const scale = Math.min(1, 640 / Math.max(v.videoWidth, v.videoHeight));
+        canvas.width = Math.round(v.videoWidth * scale);
+        canvas.height = Math.round(v.videoHeight * scale);
+        ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
+        const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const found = jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
+        if (found?.data) open(found.data, 'camera');
+      }
+      frame = window.setTimeout(tick, 250);
+    };
+    navigator.mediaDevices
+      ?.getUserMedia({ video: { facingMode: 'environment' }, audio: false })
+      .then((s) => {
+        stream = s;
+        if (video.current) {
+          video.current.srcObject = s;
+          void video.current.play();
+        }
+        setCamera('on');
+        tick();
+      })
+      .catch(() => setCamera('denied'));
+    if (!navigator.mediaDevices) setCamera('denied');
+    return () => {
+      stopped = true;
+      window.clearTimeout(frame);
+      stream?.getTracks().forEach((tr) => tr.stop());
+    };
+    // Started once per "start camera"; open() is read through a ref-guarded call, so no restart.
+  }, [camera === 'starting']);
+
+  return (
+    <div className="flex flex-col gap-6">
+      <section className="flex flex-col gap-3">
+        {camera === 'off' && (
+          <>
+            <p className="text-body text-ink-muted">{t('explain')}</p>
+            <Button type="button" onClick={() => setCamera('starting')}>
+              {t('startCamera')}
+            </Button>
+          </>
+        )}
+        {(camera === 'starting' || camera === 'on') && (
+          <div className="overflow-hidden rounded-md border border-rule bg-ink">
+            <video
+              ref={video}
+              playsInline
+              muted
+              aria-label={t('viewfinder')}
+              className="aspect-[4/3] w-full object-cover"
+            />
+          </div>
+        )}
+        {camera === 'on' && <p className="text-dense text-ink-muted">{t('pointAtLabel')}</p>}
+        {camera === 'denied' && (
+          <p role="status" className="text-body text-warn">
+            {t('cameraBlocked')}
+          </p>
+        )}
+      </section>
+      <form
+        className="flex flex-col gap-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (typed.trim()) open(typed.trim(), 'typed');
+        }}
+      >
+        <Field
+          label={t('typeId')}
+          help={t('typeHelp')}
+          value={typed}
+          onChange={(e) => {
+            setTyped(e.target.value.toUpperCase());
+            setError(null);
+          }}
+          autoCapitalize="characters"
+          autoComplete="off"
+          spellCheck={false}
+          placeholder="FB-000-R001-S01"
+        />
+        <Button type="submit" variant="secondary" disabled={pending || !typed.trim()}>
+          {pending ? t('opening') : t('openSample')}
+        </Button>
+      </form>
+      {error && (
+        <p role="alert" className="text-body text-bad">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}

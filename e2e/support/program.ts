@@ -1,0 +1,263 @@
+import { randomBytes } from 'node:crypto';
+import { admin } from './auth';
+
+/**
+ * A fresh copy of the seeded synthetic Program 000 for one test: same protocol, conditions,
+ * schedule and locked prediction, a new three-digit code, a new qualified synthetic manufacturer
+ * with an (unaccepted) agreement and assignment, and run R001 (condition C2) allocated to it.
+ * Tests can then run the slice in parallel and repeatedly. SYNTHETIC data only.
+ */
+export interface SliceProgram {
+  programId: string;
+  code: string;
+  orgId: string;
+  orgCode: string;
+  agreementId: string;
+  runId: string;
+}
+
+type Row = Record<string, unknown>;
+
+function must<T>(r: { data: T; error: { message: string } | null }, what: string): NonNullable<T> {
+  if (r.error || r.data === null) throw new Error(`${what}: ${r.error?.message ?? 'no data'}`);
+  return r.data as NonNullable<T>;
+}
+
+export async function copyProgram000(): Promise<SliceProgram> {
+  const db = admin();
+  const source = must(
+    await db.from('programs').select('id').eq('code', '000').single(),
+    'program 000',
+  );
+  const protocol = must(
+    await db
+      .from('protocol_versions')
+      .select('*')
+      .eq('program_id', source.id)
+      .eq('status', 'published')
+      .single(),
+    'protocol',
+  );
+  const [variables, conditions, groups, templates, prediction] = await Promise.all([
+    db.from('variables').select('*').eq('protocol_version_id', protocol.id),
+    db.from('design_conditions').select('*').eq('protocol_version_id', protocol.id),
+    db.from('sample_groups').select('*').eq('protocol_version_id', protocol.id),
+    db.from('observation_templates').select('*').eq('protocol_version_id', protocol.id),
+    db.from('model_predictions').select('*').eq('program_id', source.id).single(),
+  ]);
+  const strip = (rows: Row[] | null, versionId: string) =>
+    (rows ?? []).map(({ id: _id, protocol_version_id: _p, ...rest }) => ({
+      ...rest,
+      protocol_version_id: versionId,
+    }));
+
+  let program: { id: string; code: string } | null = null;
+  for (let attempt = 0; attempt < 20 && !program; attempt++) {
+    const code = String(100 + (randomBytes(2).readUInt16BE() % 900));
+    const r = await db
+      .from('programs')
+      .insert({
+        code,
+        name: 'Coating durability under heat and humidity (e2e copy)',
+        program_type: 'synthetic',
+        status: 'active',
+      })
+      .select('id, code')
+      .single();
+    if (!r.error) program = r.data;
+  }
+  if (!program) throw new Error('no free program code');
+
+  const version = must(
+    await db
+      .from('protocol_versions')
+      .insert({
+        program_id: program.id,
+        version: 1,
+        acceptance_criteria: protocol.acceptance_criteria,
+        safety_stop: protocol.safety_stop,
+        photo_protocol: protocol.photo_protocol,
+      })
+      .select('id')
+      .single(),
+    'protocol copy',
+  );
+  must(
+    await db.from('variables').insert(strip(variables.data, version.id)).select('id'),
+    'variables',
+  );
+  must(
+    await db.from('design_conditions').insert(strip(conditions.data, version.id)).select('id'),
+    'conditions',
+  );
+  must(
+    await db.from('sample_groups').insert(strip(groups.data, version.id)).select('id'),
+    'groups',
+  );
+  must(
+    await db.from('observation_templates').insert(strip(templates.data, version.id)).select('id'),
+    'templates',
+  );
+  must(
+    await db
+      .from('protocol_versions')
+      .update({ status: 'published', published_at: new Date().toISOString() })
+      .eq('id', version.id)
+      .select('id'),
+    'publish',
+  );
+  const p = must(prediction, 'prediction') as Row;
+  must(
+    await db
+      .from('model_predictions')
+      .insert({
+        program_id: program.id,
+        protocol_version_id: version.id,
+        provider: p.provider,
+        model_id: p.model_id,
+        prompt: p.prompt,
+        config: p.config,
+        response: p.response,
+        predictions: p.predictions,
+        confidence: p.confidence,
+        rubric_version: p.rubric_version,
+        // Locked: the hash is a stand-in for the copy; the seed's own prediction carries the real one.
+        locked_at: new Date().toISOString(),
+        sha256: randomBytes(32).toString('hex'),
+      })
+      .select('id'),
+    'prediction',
+  );
+
+  const orgCode = `MFR-${randomBytes(3).toString('hex').toUpperCase()}`;
+  const org = must(
+    await db
+      .from('organizations')
+      .insert({
+        kind: 'manufacturer',
+        code: orgCode,
+        name: `Synthetic ${orgCode}`,
+        time_zone: 'Asia/Manila',
+      })
+      .select('id')
+      .single(),
+    'org',
+  );
+  const q = must(
+    await db
+      .from('program_qualifications')
+      .insert({ program_id: program.id, organization_id: org.id })
+      .select('id')
+      .single(),
+    'qualification',
+  );
+  must(
+    await db
+      .from('qualification_items')
+      .insert({
+        qualification_id: q.id,
+        label: 'Safety in place',
+        kind: 'hard_blocker',
+        status: 'passed',
+      })
+      .select('id'),
+    'item',
+  );
+  must(
+    await db
+      .from('program_qualifications')
+      .update({ status: 'passed', decided_at: new Date().toISOString() })
+      .eq('id', q.id)
+      .select('id'),
+    'pass',
+  );
+  const agreement = must(
+    await db
+      .from('agreements')
+      .insert({
+        program_id: program.id,
+        organization_id: org.id,
+        version: 1,
+        currency: 'USD',
+        rate_per_run_minor: 100000,
+        payment_terms: 'at_completion',
+        terms_text: 'SYNTHETIC DEMO AGREEMENT. Not a contract.',
+      })
+      .select('id')
+      .single(),
+    'agreement',
+  );
+  const assignment = must(
+    await db
+      .from('assignments')
+      .insert({
+        program_id: program.id,
+        organization_id: org.id,
+        protocol_version_id: version.id,
+        qualification_id: q.id,
+        contract_value_minor: 900000,
+      })
+      .select('id')
+      .single(),
+    'assignment',
+  );
+  const c2 = must(
+    await db
+      .from('design_conditions')
+      .select('id')
+      .eq('protocol_version_id', version.id)
+      .eq('code', 'C2')
+      .single(),
+    'C2',
+  );
+  const run = must(
+    await db
+      .from('runs')
+      .insert({
+        program_id: program.id,
+        protocol_version_id: version.id,
+        design_condition_id: c2.id,
+        assignment_id: assignment.id,
+        run_number: 1,
+      })
+      .select('id')
+      .single(),
+    'run',
+  );
+  return {
+    programId: program.id,
+    code: program.code,
+    orgId: org.id,
+    orgCode,
+    agreementId: agreement.id,
+    runId: run.id,
+  };
+}
+
+/** A user in an existing organisation with the given roles. */
+export async function memberOf(
+  orgId: string,
+  orgCode: string,
+  roles: string[],
+): Promise<{ email: string; userId: string }> {
+  const db = admin();
+  const email = `e2e-${randomBytes(3).toString('hex')}@${orgCode.toLowerCase()}.example.test`;
+  const created = await db.auth.admin.createUser({ email, email_confirm: true });
+  if (created.error) throw created.error;
+  const m = must(
+    await db
+      .from('memberships')
+      .insert({ organization_id: orgId, user_id: created.data.user.id })
+      .select('id')
+      .single(),
+    'membership',
+  );
+  must(
+    await db
+      .from('membership_roles')
+      .insert(roles.map((role) => ({ membership_id: m.id, role })))
+      .select('role'),
+    'roles',
+  );
+  return { email, userId: created.data.user.id };
+}

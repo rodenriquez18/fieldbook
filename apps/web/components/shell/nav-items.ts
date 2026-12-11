@@ -1,9 +1,18 @@
-import { ClipboardList, Home, ScanLine, UserRound, Users, type LucideIcon } from 'lucide-react';
+import {
+  ClipboardCheck,
+  ClipboardList,
+  FlaskConical,
+  Home,
+  ScanLine,
+  UserRound,
+  Users,
+  type LucideIcon,
+} from 'lucide-react';
 
-/** Operator navigation (spec: Operator experience > home screen; design.md section 3). */
+/** Navigation (spec: Operator experience > home screen; design.md section 3). */
 export interface NavItem {
   readonly href: string;
-  readonly labelKey: 'home' | 'tasks' | 'samples' | 'people' | 'account';
+  readonly labelKey: 'home' | 'tasks' | 'samples' | 'people' | 'account' | 'programs' | 'review';
   readonly icon: LucideIcon;
 }
 
@@ -14,7 +23,15 @@ export const OPERATOR_NAV: readonly NavItem[] = [
   { href: '/account', labelKey: 'account', icon: UserRound },
 ];
 
+/** Datafield staff: programs and the review queue instead of tasks and samples. */
+export const STAFF_NAV: readonly NavItem[] = [
+  { href: '/today', labelKey: 'home', icon: Home },
+  { href: '/programs', labelKey: 'programs', icon: FlaskConical },
+  { href: '/review', labelKey: 'review', icon: ClipboardCheck },
+  { href: '/account', labelKey: 'account', icon: UserRound },
+];
+
 /** Shown to company owners and Datafield admins, before Account. */
 export const PEOPLE_NAV: NavItem = { href: '/people', labelKey: 'people', icon: Users };
 
-export const ALL_NAV: readonly NavItem[] = [...OPERATOR_NAV, PEOPLE_NAV];
+export const ALL_NAV: readonly NavItem[] = [...OPERATOR_NAV, ...STAFF_NAV.slice(1, 3), PEOPLE_NAV];

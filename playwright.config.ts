@@ -28,7 +28,11 @@ export default defineConfig({
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1280, height: 800 },
-        launchOptions: chromiumLaunch,
+        // Fake camera, as on Pixel 7: the M3 slice takes in-app photos on desktop too.
+        launchOptions: {
+          ...chromiumLaunch,
+          args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'],
+        },
       },
     },
     {

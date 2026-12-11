@@ -1,0 +1,156 @@
+import 'server-only';
+import { observationDisplayStatus } from '@fieldbook/domain';
+import type { ActiveUser } from '@/lib/auth/session';
+import { createClient } from '@/lib/supabase/server';
+
+/**
+ * The manufacturer's task list (spec: Operator experience > Today's work). Everything is read as
+ * the signed-in user, so RLS limits it to their own company's work.
+ */
+export type Task =
+  | { kind: 'accept_agreement'; href: string; program: string; synthetic: boolean }
+  | { kind: 'commit_run'; href: string; run: string; program: string; synthetic: boolean }
+  | { kind: 'log_production'; href: string; run: string; program: string; synthetic: boolean }
+  | { kind: 'label_sample'; href: string; sample: string; synthetic: boolean }
+  | {
+      kind: 'observation';
+      href: string;
+      sample: string;
+      day: number;
+      status: 'due' | 'overdue';
+      dueBy: string;
+      synthetic: boolean;
+    }
+  | { kind: 'correction'; href: string; run: string; note: string; synthetic: boolean };
+
+export interface TaskSummary {
+  readonly tasks: readonly Task[];
+  readonly dueToday: number;
+  readonly overdue: number;
+  readonly needsCorrection: number;
+}
+
+export function isManufacturer(user: Pick<ActiveUser, 'memberships'>): boolean {
+  return user.memberships.some((m) => m.organizationKind === 'manufacturer');
+}
+
+export function isStaff(user: Pick<ActiveUser, 'memberships'>): boolean {
+  return user.memberships.some((m) => m.organizationKind === 'datafield');
+}
+
+export async function loadTasks(user: ActiveUser, now = new Date()): Promise<TaskSummary> {
+  const supabase = await createClient();
+  const owner = user.memberships.some((m) => m.roles.includes('company_owner'));
+  const commits = user.memberships.some(
+    (m) => m.roles.includes('company_owner') || m.roles.includes('supervisor'),
+  );
+
+  const [{ data: agreements }, { data: runs }, { data: samples }, { data: observations }] =
+    await Promise.all([
+      supabase
+        .from('agreements')
+        .select('id, version, programs ( code, program_type ), agreement_acceptances ( id )')
+        .order('version', { ascending: false }),
+      supabase
+        .from('runs')
+        .select(
+          'id, code, stage, quality_status, programs ( code, program_type ), reviews ( decision, note, revision )',
+        )
+        .not('assignment_id', 'is', null)
+        .order('run_number'),
+      supabase
+        .from('samples')
+        .select('id, code, status, runs ( programs ( program_type ) )')
+        .eq('status', 'awaiting_label')
+        .order('code'),
+      supabase
+        .from('observations')
+        .select(
+          'id, sample_id, day_offset, status, window_start, window_end, late_until, samples ( code, runs ( programs ( program_type ) ) )',
+        )
+        .eq('kind', 'scheduled')
+        .in('status', ['scheduled', 'needs_correction'])
+        .order('window_start'),
+    ]);
+
+  const tasks: Task[] = [];
+  const seenPrograms = new Set<string>();
+  for (const a of agreements ?? []) {
+    const code = a.programs?.code ?? '';
+    if (seenPrograms.has(code)) continue; // latest version only
+    seenPrograms.add(code);
+    if (owner && !a.agreement_acceptances)
+      tasks.push({
+        kind: 'accept_agreement',
+        href: `/agreements/${a.id}`,
+        program: code,
+        synthetic: a.programs?.program_type !== 'real',
+      });
+  }
+  let needsCorrection = 0;
+  for (const r of runs ?? []) {
+    const synthetic = r.programs?.program_type !== 'real';
+    const program = r.programs?.code ?? '';
+    if (r.stage === 'planned' && commits)
+      tasks.push({
+        kind: 'commit_run',
+        href: `/runs/${r.id}`,
+        run: r.code ?? '',
+        program,
+        synthetic,
+      });
+    if (r.stage === 'committed')
+      tasks.push({
+        kind: 'log_production',
+        href: `/runs/${r.id}`,
+        run: r.code ?? '',
+        program,
+        synthetic,
+      });
+    if (r.quality_status === 'needs_correction') {
+      needsCorrection++;
+      const last = [...r.reviews].sort((x, y) => y.revision - x.revision)[0];
+      tasks.push({
+        kind: 'correction',
+        href: `/runs/${r.id}`,
+        run: r.code ?? '',
+        note: last?.note ?? '',
+        synthetic,
+      });
+    }
+  }
+  for (const s of samples ?? [])
+    tasks.push({
+      kind: 'label_sample',
+      href: `/samples/${s.id}`,
+      sample: s.code,
+      synthetic: s.runs?.programs?.program_type !== 'real',
+    });
+
+  let dueToday = 0;
+  let overdue = 0;
+  for (const o of observations ?? []) {
+    const status = observationDisplayStatus(
+      {
+        status: o.status,
+        windowStart: o.window_start,
+        windowEnd: o.window_end,
+        lateUntil: o.late_until,
+      },
+      now,
+    );
+    if (status !== 'due' && status !== 'overdue') continue;
+    if (status === 'due') dueToday++;
+    else overdue++;
+    tasks.push({
+      kind: 'observation',
+      href: `/samples/${o.sample_id}`,
+      sample: o.samples?.code ?? '',
+      day: o.day_offset ?? 0,
+      status,
+      dueBy: (status === 'due' ? o.window_end : o.late_until) ?? '',
+      synthetic: o.samples?.runs?.programs?.program_type !== 'real',
+    });
+  }
+  return { tasks, dueToday, overdue, needsCorrection };
+}

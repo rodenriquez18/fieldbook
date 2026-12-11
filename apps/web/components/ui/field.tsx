@@ -10,11 +10,11 @@ import { cn } from '@/lib/cn';
  */
 export interface FieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'id' | 'size'> {
   label: string;
-  help?: ReactNode;
-  error?: ReactNode;
-  unit?: string;
+  help?: ReactNode | undefined;
+  error?: ReactNode | undefined;
+  unit?: string | undefined;
   /** Read-only target shown beside the actual value (target vs actual). */
-  target?: ReactNode;
+  target?: ReactNode | undefined;
 }
 
 export function Field({ label, help, error, unit, target, className, ...input }: FieldProps) {

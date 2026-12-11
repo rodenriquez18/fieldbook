@@ -147,6 +147,7 @@ const snapshot: ReleaseSnapshot = {
   ],
   evidence: [
     {
+      id: 'e1',
       sampleCode: 'FB-000-R001-S01',
       runCode: 'R001',
       dayOffset: 7,
@@ -162,7 +163,7 @@ const snapshot: ReleaseSnapshot = {
       level: 'observed_fact',
       statement: 'Blistering at day 7',
       confidence: 'high',
-      evidenceOriginalSha256: ['a'.repeat(64)],
+      evidenceIds: ['e1'],
       alternatives: '',
       limitations: '',
     },
@@ -243,6 +244,18 @@ describe('buildRelease', () => {
       expect(file(built, p)).toContain('SYNTHETIC');
     expect(file(built, 'samples.csv')).toContain(',true\n');
     expect(JSON.parse(file(built, 'protocol.json')).synthetic).toBe(true);
+  });
+
+  it('names identical photos separately (duplicates are flagged, never merged)', async () => {
+    const [first] = snapshot.evidence;
+    if (!first) throw new Error('fixture has evidence');
+    const twin = { ...first, id: 'e2', dayOffset: 14 };
+    const built = await buildRelease({ ...snapshot, evidence: [...snapshot.evidence, twin] });
+    const paths = built.manifest.files.map((f) => f.path).filter((p) => p.startsWith('evidence/'));
+    expect(paths).toEqual([
+      'evidence/FB-000-R001-S01-day07-1.jpg',
+      'evidence/FB-000-R001-S01-day14-1.jpg',
+    ]);
   });
 
   it('contains no build time', async () => {
