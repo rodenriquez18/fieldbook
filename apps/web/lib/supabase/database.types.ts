@@ -332,6 +332,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      accept_invite: { Args: { p_token: string }; Returns: string };
       claim_job: {
         Args: { p_types?: string[]; p_worker: string };
         Returns: {
@@ -359,6 +360,17 @@ export type Database = {
         };
       };
       complete_job: { Args: { p_job: string; p_worker: string }; Returns: boolean };
+      create_invite: {
+        Args: {
+          p_email: string;
+          p_org: string;
+          p_roles: Database['public']['Enums']['app_role'][];
+        };
+        Returns: {
+          invite_id: string;
+          token: string;
+        }[];
+      };
       enqueue_job: {
         Args: {
           p_idempotency_key: string;
@@ -375,8 +387,21 @@ export type Database = {
         Returns: Database['public']['Enums']['job_status'];
       };
       job_effect_done: { Args: { p_effect: string; p_job: string }; Returns: boolean };
+      list_invites: {
+        Args: { p_org: string };
+        Returns: {
+          created_at: string;
+          email: string;
+          expires_at: string;
+          id: string;
+          roles: Database['public']['Enums']['app_role'][];
+          status: string;
+        }[];
+      };
       record_job_effect: { Args: { p_effect: string; p_job: string }; Returns: boolean };
+      resend_invite: { Args: { p_invite: string }; Returns: string };
       retry_dead_job: { Args: { p_job: string }; Returns: boolean };
+      revoke_invite: { Args: { p_invite: string }; Returns: undefined };
       write_audit_event: {
         Args: {
           p_action: string;

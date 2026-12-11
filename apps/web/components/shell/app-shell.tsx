@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { getTranslations } from 'next-intl/server';
 import { NavLink } from './nav-link';
-import { OPERATOR_NAV } from './nav-items';
+import { OPERATOR_NAV, PEOPLE_NAV } from './nav-items';
 import { CollapsibleRail } from './rail-toggle';
 import { OfflineBanner } from './offline-banner';
 import { SyntheticRibbon } from './synthetic-ribbon';
@@ -11,9 +11,18 @@ import { isSyntheticEnvironment } from './synthetic-env';
  * Responsive shell (design.md section 3): phone bottom tab bar; tablet collapsible rail; desktop
  * 240 px sidebar. Navigation items always show text labels.
  */
-export async function AppShell({ children }: { children: ReactNode }) {
+export async function AppShell({
+  children,
+  canManagePeople = false,
+}: {
+  children: ReactNode;
+  canManagePeople?: boolean;
+}) {
   const t = await getTranslations('Shell');
-  const nav = OPERATOR_NAV.map((item) => ({ ...item, label: t(`nav.${item.labelKey}`) }));
+  const items = canManagePeople
+    ? [...OPERATOR_NAV.slice(0, 3), PEOPLE_NAV, ...OPERATOR_NAV.slice(3)]
+    : OPERATOR_NAV;
+  const nav = items.map((item) => ({ ...item, label: t(`nav.${item.labelKey}`) }));
   const synthetic = isSyntheticEnvironment(process.env.APP_ENV);
 
   return (
