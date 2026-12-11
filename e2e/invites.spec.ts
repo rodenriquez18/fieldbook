@@ -27,7 +27,7 @@ test('a company owner invites an operator, who joins from the email', async ({ p
   await invitee.goto(link);
   await expect(invitee).toHaveURL(/\/today$/);
   await invitee.goto('/account');
-  await expect(invitee.getByText(owner.organizationCode, { exact: true })).toBeVisible();
+  await expect(invitee.getByText(owner.organizationName, { exact: true })).toBeVisible();
 
   await page.reload();
   await expect(

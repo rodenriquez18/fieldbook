@@ -4,7 +4,7 @@ import { createMember, signInAs } from './support/auth';
 import { captureReviewScreenshots } from './support/screenshots';
 
 // M2.5 app shell (design.md section 3): bottom tabs on phones, collapsible rail on tablets,
-// sidebar on desktop; labelled navigation; offline banner; synthetic ribbon; installable manifest.
+// sidebar on desktop; labelled navigation; offline banner; no app-wide synthetic banner; installable manifest.
 
 const LABELS = ['Home', 'Tasks', 'Samples', 'Account'];
 
@@ -62,9 +62,11 @@ test('navigation matches the device and every item has a text label', async ({
   }
 });
 
-test('shows the synthetic ribbon in the demo and local environments', async ({ page }) => {
+// Rod, Dec 11: no app-wide banner. Synthetic marking lives on synthetic records and screens
+// (Program 000, from M3), as design.md asks.
+test('does not show an app-wide synthetic banner', async ({ page }) => {
   await page.goto('/today');
-  await expect(page.getByText('Synthetic demo: no real data, no real money')).toBeVisible();
+  await expect(page.getByText('Synthetic demo: no real data, no real money')).toHaveCount(0);
 });
 
 test('shows a persistent offline banner while offline', async ({ page, context }) => {

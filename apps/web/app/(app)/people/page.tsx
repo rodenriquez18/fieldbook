@@ -35,7 +35,7 @@ export default async function PeoplePage({
   const supabase = await createClient();
   const { org } = await searchParams;
 
-  // Organisations this user manages: all of them for admins (RLS shows staff everything).
+  // Organizations this user manages: all of them for admins (RLS shows staff everything).
   const { data: orgs } = admin
     ? await supabase
         .from('organizations')
@@ -70,7 +70,7 @@ export default async function PeoplePage({
       <PageHeader title={t('title')} />
       <div className="flex flex-col gap-8 px-4 py-6 md:px-8">
         {admin && (
-          <nav aria-label={t('organisations')} className="flex flex-wrap gap-2">
+          <nav aria-label={t('organizations')} className="flex flex-wrap gap-2">
             {list.map((o) => (
               <Link
                 key={o.id}
@@ -83,7 +83,7 @@ export default async function PeoplePage({
                     : 'border-rule bg-surface',
                 )}
               >
-                <span className="font-mono">{o.code}</span>
+                {o.name}
               </Link>
             ))}
           </nav>
@@ -91,8 +91,7 @@ export default async function PeoplePage({
 
         <section aria-labelledby="members" className="flex flex-col gap-3">
           <h2 id="members" className="text-title font-semibold">
-            {t('membersOf', { name: current.name })}{' '}
-            <span className="font-mono text-dense text-ink-muted">{current.code}</span>
+            {t('membersOf', { name: current.name })}
           </h2>
           {(members ?? []).length === 0 ? (
             <p className="text-body text-ink-muted">{t('noMembers')}</p>

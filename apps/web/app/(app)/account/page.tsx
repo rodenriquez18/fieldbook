@@ -18,11 +18,10 @@ export default async function AccountPage() {
             <dd className="text-body">{user.email}</dd>
           </div>
           <div>
-            <dt className="text-dense font-medium text-ink-muted">{t('organisations')}</dt>
+            <dt className="text-dense font-medium text-ink-muted">{t('organizations')}</dt>
             {user.memberships.map((m) => (
               <dd key={m.id} className="text-body">
-                {m.organizationName}{' '}
-                <span className="font-mono text-dense text-ink-muted">{m.organizationCode}</span>
+                {m.organizationName}
               </dd>
             ))}
           </div>

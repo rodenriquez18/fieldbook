@@ -76,7 +76,7 @@
       },
       "account": {
         "title": "Account",
-        "empty": "Profile and organisation settings will be shown here."
+        "empty": "Profile and organization settings will be shown here."
       }
     },
     "signOut": "Sign out"
@@ -98,7 +98,7 @@
   },
   "Account": {
     "email": "Email",
-    "organisations": "Organisations",
+    "organizations": "Organizations",
     "roles": "Roles"
   },
   "Mfa": {
@@ -131,7 +131,7 @@
   },
   "People": {
     "title": "People",
-    "organisations": "Organisations",
+    "organizations": "Organizations",
     "membersOf": "Members of {name}",
     "noMembers": "No members yet. Invite the first person below.",
     "disabled": "Disabled",
@@ -156,7 +156,7 @@
       "not-allowed": "You can’t invite someone with that role here.",
       "already-member": "{email} is already a member.",
       "already-invited": "{email} already has an open invite. Re-send it from the list above.",
-      "other-org": "{email} already belongs to another organisation. Ask Datafield to add them.",
+      "other-org": "{email} already belongs to another organization. Ask Datafield to add them.",
       "email-failed": "The invite was created, but the email could not be sent. Use Re-send to try again.",
       "error": "Something went wrong. Try again in a moment."
     },
@@ -171,7 +171,7 @@
       "created": "Created. Choose it above to invite its company owner.",
       "invalid": "Check the name, the code (capital letters, digits and hyphens) and the time zone.",
       "duplicate": "That code is already used.",
-      "not-allowed": "Only Datafield admins can create organisations.",
+      "not-allowed": "Only Datafield admins can create organizations.",
       "error": "Something went wrong. Try again in a moment."
     }
   },
@@ -184,7 +184,7 @@
       "invite_used": "This invite has already been used. Sign in instead.",
       "invite_expired": "This invite has expired (invites last 7 days). Ask for a new one.",
       "invite_wrong_account": "This invite was sent to a different email address. Sign in with the address it was sent to.",
-      "membership_disabled": "Your access to this organisation was turned off. Ask Datafield to restore it."
+      "membership_disabled": "Your access to this organization was turned off. Ask Datafield to restore it."
     }
   }
 }

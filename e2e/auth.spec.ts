@@ -87,7 +87,7 @@ test('sign out ends the session', async ({ page }) => {
   const member = await createMember(['operator']);
   await signInAs(page, member.email, '/account');
   await expect(page.getByText(member.email)).toBeVisible();
-  await expect(page.getByText(member.organizationCode, { exact: true })).toBeVisible();
+  await expect(page.getByText(member.organizationName, { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
   await page.goto('/today');
