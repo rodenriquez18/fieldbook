@@ -59,6 +59,38 @@ end $$;
 create function pg_temp.reset_app_data() returns void
 language plpgsql as $$
 begin
+  -- Append-only and locked tables refuse deletes through their triggers; skip triggers here only.
+  set local session_replication_role = replica;
+  delete from public.release_items;
+  delete from public.dataset_releases;
+  delete from public.payments;
+  delete from public.ledger_entries;
+  delete from public.simulation_ledger_entries;
+  delete from public.expert_annotations;
+  delete from public.reviews;
+  delete from public.evidence_derivatives;
+  delete from public.evidence;
+  delete from public.flags;
+  delete from public.deviations;
+  delete from public.measurements;
+  delete from public.observations;
+  delete from public.custody_events;
+  delete from public.samples;
+  delete from public.runs;
+  delete from public.assignments;
+  delete from public.agreement_acceptances;
+  delete from public.agreements;
+  delete from public.qualification_items;
+  delete from public.program_qualifications;
+  delete from public.model_predictions;
+  delete from public.observation_templates;
+  delete from public.sample_groups;
+  delete from public.design_conditions;
+  delete from public.variables;
+  delete from public.protocol_versions;
+  delete from public.program_confidential;
+  delete from public.programs;
+  set local session_replication_role = origin;
   delete from public.job_effects;
   delete from public.jobs;
   delete from public.invites;
