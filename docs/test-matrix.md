@@ -13,17 +13,17 @@ needs every row passing.
 ## Summary
 
 - Defined: 69
-- Passing: 17
-- Not yet: 50
+- Passing: 19
+- Not yet: 48
 
 ## Acceptance tests
 
 | QA id | Scenario | Expected | Exit milestone | Test file | Status |
 | --- | --- | --- | --- | --- | --- |
 | QA-001 | Manufacturer A opens Manufacturer B's run by URL | Access denied | M2 | e2e/qa-001-cross-tenant.spec.ts; supabase/tests/database/010-identity.test.sql | passing (CI on main, run 48682318204, Dec 11, 2026) |
-| QA-002 | Operator requests confidential program fields via the API | Not returned | M4 | supabase/tests/database/050-programs-contracts.test.sql | passing at database level (CI, Dec 11, 2026); designer screens M4 |
+| QA-002 | Operator requests confidential program fields via the API | Not returned | M4 | e2e/m4-designer.spec.ts; supabase/tests/database/050-programs-contracts.test.sql; supabase/tests/database/090-designer.test.sql | passing (CI, Dec 11, 2026) |
 | QA-003 | Disabled operator submits with an open session | Denied | M2 | e2e/auth.spec.ts; supabase/tests/database/010-identity.test.sql | passing (CI on main, run 48682318204, Dec 11, 2026) |
-| QA-004 | Designer edits a published protocol | New version; existing runs keep theirs | M4 | supabase/tests/database/050-programs-contracts.test.sql | passing at database level (CI, Dec 11, 2026); designer screens M4 |
+| QA-004 | Designer edits a published protocol | New version; existing runs keep theirs | M4 | e2e/m4-designer.spec.ts; supabase/tests/database/050-programs-contracts.test.sql; supabase/tests/database/090-designer.test.sql | passing (CI, Dec 11, 2026) |
 | QA-005 | Failed experiment with complete evidence | Verifiable, payable, exportable | M10 | e2e/m3-vertical-slice.spec.ts; supabase/tests/database/070-review-money-releases.test.sql | passing (CI, desktop-chromium and pixel-7, Dec 11, 2026) |
 | QA-006 | Actual condition differs from target | Actual kept; deviation flagged | M6 | supabase/tests/database/060-work.test.sql | passing at database level (CI, Dec 11, 2026) |
 | QA-007 | Out-of-range observation | Preserved with note and review | M6 | supabase/tests/database/060-work.test.sql | passing at database level (CI, Dec 11, 2026) |
@@ -50,14 +50,14 @@ needs every row passing.
 | QA-028 | Instrument file shows a temperature spike | Excursion flagged against the target | M9 | — | not yet |
 | QA-029 | Random evidence request expires unanswered | Run flagged for audit | M10 | — | not yet |
 | QA-030 | Operator without earnings visibility | Contract values hidden | M11 | — | not yet |
-| QA-031 | Publish a real program without expert approval | Publishing blocked | M4 | — | not yet |
+| QA-031 | Publish a real program without expert approval | Publishing blocked | M4 | e2e/m4-designer.spec.ts; supabase/tests/database/090-designer.test.sql | passing (CI, Dec 11, 2026) |
 | QA-032 | Assign a program to an unqualified manufacturer | Blocked, or escalated with a second approver | M5 | — | not yet |
-| QA-033 | Design where site and treatment are fully confounded | Warning shown; acknowledgement required | M4 | — | not yet |
+| QA-033 | Design where site and treatment are fully confounded | Warning shown; acknowledgement required | M4 | e2e/m4-designer.spec.ts; supabase/tests/database/090-designer.test.sql | passing (CI, Dec 11, 2026) |
 | QA-034 | Observation submitted after the late limit | Kept as unscheduled; the missed observation unchanged | M8 | supabase/tests/database/060-work.test.sql | passing at database level (CI, Dec 11, 2026) |
 | QA-035 | Invalidate a record that's in a delivered release | Affected releases and buyers identified; correction case opened | M12 | — | not yet |
 | QA-036 | Rebuild a release from its pinned source revisions | Files and checksums match the original manifest | M12 | packages/domain/src/release.test.ts; e2e/m3-vertical-slice.spec.ts | not yet (M3 baseline passing; full test in M12) |
 | QA-037 | Release declared for AI training without that right | Blocked for that use | M12 | — | not yet |
-| QA-038 | Edit a locked model prediction after outcomes are recorded | Blocked; any new prediction is a separate record | M4 | supabase/tests/database/050-programs-contracts.test.sql | passing at database level (CI, Dec 11, 2026) |
+| QA-038 | Edit a locked model prediction after outcomes are recorded | Blocked; any new prediction is a separate record | M4 | e2e/m4-designer.spec.ts; supabase/tests/database/050-programs-contracts.test.sql | passing (CI, Dec 11, 2026) |
 | QA-039 | Held-out evaluation records in a training release | Blocked, or allowed only with a recorded exception | M12 | — | not yet |
 | QA-040 | Deposit exceeds final verified earnings | Correct balance owed generated | M11 | — | not yet |
 | QA-041 | Agreement rate changes after a run was produced | Original rate kept for that run | M11 | — | not yet |
