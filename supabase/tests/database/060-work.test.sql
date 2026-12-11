@@ -20,7 +20,7 @@ select plan(48);
 select pg_temp.act_as(pg_temp.id('901.owner'));
 select throws_like($$ select public.commit_run(pg_temp.id('901.run')) $$,
   '%accept the agreement%', 'a run can''t be committed before the agreement is accepted');
-select public.accept_agreement(pg_temp.id('901.agreement'));
+select pg_temp.accept(pg_temp.id('901.agreement'));
 reset role;
 select pg_temp.act_as(pg_temp.id('901.operator'));
 select throws_like($$ select public.commit_run(pg_temp.id('901.run')) $$,

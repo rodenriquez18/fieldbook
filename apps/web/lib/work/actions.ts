@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { headers } from 'next/headers';
 import { z } from 'zod';
 import { EXPERIMENT_OUTCOMES, type DATA_QUALITY_STATUSES } from '@fieldbook/domain';
 import { requireActiveUser } from '@/lib/auth/session';
@@ -51,9 +52,35 @@ function invalid(): { ok: false; message: string } {
 // ---------------------------------------------------------------------------
 // Manufacturer
 // ---------------------------------------------------------------------------
-export async function acceptAgreement(agreementId: string): Promise<ActionResult<string>> {
-  if (!uuid.safeParse(agreementId).success) return invalid();
-  const r = await rpc<string>('accept_agreement', { p_agreement: agreementId });
+const acceptance = z.object({
+  agreementId: uuid,
+  fullName: z.string().trim().min(2).max(200),
+  jobTitle: z.string().trim().min(2).max(200),
+  termsSha256: z.string().regex(/^[0-9a-f]{64}$/),
+});
+
+/**
+ * Clickwrap acceptance (spec: Signing): the owner's typed name and title, the fingerprint of the
+ * text they read, and the request's IP address and device, recorded by the database.
+ */
+export async function acceptAgreement(input: {
+  agreementId: string;
+  fullName: string;
+  jobTitle: string;
+  termsSha256: string;
+}): Promise<ActionResult<string>> {
+  const parsed = acceptance.safeParse(input);
+  if (!parsed.success) return { ok: false, message: 'Type your full name and job title.' };
+  const h = await headers();
+  const ip = (h.get('x-forwarded-for') ?? '').split(',')[0]?.trim() || h.get('x-real-ip') || '';
+  const r = await rpc<string>('accept_agreement', {
+    p_agreement: parsed.data.agreementId,
+    p_full_name: parsed.data.fullName,
+    p_job_title: parsed.data.jobTitle,
+    p_terms_sha256: parsed.data.termsSha256,
+    p_ip: ip,
+    p_user_agent: h.get('user-agent') ?? '',
+  });
   revalidatePath('/', 'layout');
   return r;
 }

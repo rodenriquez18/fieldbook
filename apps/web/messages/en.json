@@ -236,7 +236,27 @@
       "ownerOnly": "Only the company owner can accept this agreement.",
       "confirm": "I have read the agreement and accept it for my company.",
       "accept": "Accept agreement",
-      "accepting": "Accepting…"
+      "accepting": "Accepting…",
+      "fullName": "Your full name",
+      "jobTitle": "Your job title",
+      "fingerprint": "Fingerprint (SHA-256) of this version",
+      "acceptedBy": "Accepted by {name}, {title}, {time}",
+      "permittedUses": "Permitted uses of the data",
+      "use": {
+        "ai_training": "AI training",
+        "evaluation": "Evaluation",
+        "redistribution": "Redistribution",
+        "publication": "Publication",
+        "sublicensing": "Sublicensing"
+      },
+      "allowed": "Allowed",
+      "notAllowed": "Not allowed",
+      "withdrawn": "This version was withdrawn by Datafield.",
+      "newer": "A newer version replaces this one.",
+      "pending": "This amendment is waiting for your acceptance. Runs already committed keep their terms, and recording continues; new runs and earnings wait until it is accepted.",
+      "downloadPdf": "Download signed PDF",
+      "versions": "All versions",
+      "version": "Version {version}"
     },
     "run": {
       "title": "Run {run} · program {program}",

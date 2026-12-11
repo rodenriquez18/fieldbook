@@ -99,3 +99,10 @@ end $$;
 
 create function pg_temp.id(p_name text) returns uuid
 language sql stable as $$ select id from t where name = p_name; $$;
+
+-- Clickwrap acceptance as the signed-in owner (M5 signature): reads the frozen fingerprint first.
+create function pg_temp.accept(p_agreement uuid) returns timestamptz
+language sql as $$
+  select public.accept_agreement(p_agreement, 'Test Owner', 'Company owner',
+    (select terms_sha256 from public.agreements where id = p_agreement), '127.0.0.1', 'pgtap');
+$$;
