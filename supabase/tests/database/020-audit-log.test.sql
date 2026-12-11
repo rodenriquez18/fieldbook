@@ -52,7 +52,10 @@ select ok(exists (select 1 from public.audit_log where action = 'invites.inserte
 select ok(not exists (select 1 from public.audit_log where details::text like '%token_hash%'),
   'the invite token hash never reaches the audit log');
 
-select ok((select bool_and(action ~ '^[a-z_]+\.(inserted|updated|deleted)$') from public.audit_log),
+-- Only this test's own events (same transaction, so the same now()): explicit server events such
+-- as runs.time_simulated, written by other suites, are named differently on purpose.
+select ok((select bool_and(action ~ '^[a-z_]+\.(inserted|updated|deleted)$') from public.audit_log
+           where occurred_at = now()),
   'automatic actions are named <table>.inserted|updated|deleted');
 
 -- ===================== Append-only for every role (QA-050) =====================

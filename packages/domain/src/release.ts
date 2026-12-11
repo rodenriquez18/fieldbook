@@ -115,6 +115,8 @@ export interface ReleaseSnapshot {
     }[];
   }[];
   readonly evidence: readonly {
+    /** Internal id: only used to tie annotations to files; never written into the release. */
+    readonly id: string;
     readonly sampleCode: string;
     readonly runCode: string;
     readonly dayOffset: number | null;
@@ -129,7 +131,7 @@ export interface ReleaseSnapshot {
     readonly level: string;
     readonly statement: string;
     readonly confidence: string;
-    readonly evidenceOriginalSha256: readonly string[];
+    readonly evidenceIds: readonly string[];
     readonly alternatives: string;
     readonly limitations: string;
   }[];
@@ -250,6 +252,7 @@ export async function buildRelease(s: ReleaseSnapshot): Promise<BuiltRelease> {
         (e) => e.sampleCode,
         (e) => e.dayOffset ?? -1,
         (e) => e.originalSha256,
+        (e) => e.id,
       ),
     );
   const variables = [...s.protocol.variables].sort(byKeys((v) => v.key));
@@ -267,7 +270,7 @@ export async function buildRelease(s: ReleaseSnapshot): Promise<BuiltRelease> {
     const slot = `${e.sampleCode}-${e.dayOffset === null ? 'unscheduled' : `day${String(e.dayOffset).padStart(2, '0')}`}`;
     const n = (perSlot.get(slot) ?? 0) + 1;
     perSlot.set(slot, n);
-    evidenceNames.set(e.originalSha256, `evidence/${slot}-${n}.${e.extension}`);
+    evidenceNames.set(e.id, `evidence/${slot}-${n}.${e.extension}`);
   }
 
   const files: ReleaseFile[] = [];
@@ -412,7 +415,7 @@ export async function buildRelease(s: ReleaseSnapshot): Promise<BuiltRelease> {
   );
 
   for (const e of evidence) {
-    files.push({ path: evidenceNames.get(e.originalSha256) ?? '', bytes: e.bytes });
+    files.push({ path: evidenceNames.get(e.id) ?? '', bytes: e.bytes });
   }
 
   text(
@@ -442,8 +445,9 @@ export async function buildRelease(s: ReleaseSnapshot): Promise<BuiltRelease> {
           a.level,
           a.statement,
           a.confidence,
-          a.evidenceOriginalSha256
-            .map((h) => evidenceNames.get(h) ?? `sha256:${h}`)
+          a.evidenceIds
+            .map((id) => evidenceNames.get(id))
+            .filter((x): x is string => Boolean(x))
             .sort()
             .join(' '),
           a.alternatives,

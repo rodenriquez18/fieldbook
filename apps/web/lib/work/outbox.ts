@@ -1,0 +1,160 @@
+'use client';
+
+import { confirmEvidence, startEvidenceUpload, submitObservation } from './actions';
+
+/**
+ * The on-device outbox (spec: Operator experience > Saved on the device vs received by Datafield).
+ * A submission is stored in IndexedDB, in a database named for the signed-in user, before anything
+ * is sent; it leaves the outbox only once the server has confirmed every value and the photo. A lost
+ * connection leaves it "Saved on this device", and it is retried. Each step is idempotent (request
+ * ids), so a retry never creates duplicates.
+ */
+export interface OutboxPhoto {
+  readonly requestId: string;
+  readonly blob: Blob;
+  readonly mimeType: 'image/jpeg' | 'image/png' | 'image/webp' | 'image/heic' | 'image/heif';
+  readonly sha256: string;
+  readonly width: number | null;
+  readonly height: number | null;
+  readonly captureMethod: 'in_app' | 'file_picker';
+  readonly quality: Record<string, number>;
+  readonly overrideReason: string | null;
+  readonly capturedAt: string;
+  readonly captureSessionId: string;
+  readonly device: string;
+}
+
+export interface OutboxItem {
+  readonly id: string; // the observation submission's request id
+  readonly observationId: string;
+  readonly runId: string;
+  readonly sampleId: string;
+  readonly scanMethod: 'camera' | 'typed';
+  readonly values: Record<string, { value: number | boolean | string; note?: string }>;
+  readonly note: string;
+  readonly photo: OutboxPhoto | null;
+  evidenceId?: string;
+  uploaded?: boolean;
+  evidenceConfirmed?: boolean;
+  lastError?: string;
+}
+
+const STORE = 'items';
+
+function open(userId: string): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(`fieldbook-outbox-${userId}`, 1);
+    req.onupgradeneeded = () => req.result.createObjectStore(STORE, { keyPath: 'id' });
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error ?? new Error('outbox unavailable'));
+  });
+}
+
+async function tx<T>(
+  userId: string,
+  mode: IDBTransactionMode,
+  fn: (s: IDBObjectStore) => IDBRequest<T>,
+): Promise<T> {
+  const db = await open(userId);
+  return new Promise<T>((resolve, reject) => {
+    const req = fn(db.transaction(STORE, mode).objectStore(STORE));
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error ?? new Error('outbox error'));
+  }).finally(() => db.close());
+}
+
+export const outbox = {
+  put: (userId: string, item: OutboxItem) => tx(userId, 'readwrite', (s) => s.put(item)),
+  remove: (userId: string, id: string) => tx(userId, 'readwrite', (s) => s.delete(id)),
+  all: (userId: string) =>
+    tx<OutboxItem[]>(userId, 'readonly', (s) => s.getAll() as IDBRequest<OutboxItem[]>),
+};
+
+/** PUT the original straight to storage through the signed URL, reporting progress. */
+function upload(
+  signedUrl: string,
+  photo: OutboxPhoto,
+  onProgress: (p: number) => void,
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('PUT', signedUrl);
+    xhr.setRequestHeader('content-type', photo.mimeType);
+    xhr.setRequestHeader('x-upsert', 'false');
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100));
+    };
+    xhr.onload = () => {
+      // 409/400 "already exists": an earlier attempt stored it; confirm_evidence checks it.
+      if ((xhr.status >= 200 && xhr.status < 300) || /exists|Duplicate/i.test(xhr.responseText))
+        resolve();
+      else reject(new Error(`upload failed (${xhr.status})`));
+    };
+    xhr.onerror = () => reject(new Error('network'));
+    xhr.send(photo.blob);
+  });
+}
+
+export type SendResult =
+  { ok: true; receivedAt: string } | { ok: false; retry: boolean; message: string };
+
+/** Send one item through every step; persists progress so a retry resumes where it stopped. */
+export async function send(
+  userId: string,
+  item: OutboxItem,
+  onProgress: (p: number) => void,
+): Promise<SendResult> {
+  try {
+    if (item.photo && !item.evidenceConfirmed) {
+      const p = item.photo;
+      const started = await startEvidenceUpload({
+        requestId: p.requestId,
+        runId: item.runId,
+        sampleId: item.sampleId,
+        observationId: item.observationId,
+        mimeType: p.mimeType,
+        byteSize: p.blob.size,
+        sha256: p.sha256,
+        width: p.width,
+        height: p.height,
+        captureMethod: p.captureMethod,
+        quality: p.quality,
+        overrideReason: p.overrideReason,
+        capturedAt: p.capturedAt,
+        captureSessionId: p.captureSessionId,
+        device: p.device,
+      });
+      if (!started.ok) return { ok: false, retry: false, message: started.message };
+      item.evidenceId = started.data.evidenceId;
+      await outbox.put(userId, item);
+      if (!item.uploaded) {
+        await upload(started.data.signedUrl, p, onProgress);
+        item.uploaded = true;
+        await outbox.put(userId, item);
+      }
+      const confirmed = await confirmEvidence(started.data.evidenceId);
+      if (!confirmed.ok) return { ok: false, retry: true, message: confirmed.message };
+      item.evidenceConfirmed = true;
+      await outbox.put(userId, item);
+    }
+    onProgress(100);
+    const submitted = await submitObservation({
+      observationId: item.observationId,
+      requestId: item.id,
+      scanMethod: item.scanMethod,
+      values: item.values,
+      note: item.note,
+    });
+    if (!submitted.ok) return { ok: false, retry: false, message: submitted.message };
+    await outbox.remove(userId, item.id);
+    return { ok: true, receivedAt: new Date().toISOString() };
+  } catch (e) {
+    // Network errors (fetch or XHR) keep the item on the device for a retry (QA-042).
+    return { ok: false, retry: true, message: e instanceof Error ? e.message : 'network' };
+  }
+}
+
+export async function sha256(blob: Blob): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+}

@@ -1,0 +1,60 @@
+import Link from 'next/link';
+import { getTranslations } from 'next-intl/server';
+import { EmptyState, PageHeader } from '@/components/shell/page-header';
+import { Badge } from '@/components/ui/badge';
+import { SyntheticMarker } from '@/components/ui/synthetic-marker';
+import { requireActiveUser } from '@/lib/auth/session';
+import { createClient } from '@/lib/supabase/server';
+
+/** Review queue (spec: Review, stage 2): runs waiting for data review or expert sign-off, by risk. */
+export default async function ReviewQueuePage() {
+  await requireActiveUser();
+  const t = await getTranslations('Work.review');
+  const s = await getTranslations('Status');
+  const supabase = await createClient();
+  const { data: runs } = await supabase
+    .from('runs')
+    .select(
+      'id, code, expert_status, quality_status, programs ( code, program_type ), assignments ( organizations ( code ) ), flags ( risk_weight )',
+    )
+    .or('quality_status.eq.pending_review,expert_status.eq.pending');
+  const queue = (runs ?? [])
+    .map((r) => ({ ...r, risk: r.flags.reduce((n, f) => n + f.risk_weight, 0) }))
+    .sort((a, b) => b.risk - a.risk || (a.code ?? '').localeCompare(b.code ?? ''));
+  return (
+    <>
+      <PageHeader title={t('title')} />
+      {queue.length === 0 ? (
+        <EmptyState>{t('empty')}</EmptyState>
+      ) : (
+        <div className="max-w-[960px] px-4 py-6 md:px-8">
+          <ul className="divide-y divide-rule rounded-md border border-rule bg-surface">
+            {queue.map((r) => (
+              <li key={r.id}>
+                <Link
+                  href={`/review/${r.id}`}
+                  className="flex min-h-14 flex-wrap items-center justify-between gap-2 px-4 py-3 hover:bg-surface-sunken"
+                >
+                  <span className="text-body">
+                    {r.programs?.code} · {r.code} · {r.assignments?.organizations?.code}
+                  </span>
+                  <span className="flex items-center gap-2">
+                    <Badge tone="info">
+                      {r.expert_status === 'pending' ? t('stageExpert') : t('stageData')}
+                    </Badge>
+                    <Badge tone={r.risk > 0 ? 'warn' : 'neutral'}>
+                      {t('risk', { risk: r.risk, flags: r.flags.length })}
+                    </Badge>
+                    {r.programs?.program_type === 'synthetic' && (
+                      <SyntheticMarker label={s('synthetic')} />
+                    )}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </>
+  );
+}

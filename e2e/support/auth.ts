@@ -18,7 +18,14 @@ export const admin = () =>
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-type Role = 'admin' | 'data_reviewer' | 'company_owner' | 'supervisor' | 'operator';
+type Role =
+  | 'admin'
+  | 'program_designer'
+  | 'data_reviewer'
+  | 'expert_reviewer'
+  | 'company_owner'
+  | 'supervisor'
+  | 'operator';
 
 export interface TestMember {
   email: string;

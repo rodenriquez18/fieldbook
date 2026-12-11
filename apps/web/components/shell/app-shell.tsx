@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { getTranslations } from 'next-intl/server';
 import { NavLink } from './nav-link';
-import { OPERATOR_NAV, PEOPLE_NAV } from './nav-items';
+import { OPERATOR_NAV, PEOPLE_NAV, STAFF_NAV } from './nav-items';
 import { CollapsibleRail } from './rail-toggle';
 import { OfflineBanner } from './offline-banner';
 
@@ -12,14 +12,16 @@ import { OfflineBanner } from './offline-banner';
 export async function AppShell({
   children,
   canManagePeople = false,
+  staff = false,
 }: {
   children: ReactNode;
   canManagePeople?: boolean;
+  /** Datafield staff (and not also a manufacturer member) get the staff navigation. */
+  staff?: boolean;
 }) {
   const t = await getTranslations('Shell');
-  const items = canManagePeople
-    ? [...OPERATOR_NAV.slice(0, 3), PEOPLE_NAV, ...OPERATOR_NAV.slice(3)]
-    : OPERATOR_NAV;
+  const base = staff ? STAFF_NAV : OPERATOR_NAV;
+  const items = canManagePeople ? [...base.slice(0, 3), PEOPLE_NAV, ...base.slice(3)] : base;
   const nav = items.map((item) => ({ ...item, label: t(`nav.${item.labelKey}`) }));
 
   return (

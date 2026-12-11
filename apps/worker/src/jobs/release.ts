@@ -167,6 +167,7 @@ export async function loadSnapshot(
     if (dl.error) throw new Error(`download of scrubbed copy failed: ${dl.error.message}`);
     const obs = e.observation_id ? obsById.get(String(e.observation_id)) : undefined;
     evidenceFiles.push({
+      id: String(e.id),
       sampleCode: String(sampleById.get(String(e.sample_id))?.code ?? 'no-sample'),
       runCode: String(runCode.get(String(e.run_id))),
       dayOffset: obs && obs.kind === 'scheduled' ? Number(obs.day_offset) : null,
@@ -296,9 +297,7 @@ export async function loadSnapshot(
       level: String(a.level),
       statement: String(a.statement),
       confidence: String(a.confidence),
-      evidenceOriginalSha256: ((a.evidence_ids as string[]) ?? [])
-        .map((id) => String(evidenceById.get(id)?.sha256 ?? ''))
-        .filter(Boolean),
+      evidenceIds: ((a.evidence_ids as string[]) ?? []).filter((id) => evidenceById.has(id)),
       alternatives: String(a.alternatives ?? ''),
       limitations: String(a.limitations ?? ''),
     })),
@@ -355,4 +354,12 @@ export function releaseHandler(db: SupabaseClient): JobHandler {
     });
     if (rec.error) throw new Error(`record_release_build failed: ${rec.error.message}`);
   };
+}
+
+/** Rebuild a release from its pinned sources and return the manifest checksum (QA-036, QA-056). */
+export async function rebuildManifestSha256(
+  db: SupabaseClient,
+  releaseId: string,
+): Promise<string> {
+  return (await buildRelease(await loadSnapshot(db, releaseId))).manifestSha256;
 }
