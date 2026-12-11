@@ -115,3 +115,45 @@ test('a Datafield admin (with MFA) creates a manufacturer and invites its owner'
   const { data } = await admin().from('organizations').select('id').eq('code', code).single();
   expect(data?.id).toBeTruthy();
 });
+
+// Regression (demo, Dec 11): an admin's Cancel on /people?org=… worked in the database but the
+// page gave no sign of it. The row must turn "Cancelled" without a manual reload.
+test('a Datafield admin cancels an invite and sees it cancelled', async ({ page }) => {
+  const mfr = await createMember(['operator']);
+  const df = await createMember(['admin'], 'datafield');
+  await signInAs(page, df.email);
+  await enrolMfa(page);
+  await page.goto(`/people?org=${mfr.organizationId}`);
+
+  const email = newEmail(mfr.organizationCode);
+  await sendInvite(page, email, 'Company owner');
+  const row = page.getByRole('listitem').filter({ hasText: email });
+  await expect(row.getByText('Open')).toBeVisible();
+
+  await row.getByRole('button', { name: 'Cancel invite' }).click();
+  await expect(row.getByText('Cancelled')).toBeVisible();
+  await expect(row.getByRole('button', { name: 'Cancel invite' })).toHaveCount(0);
+  await expect(page).toHaveURL(new RegExp(`org=${mfr.organizationId}`));
+});
+
+test('cancelling an invite that was already accepted says it did not work', async ({
+  page,
+  browser,
+}) => {
+  const owner = await createMember(['company_owner']);
+  await signInAs(page, owner.email, '/people');
+  const email = newEmail(owner.organizationCode);
+  await sendInvite(page, email, 'Operator');
+  const { link } = await inviteEmailTo(email);
+
+  // Accepted in another browser while this page still shows "Open".
+  const invitee = await (await browser.newContext()).newPage();
+  await invitee.goto(link);
+  await expect(invitee).toHaveURL(/\/today$/);
+
+  const row = page.getByRole('listitem').filter({ hasText: email });
+  await row.getByRole('button', { name: 'Cancel invite' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'That did not work' })).toBeVisible();
+  await page.reload();
+  await expect(row.getByText('Accepted')).toBeVisible();
+});

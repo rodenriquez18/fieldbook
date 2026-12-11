@@ -90,24 +90,32 @@ export async function inviteMember(
 
 const idSchema = z.string().uuid();
 
-export async function resendInvite(form: FormData): Promise<void> {
+export type InviteActionState = { status: 'idle' | 'done' | 'email-failed' | 'error' };
+
+/** Re-send: replaces the token (the old link stops working) and emails the new one. */
+export async function resendInvite(form: FormData): Promise<InviteActionState> {
   await requireActiveUser();
-  const id = idSchema.parse(form.get('inviteId'));
-  const email = z.string().email().parse(form.get('email'));
+  const id = idSchema.safeParse(form.get('inviteId'));
+  const email = z.string().email().safeParse(form.get('email'));
+  if (!id.success || !email.success) return { status: 'error' };
   const supabase = await createClient();
-  const { data: token, error } = await supabase.rpc('resend_invite', { p_invite: id });
-  if (error || !token) throw new Error('could not re-send the invite');
-  await sendInviteEmail(email, token);
+  const { data: token, error } = await supabase.rpc('resend_invite', { p_invite: id.data });
+  if (error || !token) return { status: 'error' };
+  const sent = await sendInviteEmail(email.data, token);
   revalidatePath('/people');
+  return { status: sent ? 'done' : 'email-failed' };
 }
 
-export async function cancelInvite(form: FormData): Promise<void> {
+/** Cancel: the link stops working. Returns a result so the page can show it (no silent throw). */
+export async function cancelInvite(form: FormData): Promise<InviteActionState> {
   await requireActiveUser();
-  const id = idSchema.parse(form.get('inviteId'));
+  const id = idSchema.safeParse(form.get('inviteId'));
+  if (!id.success) return { status: 'error' };
   const supabase = await createClient();
-  const { error } = await supabase.rpc('revoke_invite', { p_invite: id });
-  if (error) throw new Error('could not cancel the invite');
+  const { error } = await supabase.rpc('revoke_invite', { p_invite: id.data });
+  if (error) return { status: 'error' };
   revalidatePath('/people');
+  return { status: 'done' };
 }
 
 const orgSchema = z.object({
