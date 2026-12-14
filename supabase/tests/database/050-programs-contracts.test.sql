@@ -21,7 +21,7 @@ select is((select count(*)::int from public.program_confidential), 0, 'QA-002: a
 select is((select count(*)::int from public.model_predictions), 0, 'QA-002: an operator reads no model predictions');
 select is((select count(*)::int from public.protocol_versions), 1, 'an operator reads the published protocol of their program');
 select is((select count(*)::int from public.variables), 5, 'an operator reads that protocol''s variables');
-select is((select count(*)::int from public.agreements), 1, 'an operator sees only their own company''s agreement');
+select is((select count(*)::int from public.agreements), 0, 'QA-030: an operator doesn''t see the agreement (contract values) by default');
 select is((select count(*)::int from public.assignments where organization_id = pg_temp.id('902.org')), 0,
   'an operator never sees another company''s assignment');
 select is((select count(*)::int from public.program_qualifications), 1, 'an operator sees only their own qualification');

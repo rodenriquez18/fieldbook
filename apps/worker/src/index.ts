@@ -5,6 +5,7 @@ import { aiReviewHandler } from './jobs/ai-review.js';
 import { evidenceHandler } from './jobs/evidence.js';
 import { instrumentHandler } from './jobs/instrument.js';
 import { notifyHandler } from './jobs/notify.js';
+import { noticeEmailHandler } from './jobs/notice-email.js';
 import { releaseHandler } from './jobs/release.js';
 import { scheduleTick } from './jobs/schedule.js';
 import { supabaseQueue } from './queue.js';
@@ -22,6 +23,7 @@ export function makeHandlers(db: SupabaseClient, env: NodeJS.ProcessEnv = {}): H
     'evidence.ai_review': aiReviewHandler(db, env),
     'instrument.parse': instrumentHandler(db),
     'notify.slack': notifyHandler(db, env),
+    'notify.email': noticeEmailHandler(db, env),
     'release.build': releaseHandler(db),
   };
 }

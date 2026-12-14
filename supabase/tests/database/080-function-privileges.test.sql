@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(12);
+select plan(14);
 
 select is_empty(
   $$ select p.oid::regprocedure::text
@@ -38,6 +38,10 @@ select ok(not has_function_privilege('authenticated', 'public.record_notificatio
   'signed-in users cannot record Slack deliveries (worker only)');
 select ok(not has_function_privilege('authenticated', 'public.notification_to_post(uuid)', 'execute'),
   'signed-in users cannot read what the worker posts to Slack (worker only)');
+select ok(not has_function_privilege('authenticated', 'public.notice_to_email(uuid)', 'execute'),
+  'signed-in users cannot read who a notice is emailed to (worker only)');
+select ok(not has_function_privilege('authenticated', 'private.ledger_insert(text, uuid, uuid, uuid, uuid, public.ledger_kind, bigint, text, text)', 'execute'),
+  'signed-in users cannot write ledger entries directly');
 
 select * from finish();
 rollback;

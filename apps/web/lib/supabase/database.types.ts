@@ -124,6 +124,7 @@ export type Database = {
           early_close_terms: string;
           end_date: string | null;
           id: string;
+          invoice_required: boolean;
           organization_id: string;
           partial_data_terms: string;
           payment_due_days: number | null;
@@ -151,6 +152,7 @@ export type Database = {
           early_close_terms?: string;
           end_date?: string | null;
           id?: string;
+          invoice_required?: boolean;
           organization_id: string;
           partial_data_terms?: string;
           payment_due_days?: number | null;
@@ -177,6 +179,7 @@ export type Database = {
           early_close_terms?: string;
           end_date?: string | null;
           id?: string;
+          invoice_required?: boolean;
           organization_id?: string;
           partial_data_terms?: string;
           payment_due_days?: number | null;
@@ -2684,10 +2687,64 @@ export type Database = {
           },
         ];
       };
+      org_notices: {
+        Row: {
+          created_at: string;
+          id: string;
+          kind: string;
+          organization_id: string;
+          payment_id: string | null;
+          read_at: string | null;
+          read_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          kind: string;
+          organization_id: string;
+          payment_id?: string | null;
+          read_at?: string | null;
+          read_by?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          kind?: string;
+          organization_id?: string;
+          payment_id?: string | null;
+          read_at?: string | null;
+          read_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'org_notices_organization_id_fkey';
+            columns: ['organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'organizations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'org_notices_payment_id_fkey';
+            columns: ['payment_id'];
+            isOneToOne: false;
+            referencedRelation: 'payments';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'org_notices_read_by_fkey';
+            columns: ['read_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       organizations: {
         Row: {
           code: string;
           created_at: string;
+          earnings_visible_to_members: boolean;
           id: string;
           kind: Database['public']['Enums']['organization_kind'];
           name: string;
@@ -2697,6 +2754,7 @@ export type Database = {
         Insert: {
           code: string;
           created_at?: string;
+          earnings_visible_to_members?: boolean;
           id?: string;
           kind: Database['public']['Enums']['organization_kind'];
           name: string;
@@ -2705,6 +2763,7 @@ export type Database = {
         Update: {
           code?: string;
           created_at?: string;
+          earnings_visible_to_members?: boolean;
           id?: string;
           kind?: Database['public']['Enums']['organization_kind'];
           name?: string;
@@ -2712,37 +2771,183 @@ export type Database = {
         };
         Relationships: [];
       };
+      payment_documents: {
+        Row: {
+          assignment_id: string;
+          byte_size: number;
+          created_at: string;
+          file_name: string;
+          id: string;
+          kind: Database['public']['Enums']['payment_document_kind'];
+          mime_type: string;
+          payment_id: string | null;
+          received_at: string | null;
+          sha256: string;
+          storage_path: string;
+          uploaded_by: string;
+          void_reason: string | null;
+          voided_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          assignment_id: string;
+          byte_size: number;
+          created_at?: string;
+          file_name: string;
+          id?: string;
+          kind: Database['public']['Enums']['payment_document_kind'];
+          mime_type: string;
+          payment_id?: string | null;
+          received_at?: string | null;
+          sha256: string;
+          storage_path: string;
+          uploaded_by: string;
+          void_reason?: string | null;
+          voided_at?: string | null;
+        };
+        Update: {
+          assignment_id?: string;
+          byte_size?: number;
+          created_at?: string;
+          file_name?: string;
+          id?: string;
+          kind?: Database['public']['Enums']['payment_document_kind'];
+          mime_type?: string;
+          payment_id?: string | null;
+          received_at?: string | null;
+          sha256?: string;
+          storage_path?: string;
+          uploaded_by?: string;
+          void_reason?: string | null;
+          voided_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'payment_documents_assignment_id_fkey';
+            columns: ['assignment_id'];
+            isOneToOne: false;
+            referencedRelation: 'assignments';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'payment_documents_payment_id_fkey';
+            columns: ['payment_id'];
+            isOneToOne: false;
+            referencedRelation: 'payments';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'payment_documents_uploaded_by_fkey';
+            columns: ['uploaded_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      payment_settings: {
+        Row: {
+          currency: string;
+          second_approval_threshold_minor: number;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          currency: string;
+          second_approval_threshold_minor: number;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          currency?: string;
+          second_approval_threshold_minor?: number;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'payment_settings_updated_by_fkey';
+            columns: ['updated_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       payments: {
         Row: {
           amount_minor: number;
           approved_by: string | null;
           assignment_id: string;
+          bank_reference: string | null;
+          confirmed_amount_minor: number | null;
+          confirmed_at: string | null;
+          confirmed_by: string | null;
           created_at: string;
           currency: string;
+          dispute_reason: string | null;
           id: string;
           idempotency_key: string;
+          invoice_document_id: string | null;
           program_id: string;
+          proof_document_id: string | null;
+          released_at: string | null;
+          released_by: string | null;
+          second_approved_at: string | null;
+          second_approved_by: string | null;
+          split_transfer: boolean;
+          status: Database['public']['Enums']['payment_status'];
+          updated_at: string;
         };
         ComputedFields: never;
         Insert: {
           amount_minor: number;
           approved_by?: string | null;
           assignment_id: string;
+          bank_reference?: string | null;
+          confirmed_amount_minor?: number | null;
+          confirmed_at?: string | null;
+          confirmed_by?: string | null;
           created_at?: string;
           currency: string;
+          dispute_reason?: string | null;
           id?: string;
           idempotency_key: string;
+          invoice_document_id?: string | null;
           program_id: string;
+          proof_document_id?: string | null;
+          released_at?: string | null;
+          released_by?: string | null;
+          second_approved_at?: string | null;
+          second_approved_by?: string | null;
+          split_transfer?: boolean;
+          status?: Database['public']['Enums']['payment_status'];
+          updated_at?: string;
         };
         Update: {
           amount_minor?: number;
           approved_by?: string | null;
           assignment_id?: string;
+          bank_reference?: string | null;
+          confirmed_amount_minor?: number | null;
+          confirmed_at?: string | null;
+          confirmed_by?: string | null;
           created_at?: string;
           currency?: string;
+          dispute_reason?: string | null;
           id?: string;
           idempotency_key?: string;
+          invoice_document_id?: string | null;
           program_id?: string;
+          proof_document_id?: string | null;
+          released_at?: string | null;
+          released_by?: string | null;
+          second_approved_at?: string | null;
+          second_approved_by?: string | null;
+          split_transfer?: boolean;
+          status?: Database['public']['Enums']['payment_status'];
+          updated_at?: string;
         };
         Relationships: [
           {
@@ -2760,10 +2965,45 @@ export type Database = {
             referencedColumns: ['id'];
           },
           {
+            foreignKeyName: 'payments_confirmed_by_fkey';
+            columns: ['confirmed_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'payments_invoice_document';
+            columns: ['invoice_document_id'];
+            isOneToOne: false;
+            referencedRelation: 'payment_documents';
+            referencedColumns: ['id'];
+          },
+          {
             foreignKeyName: 'payments_program_id_fkey';
             columns: ['program_id'];
             isOneToOne: false;
             referencedRelation: 'programs';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'payments_proof_document';
+            columns: ['proof_document_id'];
+            isOneToOne: false;
+            referencedRelation: 'payment_documents';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'payments_released_by_fkey';
+            columns: ['released_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'payments_second_approved_by_fkey';
+            columns: ['second_approved_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
             referencedColumns: ['id'];
           },
         ];
@@ -3109,6 +3349,74 @@ export type Database = {
             columns: ['series_id'];
             isOneToOne: false;
             referencedRelation: 'measurement_series';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      reconciliation_items: {
+        Row: {
+          amount_minor: number;
+          assignment_id: string;
+          created_at: string;
+          currency: string;
+          detail: string;
+          id: string;
+          kind: Database['public']['Enums']['reconciliation_kind'];
+          payment_id: string | null;
+          resolution_note: string;
+          resolved_at: string | null;
+          resolved_by: string | null;
+          status: Database['public']['Enums']['reconciliation_status'];
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_minor: number;
+          assignment_id: string;
+          created_at?: string;
+          currency: string;
+          detail?: string;
+          id?: string;
+          kind: Database['public']['Enums']['reconciliation_kind'];
+          payment_id?: string | null;
+          resolution_note?: string;
+          resolved_at?: string | null;
+          resolved_by?: string | null;
+          status?: Database['public']['Enums']['reconciliation_status'];
+        };
+        Update: {
+          amount_minor?: number;
+          assignment_id?: string;
+          created_at?: string;
+          currency?: string;
+          detail?: string;
+          id?: string;
+          kind?: Database['public']['Enums']['reconciliation_kind'];
+          payment_id?: string | null;
+          resolution_note?: string;
+          resolved_at?: string | null;
+          resolved_by?: string | null;
+          status?: Database['public']['Enums']['reconciliation_status'];
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'reconciliation_items_assignment_id_fkey';
+            columns: ['assignment_id'];
+            isOneToOne: false;
+            referencedRelation: 'assignments';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'reconciliation_items_payment_id_fkey';
+            columns: ['payment_id'];
+            isOneToOne: false;
+            referencedRelation: 'payments';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'reconciliation_items_resolved_by_fkey';
+            columns: ['resolved_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
             referencedColumns: ['id'];
           },
         ];
@@ -3929,6 +4237,18 @@ export type Database = {
         Args: { p_limitations?: string; p_scope: string; p_version: string };
         Returns: string;
       };
+      assignment_money: {
+        Args: { p_assignment: string };
+        Returns: {
+          contract_value_minor: number;
+          currency: string;
+          rate_minor: number;
+          run_code: string;
+          run_id: string;
+          terms_version: number;
+        }[];
+      };
+      assignment_outstanding: { Args: { p_assignment: string }; Returns: number };
       claim_job: {
         Args: { p_types?: string[]; p_worker: string };
         Returns: {
@@ -3963,6 +4283,11 @@ export type Database = {
       complete_job: { Args: { p_job: string; p_worker: string }; Returns: boolean };
       confirm_evidence: { Args: { p_evidence: string }; Returns: string };
       confirm_instrument_file: { Args: { p_file: string }; Returns: string };
+      confirm_payment: {
+        Args: { p_amount_received_minor: number; p_payment: string };
+        Returns: undefined;
+      };
+      confirm_payment_document: { Args: { p_document: string }; Returns: string };
       correct_measurement: {
         Args: { p_entry: Json; p_measurement: string; p_reason: string };
         Returns: string;
@@ -4030,6 +4355,7 @@ export type Database = {
           reason: string;
         }[];
       };
+      dispute_payment: { Args: { p_payment: string; p_reason: string }; Returns: undefined };
       due_reminders: {
         Args: { p_min_local_hour?: number };
         Returns: {
@@ -4104,6 +4430,8 @@ export type Database = {
         Args: { p_produced_at: string; p_request_id: string; p_run: string; p_values: Json };
         Returns: string;
       };
+      mark_notice_read: { Args: { p_notice: string }; Returns: undefined };
+      notice_to_email: { Args: { p_notice: string }; Returns: Json };
       notification_to_post: { Args: { p_notification: string }; Returns: Json };
       open_audit: {
         Args: {
@@ -4246,6 +4574,30 @@ export type Database = {
           storage_path: string;
         }[];
       };
+      register_payment_document: {
+        Args: {
+          p_assignment: string;
+          p_byte_size: number;
+          p_file_name: string;
+          p_kind: Database['public']['Enums']['payment_document_kind'];
+          p_mime_type: string;
+          p_payment: string;
+          p_sha256: string;
+        };
+        Returns: {
+          id: string;
+          storage_path: string;
+        }[];
+      };
+      release_payment: {
+        Args: {
+          p_bank_reference: string;
+          p_payment: string;
+          p_proof: string;
+          p_split_transfer?: boolean;
+        };
+        Returns: string;
+      };
       report_incident: {
         Args: {
           p_actions: string;
@@ -4267,7 +4619,16 @@ export type Database = {
         Returns: number;
       };
       resend_invite: { Args: { p_invite: string }; Returns: string };
+      resolve_reconciliation: {
+        Args: {
+          p_item: string;
+          p_note: string;
+          p_status: Database['public']['Enums']['reconciliation_status'];
+        };
+        Returns: undefined;
+      };
       retry_dead_job: { Args: { p_job: string }; Returns: boolean };
+      reverse_payment: { Args: { p_payment: string; p_reason: string }; Returns: undefined };
       review_run: {
         Args: {
           p_decision: Database['public']['Enums']['review_decision'];
@@ -4279,6 +4640,14 @@ export type Database = {
         Returns: string;
       };
       revoke_invite: { Args: { p_invite: string }; Returns: undefined };
+      run_rate: {
+        Args: { p_run: string };
+        Returns: {
+          currency: string;
+          rate_minor: number;
+          terms_version: number;
+        }[];
+      };
       save_agreement_template: { Args: { p_body: string; p_name: string }; Returns: string };
       save_capabilities: { Args: { p: Json; p_org: string }; Returns: string };
       save_equipment: { Args: { p: Json; p_id: string; p_org: string }; Returns: string };
@@ -4300,7 +4669,13 @@ export type Database = {
           sample_id: string;
         }[];
       };
+      second_approve_payment: { Args: { p_payment: string }; Returns: undefined };
+      set_earnings_visibility: { Args: { p_org: string; p_visible: boolean }; Returns: undefined };
       set_required_data_uses: { Args: { p_program: string; p_uses: string[] }; Returns: undefined };
+      set_second_approval_threshold: {
+        Args: { p_currency: string; p_threshold_minor: number };
+        Returns: undefined;
+      };
       sign_off_safety: { Args: { p_item: string; p_note: string }; Returns: string };
       simulate_days_passing: { Args: { p_days: number; p_run: string }; Returns: undefined };
       sub_sample: {
@@ -4320,6 +4695,7 @@ export type Database = {
       sweep_calibrations: { Args: Record<PropertyKey, never>; Returns: number };
       sweep_evidence_requests: { Args: Record<PropertyKey, never>; Returns: number };
       sweep_observation_schedule: { Args: Record<PropertyKey, never>; Returns: number };
+      void_payment_document: { Args: { p_document: string; p_reason: string }; Returns: undefined };
       withdraw_agreement: { Args: { p_agreement: string }; Returns: undefined };
       write_audit_event: {
         Args: {
@@ -4392,6 +4768,9 @@ export type Database = {
       observation_status:
         'scheduled' | 'submitted' | 'needs_correction' | 'verified' | 'missed' | 'not_applicable';
       organization_kind: 'datafield' | 'manufacturer' | 'expert_partner';
+      payment_document_kind: 'invoice' | 'proof_of_transfer';
+      payment_status:
+        'awaiting_second_approval' | 'approved' | 'released' | 'confirmed' | 'disputed';
       payment_terms: 'at_completion' | 'per_verified_run';
       program_status: 'designing' | 'active' | 'closed';
       program_type: 'draft' | 'synthetic' | 'internal_test' | 'real';
@@ -4399,6 +4778,8 @@ export type Database = {
       qualification_item_kind: 'hard_blocker' | 'conditional';
       qualification_item_status: 'open' | 'passed' | 'escalated' | 'failed';
       qualification_status: 'in_progress' | 'passed' | 'failed';
+      reconciliation_kind: 'overpaid' | 'variance';
+      reconciliation_status: 'open' | 'offset' | 'repayment_requested' | 'resolved';
       record_stage: 'setup' | 'production' | 'observation';
       release_kind: 'synthetic_demo' | 'commercial';
       release_status:
@@ -4618,6 +4999,8 @@ export const Constants = {
         'not_applicable',
       ],
       organization_kind: ['datafield', 'manufacturer', 'expert_partner'],
+      payment_document_kind: ['invoice', 'proof_of_transfer'],
+      payment_status: ['awaiting_second_approval', 'approved', 'released', 'confirmed', 'disputed'],
       payment_terms: ['at_completion', 'per_verified_run'],
       program_status: ['designing', 'active', 'closed'],
       program_type: ['draft', 'synthetic', 'internal_test', 'real'],
@@ -4625,6 +5008,8 @@ export const Constants = {
       qualification_item_kind: ['hard_blocker', 'conditional'],
       qualification_item_status: ['open', 'passed', 'escalated', 'failed'],
       qualification_status: ['in_progress', 'passed', 'failed'],
+      reconciliation_kind: ['overpaid', 'variance'],
+      reconciliation_status: ['open', 'offset', 'repayment_requested', 'resolved'],
       record_stage: ['setup', 'production', 'observation'],
       release_kind: ['synthetic_demo', 'commercial'],
       release_status: [
