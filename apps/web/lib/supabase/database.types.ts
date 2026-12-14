@@ -632,6 +632,42 @@ export type Database = {
           },
         ];
       };
+      device_backlogs: {
+        Row: {
+          device_id: string;
+          device_label: string;
+          oldest_saved_at: string | null;
+          reported_at: string;
+          unsent_count: number;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          device_id: string;
+          device_label?: string;
+          oldest_saved_at?: string | null;
+          reported_at?: string;
+          unsent_count: number;
+          user_id: string;
+        };
+        Update: {
+          device_id?: string;
+          device_label?: string;
+          oldest_saved_at?: string | null;
+          reported_at?: string;
+          unsent_count?: number;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'device_backlogs_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       device_checks: {
         Row: {
           camera_available: boolean;
@@ -1277,6 +1313,55 @@ export type Database = {
           },
         ];
       };
+      incidents: {
+        Row: {
+          actions_taken: string;
+          id: string;
+          reported_at: string;
+          reported_by: string;
+          request_id: string;
+          run_id: string;
+          safety_stop: boolean;
+          what_happened: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          actions_taken?: string;
+          id?: string;
+          reported_at?: string;
+          reported_by: string;
+          request_id: string;
+          run_id: string;
+          safety_stop?: boolean;
+          what_happened: string;
+        };
+        Update: {
+          actions_taken?: string;
+          id?: string;
+          reported_at?: string;
+          reported_by?: string;
+          request_id?: string;
+          run_id?: string;
+          safety_stop?: boolean;
+          what_happened?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'incidents_reported_by_fkey';
+            columns: ['reported_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'incidents_run_id_fkey';
+            columns: ['run_id'];
+            isOneToOne: false;
+            referencedRelation: 'runs';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       invites: {
         Row: {
           accepted_at: string | null;
@@ -1887,6 +1972,7 @@ export type Database = {
           sample_id: string;
           scan_method: Database['public']['Enums']['scan_method'] | null;
           status: Database['public']['Enums']['observation_status'];
+          status_reason: string;
           submitted_at: string | null;
           submitted_by: string | null;
           template_id: string | null;
@@ -1909,6 +1995,7 @@ export type Database = {
           sample_id: string;
           scan_method?: Database['public']['Enums']['scan_method'] | null;
           status?: Database['public']['Enums']['observation_status'];
+          status_reason?: string;
           submitted_at?: string | null;
           submitted_by?: string | null;
           template_id?: string | null;
@@ -1930,6 +2017,7 @@ export type Database = {
           sample_id?: string;
           scan_method?: Database['public']['Enums']['scan_method'] | null;
           status?: Database['public']['Enums']['observation_status'];
+          status_reason?: string;
           submitted_at?: string | null;
           submitted_by?: string | null;
           template_id?: string | null;
@@ -2533,6 +2621,7 @@ export type Database = {
       runs: {
         Row: {
           agreement_id: string | null;
+          assigned_to: string | null;
           assignment_id: string | null;
           code: string | null;
           committed_at: string | null;
@@ -2561,6 +2650,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           agreement_id?: string | null;
+          assigned_to?: string | null;
           assignment_id?: string | null;
           code?: never;
           committed_at?: string | null;
@@ -2588,6 +2678,7 @@ export type Database = {
         };
         Update: {
           agreement_id?: string | null;
+          assigned_to?: string | null;
           assignment_id?: string | null;
           code?: never;
           committed_at?: string | null;
@@ -2619,6 +2710,13 @@ export type Database = {
             columns: ['agreement_id'];
             isOneToOne: false;
             referencedRelation: 'agreements';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'runs_assigned_to_fkey';
+            columns: ['assigned_to'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
             referencedColumns: ['id'];
           },
           {
@@ -2707,10 +2805,14 @@ export type Database = {
           created_at: string;
           id: string;
           labelled_at: string | null;
+          labels_printed_at: string | null;
+          parent_sample_id: string | null;
           run_id: string;
           sample_group_id: string;
           sample_number: number;
           status: Database['public']['Enums']['sample_status'];
+          status_changed_at: string | null;
+          status_reason: string;
           storage_condition: string;
           storage_location: string;
         };
@@ -2720,10 +2822,14 @@ export type Database = {
           created_at?: string;
           id?: string;
           labelled_at?: string | null;
+          labels_printed_at?: string | null;
+          parent_sample_id?: string | null;
           run_id: string;
           sample_group_id: string;
           sample_number: number;
           status?: Database['public']['Enums']['sample_status'];
+          status_changed_at?: string | null;
+          status_reason?: string;
           storage_condition?: string;
           storage_location?: string;
         };
@@ -2732,14 +2838,25 @@ export type Database = {
           created_at?: string;
           id?: string;
           labelled_at?: string | null;
+          labels_printed_at?: string | null;
+          parent_sample_id?: string | null;
           run_id?: string;
           sample_group_id?: string;
           sample_number?: number;
           status?: Database['public']['Enums']['sample_status'];
+          status_changed_at?: string | null;
+          status_reason?: string;
           storage_condition?: string;
           storage_location?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: 'samples_parent_sample_id_fkey';
+            columns: ['parent_sample_id'];
+            isOneToOne: false;
+            referencedRelation: 'samples';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'samples_run_id_fkey';
             columns: ['run_id'];
@@ -3092,6 +3209,14 @@ export type Database = {
           reason: string;
         }[];
       };
+      end_sample: {
+        Args: {
+          p_reason: string;
+          p_sample: string;
+          p_status: Database['public']['Enums']['sample_status'];
+        };
+        Returns: number;
+      };
       enqueue_job: {
         Args: {
           p_idempotency_key: string;
@@ -3154,12 +3279,23 @@ export type Database = {
       propose_run_terms: { Args: { p_agreement: string; p_run: string }; Returns: string };
       publish_protocol_version: { Args: { p_version: string }; Returns: string };
       publish_release: { Args: { p_release: string }; Returns: string };
+      reassign_run: { Args: { p_run: string; p_user: string }; Returns: undefined };
+      record_custody: {
+        Args: {
+          p_kind: Database['public']['Enums']['custody_kind'];
+          p_location?: string;
+          p_note: string;
+          p_sample: string;
+        };
+        Returns: string;
+      };
       record_device_check: { Args: { p: Json; p_org: string }; Returns: string };
       record_evidence_processing: {
         Args: { p_derivatives: Json; p_evidence: string; p_server_quality: Json; p_sha256: string };
         Returns: undefined;
       };
       record_job_effect: { Args: { p_effect: string; p_job: string }; Returns: boolean };
+      record_label_print: { Args: { p_reason?: string; p_run: string }; Returns: boolean };
       record_release_build: {
         Args: {
           p_manifest: Json;
@@ -3207,6 +3343,20 @@ export type Database = {
           storage_path: string;
         }[];
       };
+      report_incident: {
+        Args: {
+          p_actions: string;
+          p_request_id: string;
+          p_run: string;
+          p_safety_stop: boolean;
+          p_what: string;
+        };
+        Returns: string;
+      };
+      report_unsent_work: {
+        Args: { p_count: number; p_device_id: string; p_device_label: string; p_oldest: string };
+        Returns: undefined;
+      };
       request_escalation: { Args: { p_item: string; p_reason: string }; Returns: string };
       resend_invite: { Args: { p_invite: string }; Returns: string };
       retry_dead_job: { Args: { p_job: string }; Returns: boolean };
@@ -3226,7 +3376,11 @@ export type Database = {
       save_equipment: { Args: { p: Json; p_id: string; p_org: string }; Returns: string };
       save_program_template: { Args: { p_name: string; p_version: string }; Returns: string };
       scan_sample: {
-        Args: { p_code: string; p_method: Database['public']['Enums']['scan_method'] };
+        Args: {
+          p_code: string;
+          p_expected_sample?: string;
+          p_method: Database['public']['Enums']['scan_method'];
+        };
         Returns: {
           open_observation_id: string;
           run_id: string;
@@ -3237,6 +3391,10 @@ export type Database = {
       set_required_data_uses: { Args: { p_program: string; p_uses: string[] }; Returns: undefined };
       sign_off_safety: { Args: { p_item: string; p_note: string }; Returns: string };
       simulate_days_passing: { Args: { p_days: number; p_run: string }; Returns: undefined };
+      sub_sample: {
+        Args: { p_count: number; p_note: string; p_sample: string };
+        Returns: string[];
+      };
       submit_observation: {
         Args: {
           p_note?: string;
@@ -3276,7 +3434,19 @@ export type Database = {
       capture_method: 'in_app' | 'file_picker';
       confidence_level: 'low' | 'medium' | 'high';
       custody_kind:
-        'created' | 'labelled' | 'scanned' | 'moved' | 'label_reprinted' | 'consumed' | 'disposed';
+        | 'created'
+        | 'labelled'
+        | 'scanned'
+        | 'moved'
+        | 'label_reprinted'
+        | 'consumed'
+        | 'disposed'
+        | 'sub_sampled'
+        | 'shipped'
+        | 'received'
+        | 'destroyed'
+        | 'lost'
+        | 'transferred';
       data_quality:
         'draft' | 'pending_review' | 'needs_correction' | 'verified' | 'incomplete' | 'invalid';
       escalation_status: 'pending' | 'approved' | 'rejected';
@@ -3474,6 +3644,12 @@ export const Constants = {
         'label_reprinted',
         'consumed',
         'disposed',
+        'sub_sampled',
+        'shipped',
+        'received',
+        'destroyed',
+        'lost',
+        'transferred',
       ],
       data_quality: [
         'draft',

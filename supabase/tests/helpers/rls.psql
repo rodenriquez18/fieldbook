@@ -76,6 +76,7 @@ begin
   delete from public.observations;
   delete from public.custody_events;
   delete from public.samples;
+  delete from public.incidents;
   delete from public.run_terms_changes;
   delete from public.runs;
   delete from public.assignments;
@@ -102,6 +103,7 @@ begin
   delete from public.device_checks;
   delete from public.equipment;
   delete from public.manufacturer_capabilities;
+  delete from public.device_backlogs;
   set local session_replication_role = origin;
   delete from public.job_effects;
   delete from public.jobs;
