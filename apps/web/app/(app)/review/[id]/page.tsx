@@ -74,7 +74,7 @@ export default async function ReviewRunPage({ params }: { params: Promise<{ id: 
     supabase
       .from('evidence')
       .select(
-        'id, observation_id, storage_path, capture_method, quality_override_reason, sha256_verified_at, status, evidence_derivatives ( kind, storage_path )',
+        'id, observation_id, storage_path, capture_method, quality_override_reason, sha256_verified_at, status, evidence_derivatives ( kind, storage_path ), ai_reviews ( status, result, detail, model, prompt_version )',
       )
       .eq('run_id', id)
       .eq('status', 'received'),
@@ -235,6 +235,7 @@ export default async function ReviewRunPage({ params }: { params: Promise<{ id: 
                           {e.sha256_verified_at ? t('checksumVerified') : t('checksumPending')}
                           {e.capture_method === 'file_picker' ? ` · ${t('picked')}` : ''}
                         </span>
+                        <AiNote review={e.ai_reviews?.[0] ?? null} />
                       </a>
                     ) : null;
                   })}
@@ -346,5 +347,49 @@ export default async function ReviewRunPage({ params }: { params: Promise<{ id: 
         )}
       </div>
     </>
+  );
+}
+
+/**
+ * What Claude noticed about a photo (spec: AI-assisted review). Claude flags; people decide: with no
+ * review (Claude down or not configured), the reviewer looks at the photo as usual (QA-012).
+ */
+async function AiNote({
+  review,
+}: {
+  review: { status: string; result: unknown; detail: string; model: string } | null;
+}) {
+  const t = await getTranslations('Work.review.ai');
+  if (!review) return <span className="max-w-64 text-caption text-ink-muted">{t('pending')}</span>;
+  if (review.status !== 'completed')
+    return (
+      <span className="max-w-64 text-caption text-ink-muted">
+        {t('unavailable', { detail: review.detail })}
+      </span>
+    );
+  const r = (review.result ?? {}) as {
+    label_visible?: boolean;
+    label_matches?: boolean | null;
+    visible_changes?: string[];
+    image_problems?: string[];
+    summary?: string;
+  };
+  const notes = [
+    r.label_visible === false
+      ? t('labelHidden')
+      : r.label_matches === false
+        ? t('labelMismatch')
+        : t('labelOk'),
+    ...(r.visible_changes?.length ? [t('changes', { list: r.visible_changes.join(', ') })] : []),
+    ...(r.image_problems?.length ? [t('problems', { list: r.image_problems.join(', ') })] : []),
+  ];
+  return (
+    <span className="flex max-w-64 flex-col text-caption text-ink-muted">
+      <span className="font-medium text-ink">{t('title', { model: review.model })}</span>
+      {r.summary && <span>{r.summary}</span>}
+      {notes.map((n) => (
+        <span key={n}>{n}</span>
+      ))}
+    </span>
   );
 }
