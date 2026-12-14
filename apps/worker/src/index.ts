@@ -1,6 +1,7 @@
 import { hostname } from 'node:os';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { parseAppEnvironment, SPEC_VERSION } from '@fieldbook/domain';
+import { aiReviewHandler } from './jobs/ai-review.js';
 import { evidenceHandler } from './jobs/evidence.js';
 import { releaseHandler } from './jobs/release.js';
 import { supabaseQueue } from './queue.js';
@@ -12,9 +13,10 @@ import { captureWorkerError, initWorkerSentry } from './sentry.js';
  * SENTRY_DSN), then runs the job loop (ADR 0002). Job handlers are registered by the
  * milestones that need them (M3: evidence derivatives and dataset builds).
  */
-export function makeHandlers(db: SupabaseClient): Handlers {
+export function makeHandlers(db: SupabaseClient, env: NodeJS.ProcessEnv = {}): Handlers {
   return {
     'evidence.process': evidenceHandler(db),
+    'evidence.ai_review': aiReviewHandler(db, env),
     'release.build': releaseHandler(db),
   };
 }
@@ -39,7 +41,7 @@ export async function main(env: NodeJS.ProcessEnv): Promise<void> {
   const worker = `${hostname()}:${process.pid}`;
   const stop = new AbortController();
   for (const sig of ['SIGTERM', 'SIGINT'] as const) process.once(sig, () => stop.abort());
-  await runLoop(supabaseQueue(db), makeHandlers(db), {
+  await runLoop(supabaseQueue(db), makeHandlers(db, env), {
     worker,
     pollIntervalMs: Number(env.WORKER_POLL_INTERVAL_MS ?? 2000),
     signal: stop.signal,

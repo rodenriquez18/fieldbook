@@ -1,3 +1,4 @@
+import { aiReviewHandler } from '../../apps/worker/src/jobs/ai-review';
 import { evidenceHandler } from '../../apps/worker/src/jobs/evidence';
 import { releaseHandler } from '../../apps/worker/src/jobs/release';
 import { supabaseQueue } from '../../apps/worker/src/queue';
@@ -11,7 +12,12 @@ import { admin } from './auth';
 export async function drainJobs(max = 50): Promise<void> {
   const db = admin();
   const queue = supabaseQueue(db);
-  const handlers = { 'evidence.process': evidenceHandler(db), 'release.build': releaseHandler(db) };
+  // No Claude key in tests: the review job records that no AI review ran (QA-012).
+  const handlers = {
+    'evidence.process': evidenceHandler(db),
+    'evidence.ai_review': aiReviewHandler(db, {}),
+    'release.build': releaseHandler(db),
+  };
   for (let i = 0; i < max; i++) {
     const outcome = await runOnce(queue, handlers, `e2e-${process.pid}`);
     if (outcome.kind === 'idle') return;

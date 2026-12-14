@@ -24,6 +24,28 @@ export interface Derivative {
 
 const sha256 = (b: Uint8Array) => createHash('sha256').update(b).digest('hex');
 
+/**
+ * 64-bit difference hash (dHash): the photo shrunk to 9 × 8 greys, each pixel compared with its
+ * right-hand neighbour. Re-saved or re-photographed copies of the same scene differ in a few bits,
+ * which the database uses to flag near duplicates across runs (QA-010).
+ */
+export async function differenceHash(image: Uint8Array): Promise<string> {
+  const { data } = await sharp(image)
+    .rotate()
+    .greyscale()
+    .resize(9, 8, { fit: 'fill' })
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  let bits = 0n;
+  for (let y = 0; y < 8; y++)
+    for (let x = 0; x < 8; x++) {
+      const left = data[y * 9 + x] ?? 0;
+      const right = data[y * 9 + x + 1] ?? 0;
+      bits = (bits << 1n) | (left > right ? 1n : 0n);
+    }
+  return bits.toString(16).padStart(16, '0');
+}
+
 /** Derivatives and server-side quality for a photo. EXIF orientation is applied, all metadata dropped. */
 export async function processPhoto(evidenceId: string, original: Uint8Array) {
   const meta = await sharp(original).metadata();
@@ -97,5 +119,12 @@ export function evidenceHandler(db: SupabaseClient): JobHandler {
       p_derivatives: derivatives,
     });
     if (rec.error) throw new Error(`record_evidence_processing failed: ${rec.error.message}`);
+    if (e.kind === 'photo') {
+      const ph = await db.rpc('record_evidence_phash', {
+        p_evidence: id,
+        p_phash: await differenceHash(original),
+      });
+      if (ph.error) throw new Error(`record_evidence_phash failed: ${ph.error.message}`);
+    }
   };
 }

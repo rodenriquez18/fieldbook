@@ -225,6 +225,54 @@ export type Database = {
           },
         ];
       };
+      ai_reviews: {
+        Row: {
+          created_at: string;
+          detail: string;
+          evidence_id: string;
+          id: string;
+          model: string;
+          model_version: string;
+          prompt_version: string;
+          provider: string;
+          result: NonNullable<Json>;
+          status: Database['public']['Enums']['ai_review_status'];
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          detail?: string;
+          evidence_id: string;
+          id?: string;
+          model: string;
+          model_version?: string;
+          prompt_version: string;
+          provider?: string;
+          result?: NonNullable<Json>;
+          status: Database['public']['Enums']['ai_review_status'];
+        };
+        Update: {
+          created_at?: string;
+          detail?: string;
+          evidence_id?: string;
+          id?: string;
+          model?: string;
+          model_version?: string;
+          prompt_version?: string;
+          provider?: string;
+          result?: NonNullable<Json>;
+          status?: Database['public']['Enums']['ai_review_status'];
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'ai_reviews_evidence_id_fkey';
+            columns: ['evidence_id'];
+            isOneToOne: false;
+            referencedRelation: 'evidence';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       assignments: {
         Row: {
           contract_value_minor: number;
@@ -884,6 +932,7 @@ export type Database = {
           kind: Database['public']['Enums']['evidence_kind'];
           mime_type: string;
           observation_id: string | null;
+          phash: string | null;
           quality: NonNullable<Json>;
           quality_override_reason: string | null;
           received_at: string | null;
@@ -911,6 +960,7 @@ export type Database = {
           kind: Database['public']['Enums']['evidence_kind'];
           mime_type: string;
           observation_id?: string | null;
+          phash?: string | null;
           quality?: NonNullable<Json>;
           quality_override_reason?: string | null;
           received_at?: string | null;
@@ -937,6 +987,7 @@ export type Database = {
           kind?: Database['public']['Enums']['evidence_kind'];
           mime_type?: string;
           observation_id?: string | null;
+          phash?: string | null;
           quality?: NonNullable<Json>;
           quality_override_reason?: string | null;
           received_at?: string | null;
@@ -3280,6 +3331,18 @@ export type Database = {
       publish_protocol_version: { Args: { p_version: string }; Returns: string };
       publish_release: { Args: { p_release: string }; Returns: string };
       reassign_run: { Args: { p_run: string; p_user: string }; Returns: undefined };
+      record_ai_review: {
+        Args: {
+          p_detail: string;
+          p_evidence: string;
+          p_model: string;
+          p_model_version: string;
+          p_prompt_version: string;
+          p_result: Json;
+          p_status: Database['public']['Enums']['ai_review_status'];
+        };
+        Returns: string;
+      };
       record_custody: {
         Args: {
           p_kind: Database['public']['Enums']['custody_kind'];
@@ -3290,6 +3353,7 @@ export type Database = {
         Returns: string;
       };
       record_device_check: { Args: { p: Json; p_org: string }; Returns: string };
+      record_evidence_phash: { Args: { p_evidence: string; p_phash: string }; Returns: number };
       record_evidence_processing: {
         Args: { p_derivatives: Json; p_evidence: string; p_server_quality: Json; p_sha256: string };
         Returns: undefined;
@@ -3419,6 +3483,7 @@ export type Database = {
       };
     };
     Enums: {
+      ai_review_status: 'completed' | 'unavailable';
       annotation_level:
         'observed_fact' | 'interpretation' | 'hypothesis' | 'supported_causal_conclusion';
       app_role:
@@ -3617,6 +3682,7 @@ export const Constants = {
   },
   public: {
     Enums: {
+      ai_review_status: ['completed', 'unavailable'],
       annotation_level: [
         'observed_fact',
         'interpretation',

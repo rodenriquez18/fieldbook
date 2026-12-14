@@ -68,6 +68,7 @@ begin
   delete from public.simulation_ledger_entries;
   delete from public.expert_annotations;
   delete from public.reviews;
+  delete from public.ai_reviews;
   delete from public.evidence_derivatives;
   delete from public.evidence;
   delete from public.flags;

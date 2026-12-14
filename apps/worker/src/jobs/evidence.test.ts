@@ -1,6 +1,6 @@
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
-import { processPhoto } from './evidence.js';
+import { differenceHash, processPhoto } from './evidence.js';
 
 // A synthetic 2400 × 1800 photo with camera-style metadata (no real image or person).
 async function photo(): Promise<Uint8Array> {
@@ -49,5 +49,35 @@ describe('processPhoto (evidence.process)', () => {
     expect(b.files.map((f) => f.derivative.sha256)).toEqual(
       a.files.map((f) => f.derivative.sha256),
     );
+  });
+});
+
+const distance = (a: string, b: string) =>
+  [...(BigInt(`0x${a}`) ^ BigInt(`0x${b}`)).toString(2)].filter((c) => c === '1').length;
+
+describe('differenceHash (QA-010 near duplicates)', () => {
+  it('gives a re-saved copy almost the same hash and a different photo a distant one', async () => {
+    const original = await photo();
+    const resaved = new Uint8Array(
+      await sharp(original).resize(1200).jpeg({ quality: 60 }).toBuffer(),
+    );
+    const other = new Uint8Array(
+      await sharp({
+        create: { width: 1600, height: 1200, channels: 3, background: { r: 30, g: 30, b: 30 } },
+      })
+        .composite([
+          {
+            input: Buffer.from(
+              '<svg width="1600" height="1200"><rect x="0" y="0" width="800" height="1200" fill="white"/></svg>',
+            ),
+          },
+        ])
+        .jpeg()
+        .toBuffer(),
+    );
+    const h = await differenceHash(original);
+    expect(h).toMatch(/^[0-9a-f]{16}$/);
+    expect(distance(h, await differenceHash(resaved))).toBeLessThanOrEqual(6);
+    expect(distance(h, await differenceHash(other))).toBeGreaterThan(6);
   });
 });

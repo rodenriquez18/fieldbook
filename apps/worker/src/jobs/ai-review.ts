@@ -1,0 +1,153 @@
+import Anthropic from '@anthropic-ai/sdk';
+import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { z } from 'zod';
+import type { JobHandler } from '../runner.js';
+
+/**
+ * evidence.ai_review (spec: Evidence capture > AI-assisted review). Claude looks at the photo's
+ * 2,000 px display copy and returns structured flags. The model, the model that answered and the
+ * prompt version are stored with every result. Claude flags; people decide: nothing waits on this
+ * job, and when Claude is down or not configured the evidence is kept and reviewed by people (QA-012).
+ */
+export const MODEL = 'claude-opus-5-5';
+export const PROMPT_VERSION = 'evidence-review/v1';
+
+export const ReviewSchema = z.object({
+  label_visible: z
+    .boolean()
+    .describe('A Fieldbook sample label (QR code and ID) is visible in the photo'),
+  label_text: z.string().describe('The sample ID printed on the label, exactly as read, or empty'),
+  label_matches: z
+    .boolean()
+    .nullable()
+    .describe(
+      'Whether the label text equals the expected sample ID; null when no label is readable',
+    ),
+  reference_card_present: z.boolean().describe('A grey or colour reference card is in the frame'),
+  visible_changes: z
+    .array(z.string())
+    .describe(
+      'Visible changes in the product, e.g. blistering, cracking, separation, colour shift, sediment, foam',
+    ),
+  image_problems: z
+    .array(z.string())
+    .describe(
+      'Image problems, e.g. blur, glare, too dark, cropped, people or unrelated products in frame',
+    ),
+  summary: z.string().describe('One plain sentence describing what the photo shows'),
+});
+export type Review = z.infer<typeof ReviewSchema>;
+
+const SYSTEM = [
+  'You check evidence photos from a factory experiment for a data reviewer.',
+  'Report only what you can see. Do not judge whether the experiment succeeded.',
+  'Read the sample label exactly as printed. If you cannot read it, say so.',
+  'People make every decision; your flags help them look in the right place.',
+].join(' ');
+
+type Recorder = (
+  status: 'completed' | 'unavailable',
+  modelVersion: string,
+  result: Review | Record<string, never>,
+  detail: string,
+) => Promise<void>;
+
+/** Ask Claude about one photo. Returns null when Claude declines (refusal). Throws on API errors. */
+export async function reviewPhoto(
+  client: Anthropic,
+  jpeg: Uint8Array,
+  expectedSampleId: string | null,
+): Promise<{ review: Review; modelVersion: string } | null> {
+  const response = await client.beta.messages.parse({
+    model: MODEL,
+    max_tokens: 4000,
+    betas: ['server-side-fallback-2026-07-01'],
+    fallbacks: 'default',
+    output_config: { effort: 'low', format: betaZodOutputFormat(ReviewSchema) },
+    system: SYSTEM,
+    messages: [
+      {
+        role: 'user',
+        content: [
+          {
+            type: 'image',
+            source: {
+              type: 'base64',
+              media_type: 'image/jpeg',
+              data: Buffer.from(jpeg).toString('base64'),
+            },
+          },
+          {
+            type: 'text',
+            text: expectedSampleId
+              ? `Expected sample ID: ${expectedSampleId}`
+              : 'No sample ID is expected for this photo.',
+          },
+        ],
+      },
+    ],
+  });
+  if (response.stop_reason === 'refusal') return null;
+  if (!response.parsed_output) throw new Error('Claude returned no structured review');
+  return { review: response.parsed_output, modelVersion: response.model };
+}
+
+export function aiReviewHandler(
+  db: SupabaseClient,
+  env: NodeJS.ProcessEnv,
+  client: Anthropic | null = env.ANTHROPIC_API_KEY
+    ? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY })
+    : null,
+): JobHandler {
+  return async ({ job }) => {
+    const id = String(job.payload.evidence_id ?? '');
+    const record: Recorder = async (status, modelVersion, result, detail) => {
+      const r = await db.rpc('record_ai_review', {
+        p_evidence: id,
+        p_status: status,
+        p_model: MODEL,
+        p_model_version: modelVersion,
+        p_prompt_version: PROMPT_VERSION,
+        p_result: result,
+        p_detail: detail,
+      });
+      if (r.error) throw new Error(`record_ai_review failed: ${r.error.message}`);
+    };
+    if (!client) {
+      await record('unavailable', '', {}, 'Claude is not configured for this environment');
+      return;
+    }
+    const { data: e, error } = await db
+      .from('evidence')
+      .select('id, kind, samples ( code )')
+      .eq('id', id)
+      .single();
+    if (error || !e) throw new Error(`evidence ${id} not found`);
+    if (e.kind !== 'photo') return;
+    const file = await db.storage.from('evidence-derivatives').download(`${id}/display.jpg`);
+    if (file.error) throw new Error(`display copy not found: ${file.error.message}`);
+    const jpeg = new Uint8Array(await file.data.arrayBuffer());
+    const sample = (e.samples as { code?: string } | null)?.code ?? null;
+    try {
+      const out = await reviewPhoto(client, jpeg, sample);
+      if (!out) {
+        await record('unavailable', '', {}, 'Claude declined to review this photo');
+        return;
+      }
+      await record('completed', out.modelVersion, out.review, '');
+    } catch (err) {
+      // Retry while attempts remain; on the last one, record that no review ran so reviewers know
+      // to look without it (QA-012). The evidence is never touched.
+      if (job.attempts >= job.max_attempts) {
+        const reason =
+          err instanceof Anthropic.APIError
+            ? `Claude API error ${err.status ?? ''}`.trim()
+            : 'Claude review failed';
+        await record('unavailable', '', {}, reason);
+        return;
+      }
+      throw err;
+    }
+  };
+}
