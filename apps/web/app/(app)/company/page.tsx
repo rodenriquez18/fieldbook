@@ -38,6 +38,7 @@ export default async function CompanyPage() {
     { data: checks },
     { data: quals },
     { data: agreements },
+    { data: backlogs },
   ] = await Promise.all([
     supabase.from('manufacturer_capabilities').select('*').eq('organization_id', org).maybeSingle(),
     supabase
@@ -65,6 +66,14 @@ export default async function CompanyPage() {
       .select('id, program_id, version, withdrawn_at, agreement_acceptances ( accepted_at )')
       .eq('organization_id', org)
       .order('version', { ascending: false }),
+    // Phones and tablets holding unsent work for people in this company (spec: Saved vs received).
+    supabase
+      .from('device_backlogs')
+      .select(
+        'user_id, device_id, device_label, unsent_count, oldest_saved_at, reported_at, profiles ( email, full_name )',
+      )
+      .gt('unsent_count', 0)
+      .order('oldest_saved_at'),
   ]);
   const check = checks?.[0];
   const checkPassed =
@@ -87,6 +96,37 @@ export default async function CompanyPage() {
         <p className="text-body text-ink-muted">
           {company.organizationName} · {t('intro')}
         </p>
+
+        {(backlogs ?? []).length > 0 && (
+          <section aria-labelledby="unsent" className="flex flex-col gap-3">
+            <h2 id="unsent" className="text-title font-semibold">
+              {t('unsent')}
+            </h2>
+            <p className="text-dense text-ink-muted">{t('unsentHelp')}</p>
+            <ul className="divide-y divide-rule rounded-md border border-warn bg-surface">
+              {(backlogs ?? []).map((b) => (
+                <li key={`${b.user_id}-${b.device_id}`} className="flex flex-col gap-1 px-4 py-3">
+                  <span className="text-body">
+                    {t('unsentLine', {
+                      name: b.profiles?.full_name || b.profiles?.email || '',
+                      count: b.unsent_count,
+                    })}
+                  </span>
+                  <span className="text-dense text-ink-muted">
+                    {t('unsentSince', {
+                      date: b.oldest_saved_at
+                        ? format.dateTime(new Date(b.oldest_saved_at), {
+                            dateStyle: 'medium',
+                            timeStyle: 'short',
+                          })
+                        : '—',
+                    })}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <section aria-labelledby="programs" className="flex flex-col gap-3">
           <h2 id="programs" className="text-title font-semibold">

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { AppShell } from '@/components/shell/app-shell';
+import { UnsentWork } from '@/components/work/unsent-work';
 import { canManagePeople, managedCompanies } from '@/lib/auth/permissions';
 import { requireActiveUser } from '@/lib/auth/session';
 import { isExpertPartner, isManufacturer, isStaff } from '@/lib/work/tasks';
@@ -14,6 +15,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       expert={user.memberships.some((m) => m.roles.includes('expert_reviewer'))}
       companyManager={managedCompanies(user).length > 0}
     >
+      {isManufacturer(user) && <UnsentWork userId={user.id} />}
       {children}
     </AppShell>
   );

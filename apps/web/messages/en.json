@@ -299,7 +299,29 @@
       "outcomeHelp": "What happened to the product. It never changes pay: a well-recorded failure earns in full.",
       "proposeOutcome": "Propose this outcome",
       "saving": "Saving…",
-      "proposed": "You proposed: {outcome}. A reviewer confirms it."
+      "proposed": "You proposed: {outcome}. A reviewer confirms it.",
+      "reprint": "Reprint labels",
+      "reprintReason": "Reason for reprinting",
+      "incident": {
+        "title": "Incidents",
+        "help": "Report anything that went wrong. If a safety stop condition is reached, stop, then report it here: a verified safety stop is paid like any verified run.",
+        "open": "Report an incident",
+        "what": "What happened",
+        "actions": "What you did",
+        "safetyStop": "A safety stop condition was reached and work was stopped",
+        "report": "Report incident",
+        "sending": "Reporting…",
+        "reported": "Incident reported.",
+        "safetyBadge": "Safety stop"
+      },
+      "assign": {
+        "title": "Assigned to",
+        "current": "Assigned to {name}.",
+        "nobody": "Not assigned to anyone yet.",
+        "person": "Person",
+        "none": "Nobody",
+        "button": "Save"
+      }
     },
     "production": {
       "producedAt": "Production date and time",
@@ -329,7 +351,8 @@
       "typeId": "Or type the sample ID",
       "typeHelp": "Typed IDs are flagged for review. Scan whenever you can.",
       "openSample": "Open sample",
-      "opening": "Opening…"
+      "opening": "Opening…",
+      "expecting": "This task is for sample"
     },
     "camera": {
       "explain": "Take the photo in Fieldbook so it is checked and linked to this sample. Your browser will ask for camera permission.",
@@ -382,6 +405,56 @@
         "verified": "Verified",
         "missed": "Missed",
         "not_applicable": "Not applicable"
+      },
+      "location": "Kept at",
+      "splitFrom": "Split from",
+      "endedNote": "{status}: {reason}. Its later observations are not applicable.",
+      "children": "Child samples",
+      "history": "History",
+      "custody": {
+        "created": "Created",
+        "labelled": "Label scanned for the first time",
+        "scanned": "Scanned",
+        "moved": "Moved",
+        "label_reprinted": "Label reprinted",
+        "consumed": "Consumed",
+        "disposed": "Disposed",
+        "sub_sampled": "Split into child samples",
+        "shipped": "Shipped",
+        "received": "Received",
+        "destroyed": "Destroyed",
+        "lost": "Lost",
+        "transferred": "Transferred"
+      },
+      "actions": {
+        "title": "Sample handling",
+        "move": "Record a move, shipment or receipt",
+        "record": "Record",
+        "what": "What happened",
+        "kind": {
+          "moved": "Moved to another place",
+          "shipped": "Shipped out",
+          "received": "Received"
+        },
+        "location": "Where it is now",
+        "locationHelp": "Required for a move, for example Chamber B, shelf 2.",
+        "note": "Note",
+        "split": "Split into child samples",
+        "splitHelp": "Each child gets its own ID and label, takes this sample's remaining check-ins and keeps its own history.",
+        "count": "How many child samples",
+        "why": "Why it is split",
+        "splitButton": "Split sample",
+        "end": "End this sample",
+        "endHelp": "Use when the sample is used up, destroyed, lost or handed over. Its later observations become not applicable, with your reason.",
+        "status": "What happened to it",
+        "statusOption": {
+          "destroyed": "Destroyed",
+          "consumed": "Used up",
+          "lost": "Lost",
+          "transferred": "Transferred to someone else"
+        },
+        "reason": "Reason",
+        "endButton": "End sample"
       }
     },
     "observation": {
@@ -623,6 +696,11 @@
       "deviationHelp": "The actual value is kept as recorded and marked as a deviation.",
       "rangeNote": "Note on this value",
       "rangeHelp": "Values outside the expected range are accepted with a note and reviewed."
+    },
+    "unsent": {
+      "banner": "{count, plural, one {# record is} other {# records are}} saved on this device, waiting to send. Keep this page open when you are back online.",
+      "signOutWarning": "{count, plural, one {# record} other {# records}} saved on this device {count, plural, one {has} other {have}} not been sent yet. {count, plural, one {It stays} other {They stay}} here for you only and will send the next time you sign in on this device.",
+      "signOutAnyway": "Sign out anyway"
     }
   },
   "Design": {
@@ -1032,6 +1110,10 @@
     "noPrograms": "No program yet.",
     "signOff": "Sign off safety",
     "signOffHelp": "As the safety contact: confirm the program's hazards and stop conditions are covered.",
-    "agreement": "Agreement"
+    "agreement": "Agreement",
+    "unsent": "Unsent work on devices",
+    "unsentHelp": "These devices hold work that was saved but has not reached Datafield yet. Ask the person to open Fieldbook while online.",
+    "unsentLine": "{name}: {count, plural, one {# record} other {# records}} waiting to send",
+    "unsentSince": "Oldest saved {date}"
   }
 }

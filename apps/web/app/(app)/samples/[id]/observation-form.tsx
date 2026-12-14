@@ -104,6 +104,7 @@ export function ObservationForm(props: {
       values: payload,
       note: '',
       photo,
+      savedAt: new Date().toISOString(),
     };
     // Saved on the device first; only then sent.
     await outbox.put(props.userId, item);

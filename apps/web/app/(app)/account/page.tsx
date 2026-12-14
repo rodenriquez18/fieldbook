@@ -1,7 +1,6 @@
 import { getTranslations } from 'next-intl/server';
-import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/shell/page-header';
-import { signOut } from '@/lib/auth/actions';
+import { SignOutButton } from '@/components/work/sign-out-button';
 import { requireActiveUser } from '@/lib/auth/session';
 
 export default async function AccountPage() {
@@ -26,9 +25,7 @@ export default async function AccountPage() {
             ))}
           </div>
         </dl>
-        <form action={signOut}>
-          <Button variant="secondary">{s('signOut')}</Button>
-        </form>
+        <SignOutButton userId={user.id} label={s('signOut')} />
       </div>
     </>
   );

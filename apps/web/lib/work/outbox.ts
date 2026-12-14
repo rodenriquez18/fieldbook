@@ -33,6 +33,8 @@ export interface OutboxItem {
   readonly values: Record<string, { value: unknown; unit?: string; note?: string }>;
   readonly note: string;
   readonly photo: OutboxPhoto | null;
+  /** When it was saved on this device (for the unsent-work report). */
+  readonly savedAt?: string;
   evidenceId?: string;
   uploaded?: boolean;
   evidenceConfirmed?: boolean;
@@ -63,9 +65,17 @@ async function tx<T>(
   }).finally(() => db.close());
 }
 
+/** Tell on-screen counters (the unsent-work banner) that the outbox changed. */
+function changed<T>(p: Promise<T>): Promise<T> {
+  return p.then((v) => {
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event('fieldbook-outbox'));
+    return v;
+  });
+}
+
 export const outbox = {
-  put: (userId: string, item: OutboxItem) => tx(userId, 'readwrite', (s) => s.put(item)),
-  remove: (userId: string, id: string) => tx(userId, 'readwrite', (s) => s.delete(id)),
+  put: (userId: string, item: OutboxItem) => changed(tx(userId, 'readwrite', (s) => s.put(item))),
+  remove: (userId: string, id: string) => changed(tx(userId, 'readwrite', (s) => s.delete(id))),
   all: (userId: string) =>
     tx<OutboxItem[]>(userId, 'readonly', (s) => s.getAll() as IDBRequest<OutboxItem[]>),
 };
