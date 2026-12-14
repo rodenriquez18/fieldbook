@@ -327,7 +327,25 @@
       "readWith": "read with {name}",
       "notCalibrated": "Instrument not calibrated",
       "instrumentsTitle": "Instrument files",
-      "instrumentsHelp": "Attach exports from mixers, data loggers or PLCs. Fieldbook keeps the original file, reads every timestamped value and flags readings outside the target's tolerance."
+      "instrumentsHelp": "Attach exports from mixers, data loggers or PLCs. Fieldbook keeps the original file, reads every timestamped value and flags readings outside the target's tolerance.",
+      "correct": {
+        "open": "Correct {name}",
+        "value": "Corrected {name}",
+        "note": "Note for the corrected {name} (if outside the target)",
+        "reason": "Why {name} is being corrected",
+        "submit": "Save correction"
+      },
+      "dispute": {
+        "title": "Dispute the rejection",
+        "help": "If Datafield's rejection is wrong, explain why. A second reviewer decides.",
+        "reason": "Why the rejection is wrong",
+        "submit": "Open a dispute",
+        "status": {
+          "open": "Disputed: waiting for a second reviewer",
+          "upheld": "Dispute upheld: the run is being reviewed again",
+          "rejected": "Dispute rejected"
+        }
+      }
     },
     "production": {
       "producedAt": "Production date and time",
@@ -469,7 +487,18 @@
       },
       "unscheduledTitle": "Record an unscheduled check",
       "unscheduledHelp": "Record what you see now, for example a change you noticed between check-ins. It keeps its real time, is reviewed like any check, and never replaces a missed check-in.",
-      "nothingDue": "No check-in is due for this sample right now."
+      "nothingDue": "No check-in is due for this sample right now.",
+      "livePhoto": {
+        "title": "Datafield asks for a live photo",
+        "instructions": "Take a photo of this sample in the app, with its label and this code both in frame (write the code on paper or show it on another screen). Send it before {due}.",
+        "codeLabel": "One-time code:",
+        "takeFirst": "Take the photo first.",
+        "inAppOnly": "Take the photo with the in-app camera: a photo from the gallery can't answer this request.",
+        "uploadFailed": "The photo could not be sent. Check the connection and try again.",
+        "sent": "Live photo sent. Thank you.",
+        "sending": "Sending…",
+        "send": "Send live photo"
+      }
     },
     "observation": {
       "choose": "Choose one.",
@@ -612,7 +641,11 @@
         "safety_stop": "Safety stop reported",
         "observation_missed": "Check-in missed",
         "instrument_excursion": "Instrument reading outside tolerance",
-        "calibration_expired": "Instrument not calibrated"
+        "calibration_expired": "Instrument not calibrated",
+        "corrected_after_verification": "Corrected after verification",
+        "correction_after_payment": "Corrected after payment: reconcile",
+        "evidence_request_expired": "Live-photo request expired unanswered",
+        "audit_failed": "Audit failed"
       },
       "annotations": "Expert annotations",
       "level": {
@@ -667,6 +700,57 @@
         "labelMismatch": "Label shows a different sample ID.",
         "changes": "Visible changes: {list}.",
         "problems": "Image problems: {list}."
+      },
+      "controls": {
+        "corrections": "Corrections",
+        "correctionLine": "{variable}: {old} → {new}",
+        "dispute": "Dispute",
+        "disputeStatus": {
+          "open": "Disputed",
+          "upheld": "Dispute upheld",
+          "rejected": "Dispute rejected"
+        },
+        "disputeHelp": "The company says this rejection is wrong. A second reviewer, not the one who rejected the run, decides. Upholding it sends the run back to review.",
+        "disputeDecision": "Decision",
+        "uphold": "Uphold: review the run again",
+        "reject": "Reject: the run stays invalid",
+        "decisionNote": "Reason for the decision",
+        "decideDispute": "Decide the dispute",
+        "livePhotos": "Live-photo requests",
+        "livePhotosHelp": "Ask for a live photo of a sample, taken in the app with a one-time code in frame, within a time limit. An unanswered request flags the run and opens an audit.",
+        "code": "code {code}",
+        "requestedDue": "Requested {requested} · due {due}",
+        "requestStatus": {
+          "requested": "Waiting",
+          "answered": "Answered",
+          "expired": "Expired"
+        },
+        "sample": "Sample",
+        "hours": "Time limit (hours)",
+        "request": "Request a live photo",
+        "randomCount": "Random samples across this program",
+        "randomHours": "Time limit for each (hours)",
+        "requestRandom": "Request random live photos",
+        "audits": "Audits",
+        "auditsHelp": "Risk-based checks: a live call, a site visit, a retained sample re-tested or a document check. While an audit is open, the run can't be verified.",
+        "auditKind": {
+          "video_call": "Live video call",
+          "site_visit": "Site visit",
+          "retained_sample": "Retained-sample re-test",
+          "document_check": "Document check"
+        },
+        "auditStatus": {
+          "open": "Open",
+          "passed": "Passed",
+          "failed": "Failed"
+        },
+        "auditType": "Audit type",
+        "auditReason": "Why",
+        "openAudit": "Open an audit",
+        "auditResult": "Result",
+        "auditFindings": "What the audit found",
+        "closeAudit": "Record the result",
+        "auditBlocks": "This run has an open audit. Record its result before verifying."
       }
     },
     "release": {

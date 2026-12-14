@@ -9,6 +9,7 @@ import { SyntheticMarker } from '@/components/ui/synthetic-marker';
 import { ObservationForm, type ObservationVariable } from './observation-form';
 import { SampleActions } from './sample-actions';
 import { UnscheduledCheck } from './unscheduled-check';
+import { LivePhotoRequest } from './live-photo-request';
 import { requireActiveUser } from '@/lib/auth/session';
 import type { Tone } from '@/lib/status';
 import { createClient } from '@/lib/supabase/server';
@@ -53,36 +54,49 @@ export default async function SamplePage({
     .maybeSingle();
   if (!sample) notFound();
   const synthetic = sample.runs?.programs?.program_type !== 'real';
-  const [{ data: observations }, { data: variables }, { data: family }, { data: history }] =
-    await Promise.all([
-      supabase
-        .from('observations')
-        .select(
-          'id, kind, day_offset, status, status_reason, window_start, window_end, late_until, submitted_at, received_at, late, observation_templates ( variable_keys, photo_required )',
-        )
-        .eq('sample_id', id)
-        .order('day_offset', { nullsFirst: false })
-        .order('submitted_at'),
-      supabase
-        .from('variables')
-        .select(FORM_VARIABLE_COLUMNS)
-        .eq('protocol_version_id', sample.runs?.protocol_version_id ?? '')
-        .eq('stage', 'observation')
-        .order('sort_order'),
-      // Parent and children (QA-009).
-      supabase
-        .from('samples')
-        .select('id, code, status, parent_sample_id')
-        .or(
-          `parent_sample_id.eq.${id}${sample.parent_sample_id ? `,id.eq.${sample.parent_sample_id}` : ''}`,
-        )
-        .order('sample_number'),
-      supabase
-        .from('custody_events')
-        .select('id, kind, at, note, scan_method')
-        .eq('sample_id', id)
-        .order('at', { ascending: false }),
-    ]);
+  const [
+    { data: observations },
+    { data: variables },
+    { data: family },
+    { data: history },
+    { data: liveRequests },
+  ] = await Promise.all([
+    supabase
+      .from('observations')
+      .select(
+        'id, kind, day_offset, status, status_reason, window_start, window_end, late_until, submitted_at, received_at, late, observation_templates ( variable_keys, photo_required )',
+      )
+      .eq('sample_id', id)
+      .order('day_offset', { nullsFirst: false })
+      .order('submitted_at'),
+    supabase
+      .from('variables')
+      .select(FORM_VARIABLE_COLUMNS)
+      .eq('protocol_version_id', sample.runs?.protocol_version_id ?? '')
+      .eq('stage', 'observation')
+      .order('sort_order'),
+    // Parent and children (QA-009).
+    supabase
+      .from('samples')
+      .select('id, code, status, parent_sample_id')
+      .or(
+        `parent_sample_id.eq.${id}${sample.parent_sample_id ? `,id.eq.${sample.parent_sample_id}` : ''}`,
+      )
+      .order('sample_number'),
+    supabase
+      .from('custody_events')
+      .select('id, kind, at, note, scan_method')
+      .eq('sample_id', id)
+      .order('at', { ascending: false }),
+    // Live-photo requests from Datafield that are still open (spec: random evidence requests).
+    supabase
+      .from('evidence_requests')
+      .select('id, code, due_at')
+      .eq('sample_id', id)
+      .eq('status', 'requested')
+      .gt('due_at', new Date().toISOString())
+      .order('due_at'),
+  ]);
   const parent = (family ?? []).find((f) => f.id === sample.parent_sample_id);
   const children = (family ?? []).filter((f) => f.parent_sample_id === id);
   const ended = ['consumed', 'destroyed', 'lost', 'transferred'].includes(sample.status);
@@ -191,6 +205,30 @@ export default async function SamplePage({
             </div>
           </section>
         )}
+
+        {canRecord &&
+          sample.status === 'active' &&
+          (liveRequests ?? []).map((q) => (
+            <section
+              key={q.id}
+              aria-labelledby={`live-${q.id}`}
+              className="flex flex-col gap-3 rounded-md border border-info bg-surface p-4"
+            >
+              <h2 id={`live-${q.id}`} className="text-title font-semibold">
+                {t('livePhoto.title')}
+              </h2>
+              <LivePhotoRequest
+                request={{ id: q.id, code: q.code }}
+                runId={sample.run_id}
+                sampleId={sample.id}
+                photoProtocol={sample.runs?.protocol_versions?.photo_protocol ?? ''}
+                due={format.dateTime(new Date(q.due_at), {
+                  dateStyle: 'medium',
+                  timeStyle: 'short',
+                })}
+              />
+            </section>
+          ))}
 
         {open && sample.status === 'active' && canRecord && (
           <section aria-labelledby="observe" className="flex flex-col gap-3">
