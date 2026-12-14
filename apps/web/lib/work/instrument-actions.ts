@@ -1,0 +1,113 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
+import { requireActiveUser } from '@/lib/auth/session';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { createClient } from '@/lib/supabase/server';
+import type { ActionResult } from './actions';
+
+/**
+ * Instrument files (spec: Measurements and instrument data). The operator registers a CSV or log
+ * export from a mixer, data logger or PLC with the run; the database checks the run and the
+ * instrument, then the server signs an upload to a random path. After the upload, confirming it
+ * queues the worker, which keeps the original unchanged and parses it into readings. A designer
+ * maps an instrument's columns once per program.
+ */
+const uuid = z.string().uuid();
+const MIME = ['text/csv', 'text/plain', 'text/tab-separated-values', 'application/vnd.ms-excel'];
+
+async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<ActionResult<T>> {
+  await requireActiveUser();
+  const supabase = await createClient();
+  const { data, error } = await (
+    supabase.rpc as unknown as (
+      f: string,
+      a: Record<string, unknown>,
+    ) => Promise<{ data: unknown; error: { message: string } | null }>
+  )(fn, args);
+  if (error) return { ok: false, message: error.message };
+  return { ok: true, data: data as T };
+}
+
+export async function registerInstrumentFile(input: {
+  runId: string;
+  requestId: string;
+  equipmentId: string;
+  fileName: string;
+  mimeType: string;
+  byteSize: number;
+  sha256: string;
+}): Promise<ActionResult<{ fileId: string; signedUrl: string; mimeType: string }>> {
+  const parsed = z
+    .object({
+      runId: uuid,
+      requestId: uuid,
+      equipmentId: uuid,
+      fileName: z.string().min(1).max(200),
+      // Browsers report CSV files differently (or not at all); anything else is refused.
+      mimeType: z.string().transform((m) => (MIME.includes(m) ? m : m === '' ? 'text/csv' : m)),
+      byteSize: z.number().int().positive().max(20971520),
+      sha256: z.string().regex(/^[0-9a-f]{64}$/),
+    })
+    .safeParse(input);
+  if (!parsed.success) return { ok: false, message: 'Choose a CSV or text file of up to 20 MB.' };
+  const p = parsed.data;
+  const r = await rpc<{ id: string; storage_path: string }[]>('register_instrument_file', {
+    p_run: p.runId,
+    p_request_id: p.requestId,
+    p_equipment: p.equipmentId,
+    p_file_name: p.fileName,
+    p_mime_type: p.mimeType,
+    p_byte_size: p.byteSize,
+    p_sha256: p.sha256,
+  });
+  if (!r.ok) return r;
+  const row = r.data[0];
+  if (!row) return { ok: false, message: 'The file could not be registered.' };
+  // Authorised above by register_instrument_file (as the user); only now is the upload signed.
+  const signed = await createAdminClient()
+    .storage.from('instrument-files')
+    .createSignedUploadUrl(row.storage_path);
+  if (signed.error) return { ok: false, message: 'The upload could not be prepared. Try again.' };
+  return {
+    ok: true,
+    data: { fileId: row.id, signedUrl: signed.data.signedUrl, mimeType: p.mimeType },
+  };
+}
+
+export async function confirmInstrumentFile(
+  runId: string,
+  fileId: string,
+): Promise<ActionResult<string>> {
+  if (!uuid.safeParse(fileId).success || !uuid.safeParse(runId).success)
+    return { ok: false, message: 'Some values are not valid.' };
+  const r = await rpc<string>('confirm_instrument_file', { p_file: fileId });
+  revalidatePath(`/runs/${runId}`);
+  return r;
+}
+
+/** A designer maps an instrument's columns (time column plus column → variable). */
+export async function saveInstrumentMapping(fd: FormData): Promise<ActionResult<string>> {
+  const text = (k: string) => String(fd.get(k) ?? '').trim();
+  const programId = text('programId');
+  const equipmentId = text('equipmentId');
+  const runId = text('runId');
+  const timeColumn = text('timeColumn');
+  if (![programId, equipmentId, runId].every((v) => uuid.safeParse(v).success) || !timeColumn)
+    return { ok: false, message: 'Choose the time column.' };
+  const columns = fd
+    .getAll('column')
+    .map(String)
+    .map((column, i) => ({ column, variable_key: String(fd.getAll('variable')[i] ?? '') }))
+    .filter((c) => c.variable_key !== '');
+  if (columns.length === 0) return { ok: false, message: 'Map at least one column to a variable.' };
+  const r = await rpc<string>('save_instrument_mapping', {
+    p_program: programId,
+    p_equipment: equipmentId,
+    p_time_column: timeColumn,
+    p_columns: columns,
+  });
+  revalidatePath(`/runs/${runId}`);
+  return r;
+}

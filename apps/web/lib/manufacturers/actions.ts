@@ -96,6 +96,27 @@ export async function saveEquipment(fd: FormData): Promise<ActionResult<string>>
   );
 }
 
+/** A calibration record (M9): the date, the date it is due again and the certificate reference. */
+export async function recordCalibration(fd: FormData): Promise<ActionResult<string>> {
+  const id = text(fd, 'equipmentId');
+  const date = /^\d{4}-\d{2}-\d{2}$/;
+  const calibratedOn = text(fd, 'calibrated_on');
+  const validUntil = text(fd, 'valid_until');
+  if (!uuid.safeParse(id).success) return invalid();
+  if (!date.test(calibratedOn) || !date.test(validUntil))
+    return invalid('Give the calibration date and the date it is due again.');
+  if (!text(fd, 'certificate')) return invalid('Give the certificate reference.');
+  return done(
+    await call<string>('record_calibration', {
+      p_equipment: id,
+      p_calibrated_on: calibratedOn,
+      p_valid_until: validUntil,
+      p_certificate: text(fd, 'certificate'),
+    }),
+    '/company',
+  );
+}
+
 export async function recordDeviceCheck(fd: FormData): Promise<ActionResult<string>> {
   const org = text(fd, 'organizationId');
   if (!uuid.safeParse(org).success) return invalid();

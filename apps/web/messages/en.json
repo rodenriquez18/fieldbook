@@ -322,7 +322,12 @@
         "none": "Nobody",
         "button": "Save"
       },
-      "progressTitle": "Progress"
+      "progressTitle": "Progress",
+      "paused": "New runs are paused: this company's qualification for the program has reopened (for example, an instrument's calibration expired). Production can start again once it passes.",
+      "readWith": "read with {name}",
+      "notCalibrated": "Instrument not calibrated",
+      "instrumentsTitle": "Instrument files",
+      "instrumentsHelp": "Attach exports from mixers, data loggers or PLCs. Fieldbook keeps the original file, reads every timestamped value and flags readings outside the target's tolerance."
     },
     "production": {
       "producedAt": "Production date and time",
@@ -340,7 +345,12 @@
       "rangeHelp": "Values outside the expected range are accepted with a note and reviewed.",
       "submit": "Submit production log",
       "sending": "Sending…",
-      "previewOnly": "Preview: not submitted"
+      "previewOnly": "Preview: not submitted",
+      "instrumentFor": "Instrument used for {name}",
+      "instrumentChoose": "Choose the instrument",
+      "instrumentNone": "Not measured with a listed instrument",
+      "instrumentExpired": "{name} (calibration expired)",
+      "instrumentRequired": "Choose the instrument this was measured with."
     },
     "scan": {
       "title": "Scan a sample",
@@ -599,7 +609,10 @@
         "ai_image_problem": "Claude noticed an image problem",
         "sample_ended": "Sample ended",
         "incident": "Incident reported",
-        "safety_stop": "Safety stop reported"
+        "safety_stop": "Safety stop reported",
+        "observation_missed": "Check-in missed",
+        "instrument_excursion": "Instrument reading outside tolerance",
+        "calibration_expired": "Instrument not calibrated"
       },
       "annotations": "Expert annotations",
       "level": {
@@ -747,6 +760,40 @@
       "manufacturer": "Manufacturer",
       "none": "No run has been allocated yet.",
       "overall": "All check-ins"
+    },
+    "instruments": {
+      "none": "No instrument files yet.",
+      "noInstruments": "Add the company's instruments to its equipment register before attaching files.",
+      "instrument": "Instrument",
+      "file": "Export file (CSV or text)",
+      "fileHelp": "Upload the file exactly as the instrument exported it. You need a connection for this step.",
+      "chooseFile": "Choose the instrument and the file.",
+      "upload": "Attach file",
+      "uploading": "Attaching…",
+      "uploadFailed": "The file could not be uploaded. Check the connection and try again.",
+      "uploaded": "{name} attached. Fieldbook is reading it.",
+      "status": {
+        "pending_upload": "Not uploaded",
+        "received": "Reading",
+        "needs_mapping": "Needs column mapping",
+        "parsed": "Read",
+        "failed": "Could not be read"
+      },
+      "waitingForMapping": "Datafield maps this instrument's columns the first time it is used. The file is read as soon as that's done.",
+      "mapTitle": "Map the columns of {name}",
+      "mapHelp": "Choose the time column and the variable each other column holds. The mapping is kept for this instrument's next files.",
+      "timeColumn": "Time column",
+      "columnTo": "Column “{column}” holds",
+      "notUsed": "Not used",
+      "saveMapping": "Save mapping and read the file",
+      "variable": "Variable",
+      "readings": "Readings",
+      "range": "Min–max",
+      "mean": "Mean",
+      "target": "Target",
+      "outside": "Time outside tolerance",
+      "excursion": "Excursion",
+      "notCalibrated": "Instrument not calibrated"
     }
   },
   "Design": {
@@ -1126,7 +1173,6 @@
     "certificate": "Calibration certificate number",
     "validUntil": "Calibration valid until",
     "addEquipment": "Add equipment",
-    "update": "Update calibration",
     "retire": "Retire",
     "calibratedUntil": "Calibrated until {date}",
     "notCalibrated": "No calibration certificate",
@@ -1160,6 +1206,11 @@
     "unsent": "Unsent work on devices",
     "unsentHelp": "These devices hold work that was saved but has not reached Datafield yet. Ask the person to open Fieldbook while online.",
     "unsentLine": "{name}: {count, plural, one {# record} other {# records}} waiting to send",
-    "unsentSince": "Oldest saved {date}"
+    "unsentSince": "Oldest saved {date}",
+    "recordCalibration": "Record calibration",
+    "calibratedOn": "Calibrated on",
+    "dueOn": "Due again on",
+    "calibrationHistory": "Calibrations of {name}",
+    "calibrationLine": "{certificate}: calibrated {on}, due {until}"
   }
 }

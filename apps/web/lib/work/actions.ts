@@ -7,6 +7,7 @@ import { EXPERIMENT_OUTCOMES, type DATA_QUALITY_STATUSES } from '@fieldbook/doma
 import { requireActiveUser } from '@/lib/auth/session';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
+import { valuesSchema } from './entry-schema';
 
 /**
  * Server actions for the M3 slice. Each one calls a database function as the signed-in user, so
@@ -92,17 +93,13 @@ export async function commitRun(runId: string): Promise<ActionResult<string>> {
   return r;
 }
 
-const entry = z.object({
-  value: z.union([z.number(), z.boolean(), z.string()]),
-  note: z.string().max(2000).optional(),
-});
-const values = z.record(z.string().regex(/^[a-z][a-z0-9_]{0,39}$/), entry);
+const values = valuesSchema;
 
 export async function logProduction(input: {
   runId: string;
   requestId: string;
   producedAt: string;
-  values: Record<string, { value: unknown; unit?: string; note?: string }>;
+  values: Record<string, { value: unknown; unit?: string; note?: string; equipment_id?: string }>;
 }): Promise<ActionResult<string>> {
   const parsed = z
     .object({

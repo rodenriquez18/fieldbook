@@ -47,7 +47,7 @@ needs every row passing.
 | QA-025 | Agreement amended mid-program | Correct versions and continuation rules | M5 | supabase/tests/database/100-manufacturers-agreements.test.sql | passing at database level (local, Dec 11, 2026) |
 | QA-026 | Safety stop reached | Aborted for safety; verified incident earns the full rate | M11 | — | not yet |
 | QA-027 | Deposit agreed, program completes | Deposit offset correctly in the final payment | M11 | — | not yet |
-| QA-028 | Instrument file shows a temperature spike | Excursion flagged against the target | M9 | supabase/tests/database/140-measurements-instruments.test.sql; apps/worker/src/jobs/instrument.test.ts | passing at database level (local, Dec 14, 2026) |
+| QA-028 | Instrument file shows a temperature spike | Excursion flagged against the target | M9 | e2e/m9-instruments.spec.ts; supabase/tests/database/140-measurements-instruments.test.sql; apps/worker/src/jobs/instrument.test.ts | passing (local e2e and pgTAP, Dec 14, 2026) |
 | QA-029 | Random evidence request expires unanswered | Run flagged for audit | M10 | — | not yet |
 | QA-030 | Operator without earnings visibility | Contract values hidden | M11 | — | not yet |
 | QA-031 | Publish a real program without expert approval | Publishing blocked | M4 | e2e/m4-designer.spec.ts; supabase/tests/database/090-designer.test.sql | passing (CI, Dec 11, 2026) |
@@ -66,7 +66,7 @@ needs every row passing.
 | QA-044 | Manufacturer requests another company's evidence by storage path | Access denied | M7 | e2e/m7-evidence.spec.ts; supabase/tests/database/120-evidence-capture.test.sql | passing (local, desktop-chromium and pixel-7, Dec 14, 2026) |
 | QA-045 | Non-approver calls payment approval through the API | Denied | M11 | — | not yet |
 | QA-046 | Worker crashes after a job's side effects, before acknowledging | Retry doesn't repeat side effects | M1 | apps/worker/src/queue.integration.test.ts; apps/worker/src/runner.test.ts; supabase/tests/database/030-job-queue.test.sql | passing (CI on main, run 48652110763, Dec 10, 2026) |
-| QA-047 | Calibration expires during an active program | Affected measurements flagged; new runs paused | M9 | supabase/tests/database/140-measurements-instruments.test.sql | passing at database level (local, Dec 14, 2026) |
+| QA-047 | Calibration expires during an active program | Affected measurements flagged; new runs paused | M9 | e2e/m9-instruments.spec.ts; supabase/tests/database/140-measurements-instruments.test.sql | passing (local e2e and pgTAP, Dec 14, 2026) |
 | QA-048 | Sample destroyed during measurement | Later observations Not applicable, with reason | M6 | e2e/m6-operator.spec.ts; supabase/tests/database/110-runs-operator.test.sql | passing (local, desktop-chromium and pixel-7, Dec 14, 2026) |
 | QA-049 | Confidential identifier inside an instrument attachment | Disclosure prevented; release blocked | M12 | — | not yet |
 | QA-050 | Admin tries to delete approved audit history | Blocked | M1 | supabase/tests/database/020-audit-log.test.sql | passing (CI on main, run 48652110763, Dec 10, 2026) |

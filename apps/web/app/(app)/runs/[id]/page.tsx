@@ -13,7 +13,10 @@ import { RunProgress } from '@/components/work/run-progress';
 import { ActionForm } from '@/components/design/action-form';
 import { Hidden, Select } from '@/components/design/inputs';
 import { reassignRun } from '@/lib/work/custody-actions';
-import { ProductionForm, type ProductionVariable } from './production-form';
+import { ProductionForm, type Instrument, type ProductionVariable } from './production-form';
+import { InstrumentUpload } from './instrument-upload';
+import { InstrumentFiles, type InstrumentFileRow, type SeriesRow } from './instrument-files';
+import { canDesign, datafieldRoles } from '@/lib/work/staff';
 import { requireActiveUser } from '@/lib/auth/session';
 import { OUTCOME_TONE, QUALITY_TONE } from '@/lib/status';
 import { createClient } from '@/lib/supabase/server';
@@ -47,6 +50,11 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
     { data: agreement },
     { data: incidents },
     { data: members },
+    { data: equipment },
+    { data: files },
+    { data: series },
+    { data: numericVariables },
+    { data: qualification },
   ] = await Promise.all([
     supabase
       .from('variables')
@@ -57,7 +65,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
     supabase
       .from('measurements')
       .select(
-        'id, variable_id, target_value, value_number, value_boolean, value_text, unit, note, outside_tolerance, out_of_expected_range',
+        'id, variable_id, target_value, value_number, value_boolean, value_text, unit, note, outside_tolerance, out_of_expected_range, equipment_calibrated, equipment ( name )',
       )
       .eq('run_id', id)
       .is('observation_id', null),
@@ -87,7 +95,48 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
       .select('user_id, status, profiles ( email, full_name ), membership_roles ( role )')
       .eq('organization_id', org ?? '')
       .eq('status', 'active'),
+    // M9: the company's instruments, files attached to the run and the series parsed from them.
+    supabase
+      .from('equipment')
+      .select('id, name, calibration_certificate, calibration_valid_until')
+      .eq('organization_id', org ?? '')
+      .is('retired_at', null)
+      .order('name'),
+    supabase
+      .from('instrument_files')
+      .select('id, file_name, status, status_detail, equipment_id, created_at, equipment ( name )')
+      .eq('run_id', id)
+      .order('created_at', { ascending: false }),
+    supabase
+      .from('measurement_series')
+      .select(
+        'id, instrument_file_id, reading_count, min_value, max_value, mean_value, target_value, tolerance, seconds_outside_tolerance, peak_deviation, equipment_calibrated, started_at, ended_at, variables ( name, unit )',
+      )
+      .eq('run_id', id),
+    supabase
+      .from('variables')
+      .select('key, name')
+      .eq('protocol_version_id', run.protocol_version_id)
+      .in('data_type', ['number', 'integer'])
+      .order('sort_order'),
+    supabase
+      .from('program_qualifications')
+      .select('status')
+      .eq('program_id', run.program_id)
+      .eq('organization_id', org ?? '')
+      .maybeSingle(),
   ]);
+  const today = new Date().toISOString().slice(0, 10);
+  const instruments: Instrument[] = (equipment ?? []).map((e) => ({
+    id: e.id,
+    name: e.name,
+    calibrated:
+      Boolean(e.calibration_certificate) &&
+      e.calibration_valid_until !== null &&
+      e.calibration_valid_until >= today,
+  }));
+  const canMap = canDesign(datafieldRoles(user));
+  const paused = qualification !== null && qualification.status !== 'passed';
   const assignable = (members ?? []).filter((m) =>
     m.membership_roles.some((r) => ['operator', 'supervisor', 'company_owner'].includes(r.role)),
   );
@@ -178,8 +227,16 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
         {run.stage === 'committed' && (
           <section className="flex flex-col gap-3">
             <h2 className="text-title font-semibold">{t('productionHeading')}</h2>
+            {paused && (
+              <p
+                role="status"
+                className="rounded-md border border-bad bg-surface p-4 text-body text-bad"
+              >
+                {t('paused')}
+              </p>
+            )}
             <GuidelinesGate versionId={run.protocol_version_id} userId={user.id}>
-              <ProductionForm runId={run.id} variables={formVariables} />
+              <ProductionForm runId={run.id} variables={formVariables} instruments={instruments} />
             </GuidelinesGate>
           </section>
         )}
@@ -220,6 +277,14 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
                             (m?.value_text ?? String(m?.value_boolean ?? ''))
                           )}
                         </span>
+                        {m?.equipment?.name && (
+                          <span className="text-dense text-ink-muted">
+                            {t('readWith', { name: m.equipment.name })}
+                          </span>
+                        )}
+                        {m?.equipment_calibrated === false && (
+                          <Badge tone="warn">{t('notCalibrated')}</Badge>
+                        )}
                         {m?.outside_tolerance && <Badge tone="warn">{t('deviation')}</Badge>}
                         {m?.out_of_expected_range && <Badge tone="warn">{t('outOfRange')}</Badge>}
                       </span>
@@ -316,6 +381,26 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
                 ),
               }}
             />
+          </section>
+        )}
+
+        {run.committed_at && (
+          <section aria-labelledby="instruments" className="flex flex-col gap-3">
+            <h2 id="instruments" className="text-title font-semibold">
+              {t('instrumentsTitle')}
+            </h2>
+            <p className="text-dense text-ink-muted">{t('instrumentsHelp')}</p>
+            <InstrumentFiles
+              runId={run.id}
+              programId={run.program_id}
+              files={(files ?? []) as InstrumentFileRow[]}
+              series={(series ?? []) as SeriesRow[]}
+              canMap={canMap}
+              numericVariables={numericVariables ?? []}
+            />
+            {canRecord && (run.stage === 'committed' || run.stage === 'produced') && (
+              <InstrumentUpload runId={run.id} instruments={instruments} />
+            )}
           </section>
         )}
 
