@@ -149,7 +149,7 @@ test('fallback camera, dropped upload, duplicates, AI unavailable, storage acces
       'M7 DIAG screen:',
       await op.getByRole('region', { name: 'Day 0 observation' }).innerText(),
     );
-    console.log('M7 DIAG console:', consoleLines.join(' | '));
+    console.warn('M7 DIAG console:', consoleLines.join(' | '));
     throw e;
   }
   expect(dropped).toBe(dropUpload ? 1 : 0);
