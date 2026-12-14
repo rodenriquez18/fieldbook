@@ -23,7 +23,8 @@ export type ObservationVariable = FormVariable;
  */
 export function ObservationForm(props: {
   userId: string;
-  observationId: string;
+  /** The scheduled observation, or null for an unscheduled check. */
+  observationId: string | null;
   runId: string;
   sampleId: string;
   scanMethod: 'camera' | 'typed';
@@ -85,13 +86,17 @@ export function ObservationForm(props: {
   // Work left on this device for this observation (e.g. the connection dropped) resumes here.
   useEffect(() => {
     void outbox.all(props.userId).then((items) => {
-      const item = items.find((i) => i.observationId === props.observationId);
+      const item = items.find((i) =>
+        props.observationId
+          ? i.observationId === props.observationId
+          : i.observationId === null && i.sampleId === props.sampleId,
+      );
       if (item) {
         setPendingItem(item);
         setState('saved_on_device');
       }
     });
-  }, [props.userId, props.observationId]);
+  }, [props.userId, props.observationId, props.sampleId]);
 
   useEffect(() => {
     if (!pendingItem) return;

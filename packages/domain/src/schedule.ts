@@ -33,3 +33,37 @@ export function canSubmitScheduled(slot: ScheduledSlot, now: Date): boolean {
   const s = observationDisplayStatus(slot, now);
   return s === 'due' || s === 'overdue' || slot.status === 'needs_correction';
 }
+
+/** Checklist statuses (spec: Guidelines and progress checklist). */
+export type ChecklistStatus =
+  'done' | 'due' | 'upcoming' | 'overdue' | 'needs_correction' | 'missed' | 'not_applicable';
+
+export interface ObservationProgress {
+  readonly total: number;
+  readonly counts: Readonly<Record<ChecklistStatus, number>>;
+  /** Share of check-ins that are done, ignoring not-applicable ones (0..1). */
+  readonly share: number;
+}
+
+/** Count a set of scheduled check-ins by checklist status, as of `now`. */
+export function summariseObservations(
+  slots: readonly ScheduledSlot[],
+  now: Date,
+): ObservationProgress {
+  const counts: Record<ChecklistStatus, number> = {
+    done: 0,
+    due: 0,
+    upcoming: 0,
+    overdue: 0,
+    needs_correction: 0,
+    missed: 0,
+    not_applicable: 0,
+  };
+  for (const slot of slots) {
+    const s = observationDisplayStatus(slot, now);
+    const key: ChecklistStatus = s === 'submitted' || s === 'verified' ? 'done' : s;
+    counts[key] += 1;
+  }
+  const counted = slots.length - counts.not_applicable;
+  return { total: slots.length, counts, share: counted === 0 ? 0 : counts.done / counted };
+}

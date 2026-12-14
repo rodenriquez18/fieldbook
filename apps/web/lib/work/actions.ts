@@ -241,6 +241,36 @@ export async function submitObservation(input: {
   return r;
 }
 
+/**
+ * An unscheduled check of a sample (spec: Statuses > unscheduled observations): any time, with its
+ * real timestamp and day offset; it never fills a missed scheduled observation (QA-034).
+ */
+export async function recordUnscheduledObservation(input: {
+  sampleId: string;
+  requestId: string;
+  scanMethod: 'camera' | 'typed';
+  values: Record<string, { value: unknown; unit?: string; note?: string }>;
+  note?: string;
+}): Promise<ActionResult<string>> {
+  const parsed = z
+    .object({
+      sampleId: uuid,
+      requestId: uuid,
+      scanMethod: z.enum(['camera', 'typed']),
+      values,
+      note: z.string().max(2000).optional(),
+    })
+    .safeParse(input);
+  if (!parsed.success) return invalid();
+  return rpc<string>('record_unscheduled_observation', {
+    p_sample: parsed.data.sampleId,
+    p_request_id: parsed.data.requestId,
+    p_scan_method: parsed.data.scanMethod,
+    p_values: parsed.data.values,
+    p_note: parsed.data.note ?? '',
+  });
+}
+
 export async function proposeOutcome(runId: string, value: string): Promise<ActionResult<null>> {
   const parsed = z.object({ runId: uuid, value: outcome }).safeParse({ runId, value });
   if (!parsed.success) return invalid();

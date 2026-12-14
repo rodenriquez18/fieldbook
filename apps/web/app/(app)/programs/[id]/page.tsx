@@ -17,6 +17,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ id: st
   const designer = canDesign(datafieldRoles(user));
   const t = await getTranslations('Work.program');
   const m = await getTranslations('Manufacturers');
+  const p = await getTranslations('Work.progress');
   const s = await getTranslations('Status');
   const format = await getFormatter();
   const supabase = await createClient();
@@ -85,6 +86,9 @@ export default async function ProgramPage({ params }: { params: Promise<{ id: st
       <div className="flex max-w-[1200px] flex-col gap-8 px-4 py-6 md:px-8">
         <Link href={`/programs/${id}/manufacturers`} className="text-dense text-accent underline">
           {m('link')}
+        </Link>
+        <Link href={`/programs/${id}/progress`} className="text-dense text-accent underline">
+          {p('link')}
         </Link>
         {synthetic && (
           <p className="rounded-md border border-synthetic bg-synthetic-tint p-3 text-dense text-synthetic">

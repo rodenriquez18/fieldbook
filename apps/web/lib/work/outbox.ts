@@ -1,6 +1,11 @@
 'use client';
 
-import { confirmEvidence, startEvidenceUpload, submitObservation } from './actions';
+import {
+  confirmEvidence,
+  recordUnscheduledObservation,
+  startEvidenceUpload,
+  submitObservation,
+} from './actions';
 import { fromStored, toStored, type StoredItem } from './outbox-codec';
 
 /**
@@ -27,7 +32,8 @@ export interface OutboxPhoto {
 
 export interface OutboxItem {
   readonly id: string; // the observation submission's request id
-  readonly observationId: string;
+  /** The scheduled observation, or null for an unscheduled check of the sample (QA-034). */
+  readonly observationId: string | null;
   readonly runId: string;
   readonly sampleId: string;
   readonly scanMethod: 'camera' | 'typed';
@@ -154,13 +160,21 @@ export async function send(
       await outbox.put(userId, item);
     }
     onProgress(100);
-    const submitted = await submitObservation({
-      observationId: item.observationId,
-      requestId: item.id,
-      scanMethod: item.scanMethod,
-      values: item.values,
-      note: item.note,
-    });
+    const submitted = item.observationId
+      ? await submitObservation({
+          observationId: item.observationId,
+          requestId: item.id,
+          scanMethod: item.scanMethod,
+          values: item.values,
+          note: item.note,
+        })
+      : await recordUnscheduledObservation({
+          sampleId: item.sampleId,
+          requestId: item.id,
+          scanMethod: item.scanMethod,
+          values: item.values,
+          note: item.note,
+        });
     if (!submitted.ok) return { ok: false, retry: false, message: submitted.message };
     await outbox.remove(userId, item.id);
     return { ok: true, receivedAt: new Date().toISOString() };

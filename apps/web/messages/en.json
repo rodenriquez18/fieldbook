@@ -321,7 +321,8 @@
         "person": "Person",
         "none": "Nobody",
         "button": "Save"
-      }
+      },
+      "progressTitle": "Progress"
     },
     "production": {
       "producedAt": "Production date and time",
@@ -455,7 +456,10 @@
         },
         "reason": "Reason",
         "endButton": "End sample"
-      }
+      },
+      "unscheduledTitle": "Record an unscheduled check",
+      "unscheduledHelp": "Record what you see now, for example a change you noticed between check-ins. It keeps its real time, is reviewed like any check, and never replaces a missed check-in.",
+      "nothingDue": "No check-in is due for this sample right now."
     },
     "observation": {
       "choose": "Choose one.",
@@ -718,6 +722,31 @@
       "banner": "{count, plural, one {# record is} other {# records are}} saved on this device, waiting to send. Keep this page open when you are back online.",
       "signOutWarning": "{count, plural, one {# record} other {# records}} saved on this device {count, plural, one {has} other {have}} not been sent yet. {count, plural, one {It stays} other {They stay}} here for you only and will send the next time you sign in on this device.",
       "signOutAnyway": "Sign out anyway"
+    },
+    "progress": {
+      "title": "Progress",
+      "production": "Production logged",
+      "labels": "Samples labelled and scanned ({done} of {total})",
+      "review": "Data review",
+      "expert": "Expert verification",
+      "checkins": "Check-ins done: {done} of {total}",
+      "checkinsBar": "Check-ins done",
+      "status": {
+        "done": "Done",
+        "due": "Due today",
+        "upcoming": "Upcoming",
+        "overdue": "Overdue",
+        "needs_correction": "Needs correction",
+        "missed": "Missed",
+        "not_applicable": "Not applicable"
+      },
+      "programTitle": "Progress for {program}",
+      "programIntro": "Every run, sample and check-in across every manufacturer. Missed check-ins make a run Incomplete unless they are optional.",
+      "link": "Progress checklist",
+      "run": "Run",
+      "manufacturer": "Manufacturer",
+      "none": "No run has been allocated yet.",
+      "overall": "All check-ins"
     }
   },
   "Design": {
