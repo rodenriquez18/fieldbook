@@ -2554,6 +2554,48 @@ export type Database = {
           },
         ];
       };
+      reminder_deliveries: {
+        Row: {
+          created_at: string;
+          detail: string;
+          due_count: number;
+          id: string;
+          local_day: string;
+          overdue_count: number;
+          status: Database['public']['Enums']['reminder_status'];
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          detail?: string;
+          due_count: number;
+          id?: string;
+          local_day: string;
+          overdue_count: number;
+          status: Database['public']['Enums']['reminder_status'];
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          detail?: string;
+          due_count?: number;
+          id?: string;
+          local_day?: string;
+          overdue_count?: number;
+          status?: Database['public']['Enums']['reminder_status'];
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'reminder_deliveries_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       reviews: {
         Row: {
           decided_at: string;
@@ -3260,6 +3302,16 @@ export type Database = {
           reason: string;
         }[];
       };
+      due_reminders: {
+        Args: { p_min_local_hour?: number };
+        Returns: {
+          due_count: number;
+          email: string;
+          local_day: string;
+          overdue_count: number;
+          user_id: string;
+        }[];
+      };
       end_sample: {
         Args: {
           p_reason: string;
@@ -3369,6 +3421,17 @@ export type Database = {
         };
         Returns: undefined;
       };
+      record_reminder: {
+        Args: {
+          p_detail: string;
+          p_due: number;
+          p_local_day: string;
+          p_overdue: number;
+          p_status: Database['public']['Enums']['reminder_status'];
+          p_user: string;
+        };
+        Returns: undefined;
+      };
       record_unscheduled_observation: {
         Args: {
           p_note?: string;
@@ -3469,6 +3532,7 @@ export type Database = {
         };
         Returns: string;
       };
+      sweep_observation_schedule: { Args: Record<PropertyKey, never>; Returns: number };
       withdraw_agreement: { Args: { p_agreement: string }; Returns: undefined };
       write_audit_event: {
         Args: {
@@ -3545,6 +3609,7 @@ export type Database = {
       release_kind: 'synthetic_demo' | 'commercial';
       release_status:
         'draft' | 'building' | 'built' | 'released' | 'superseded' | 'withdrawn' | 'recalled';
+      reminder_status: 'sent' | 'not_sent';
       review_decision: 'verified' | 'needs_correction' | 'invalid';
       review_stage: 'data' | 'expert';
       run_outcome:
@@ -3770,6 +3835,7 @@ export const Constants = {
         'withdrawn',
         'recalled',
       ],
+      reminder_status: ['sent', 'not_sent'],
       review_decision: ['verified', 'needs_correction', 'invalid'],
       review_stage: ['data', 'expert'],
       run_outcome: [
