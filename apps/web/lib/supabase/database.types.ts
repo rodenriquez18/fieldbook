@@ -367,6 +367,52 @@ export type Database = {
         };
         Relationships: [];
       };
+      calibrations: {
+        Row: {
+          calibrated_on: string;
+          certificate: string;
+          created_at: string;
+          equipment_id: string;
+          id: string;
+          recorded_by: string | null;
+          valid_until: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          calibrated_on: string;
+          certificate: string;
+          created_at?: string;
+          equipment_id: string;
+          id?: string;
+          recorded_by?: string | null;
+          valid_until: string;
+        };
+        Update: {
+          calibrated_on?: string;
+          certificate?: string;
+          created_at?: string;
+          equipment_id?: string;
+          id?: string;
+          recorded_by?: string | null;
+          valid_until?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'calibrations_equipment_id_fkey';
+            columns: ['equipment_id'];
+            isOneToOne: false;
+            referencedRelation: 'equipment';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'calibrations_recorded_by_fkey';
+            columns: ['recorded_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       custody_events: {
         Row: {
           actor: string | null;
@@ -790,6 +836,7 @@ export type Database = {
           capacity: string;
           created_at: string;
           created_by: string | null;
+          expiry_handled_for: string | null;
           id: string;
           model: string;
           name: string;
@@ -805,6 +852,7 @@ export type Database = {
           capacity?: string;
           created_at?: string;
           created_by?: string | null;
+          expiry_handled_for?: string | null;
           id?: string;
           model?: string;
           name: string;
@@ -819,6 +867,7 @@ export type Database = {
           capacity?: string;
           created_at?: string;
           created_by?: string | null;
+          expiry_handled_for?: string | null;
           id?: string;
           model?: string;
           name?: string;
@@ -1242,6 +1291,7 @@ export type Database = {
           risk_weight: number;
           run_id: string;
           sample_id: string | null;
+          series_id: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -1254,6 +1304,7 @@ export type Database = {
           risk_weight?: number;
           run_id: string;
           sample_id?: string | null;
+          series_id?: string | null;
         };
         Update: {
           created_at?: string;
@@ -1265,6 +1316,7 @@ export type Database = {
           risk_weight?: number;
           run_id?: string;
           sample_id?: string | null;
+          series_id?: string | null;
         };
         Relationships: [
           {
@@ -1293,6 +1345,13 @@ export type Database = {
             columns: ['sample_id'];
             isOneToOne: false;
             referencedRelation: 'samples';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'flags_series_id_fkey';
+            columns: ['series_id'];
+            isOneToOne: false;
+            referencedRelation: 'measurement_series';
             referencedColumns: ['id'];
           },
         ];
@@ -1409,6 +1468,139 @@ export type Database = {
             columns: ['run_id'];
             isOneToOne: false;
             referencedRelation: 'runs';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      instrument_files: {
+        Row: {
+          byte_size: number;
+          created_at: string;
+          equipment_id: string;
+          file_name: string;
+          id: string;
+          mime_type: string;
+          parsed_at: string | null;
+          received_at: string | null;
+          request_id: string;
+          run_id: string;
+          sha256: string;
+          sha256_verified_at: string | null;
+          status: Database['public']['Enums']['instrument_file_status'];
+          status_detail: string;
+          storage_path: string;
+          uploaded_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          byte_size: number;
+          created_at?: string;
+          equipment_id: string;
+          file_name: string;
+          id?: string;
+          mime_type: string;
+          parsed_at?: string | null;
+          received_at?: string | null;
+          request_id: string;
+          run_id: string;
+          sha256: string;
+          sha256_verified_at?: string | null;
+          status?: Database['public']['Enums']['instrument_file_status'];
+          status_detail?: string;
+          storage_path: string;
+          uploaded_by?: string | null;
+        };
+        Update: {
+          byte_size?: number;
+          created_at?: string;
+          equipment_id?: string;
+          file_name?: string;
+          id?: string;
+          mime_type?: string;
+          parsed_at?: string | null;
+          received_at?: string | null;
+          request_id?: string;
+          run_id?: string;
+          sha256?: string;
+          sha256_verified_at?: string | null;
+          status?: Database['public']['Enums']['instrument_file_status'];
+          status_detail?: string;
+          storage_path?: string;
+          uploaded_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'instrument_files_equipment_id_fkey';
+            columns: ['equipment_id'];
+            isOneToOne: false;
+            referencedRelation: 'equipment';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'instrument_files_run_id_fkey';
+            columns: ['run_id'];
+            isOneToOne: false;
+            referencedRelation: 'runs';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'instrument_files_uploaded_by_fkey';
+            columns: ['uploaded_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      instrument_mappings: {
+        Row: {
+          columns: NonNullable<Json>;
+          equipment_id: string;
+          id: string;
+          program_id: string;
+          saved_at: string;
+          saved_by: string | null;
+          time_column: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          columns: NonNullable<Json>;
+          equipment_id: string;
+          id?: string;
+          program_id: string;
+          saved_at?: string;
+          saved_by?: string | null;
+          time_column: string;
+        };
+        Update: {
+          columns?: NonNullable<Json>;
+          equipment_id?: string;
+          id?: string;
+          program_id?: string;
+          saved_at?: string;
+          saved_by?: string | null;
+          time_column?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'instrument_mappings_equipment_id_fkey';
+            columns: ['equipment_id'];
+            isOneToOne: false;
+            referencedRelation: 'equipment';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'instrument_mappings_program_id_fkey';
+            columns: ['program_id'];
+            isOneToOne: false;
+            referencedRelation: 'programs';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'instrument_mappings_saved_by_fkey';
+            columns: ['saved_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
             referencedColumns: ['id'];
           },
         ];
@@ -1703,11 +1895,110 @@ export type Database = {
           },
         ];
       };
+      measurement_series: {
+        Row: {
+          created_at: string;
+          ended_at: string;
+          equipment_calibrated: boolean | null;
+          equipment_id: string | null;
+          id: string;
+          instrument_file_id: string | null;
+          max_value: number;
+          mean_value: number;
+          min_value: number;
+          peak_deviation: number | null;
+          reading_count: number;
+          run_id: string;
+          seconds_outside_tolerance: number | null;
+          source: string;
+          started_at: string;
+          target_value: number | null;
+          tolerance: number | null;
+          unit: string | null;
+          variable_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          ended_at: string;
+          equipment_calibrated?: boolean | null;
+          equipment_id?: string | null;
+          id?: string;
+          instrument_file_id?: string | null;
+          max_value: number;
+          mean_value: number;
+          min_value: number;
+          peak_deviation?: number | null;
+          reading_count: number;
+          run_id: string;
+          seconds_outside_tolerance?: number | null;
+          source?: string;
+          started_at: string;
+          target_value?: number | null;
+          tolerance?: number | null;
+          unit?: string | null;
+          variable_id: string;
+        };
+        Update: {
+          created_at?: string;
+          ended_at?: string;
+          equipment_calibrated?: boolean | null;
+          equipment_id?: string | null;
+          id?: string;
+          instrument_file_id?: string | null;
+          max_value?: number;
+          mean_value?: number;
+          min_value?: number;
+          peak_deviation?: number | null;
+          reading_count?: number;
+          run_id?: string;
+          seconds_outside_tolerance?: number | null;
+          source?: string;
+          started_at?: string;
+          target_value?: number | null;
+          tolerance?: number | null;
+          unit?: string | null;
+          variable_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'measurement_series_equipment_id_fkey';
+            columns: ['equipment_id'];
+            isOneToOne: false;
+            referencedRelation: 'equipment';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'measurement_series_instrument_file_id_fkey';
+            columns: ['instrument_file_id'];
+            isOneToOne: false;
+            referencedRelation: 'instrument_files';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'measurement_series_run_id_fkey';
+            columns: ['run_id'];
+            isOneToOne: false;
+            referencedRelation: 'runs';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'measurement_series_variable_id_fkey';
+            columns: ['variable_id'];
+            isOneToOne: false;
+            referencedRelation: 'variables';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       measurements: {
         Row: {
           entered_unit: string | null;
           entered_value: number | null;
+          equipment_calibrated: boolean | null;
+          equipment_id: string | null;
           id: string;
+          method: string;
           note: string;
           observation_id: string | null;
           out_of_expected_range: boolean;
@@ -1730,7 +2021,10 @@ export type Database = {
         Insert: {
           entered_unit?: string | null;
           entered_value?: number | null;
+          equipment_calibrated?: boolean | null;
+          equipment_id?: string | null;
           id?: string;
+          method?: string;
           note?: string;
           observation_id?: string | null;
           out_of_expected_range?: boolean;
@@ -1752,7 +2046,10 @@ export type Database = {
         Update: {
           entered_unit?: string | null;
           entered_value?: number | null;
+          equipment_calibrated?: boolean | null;
+          equipment_id?: string | null;
           id?: string;
+          method?: string;
           note?: string;
           observation_id?: string | null;
           out_of_expected_range?: boolean;
@@ -1778,6 +2075,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'units';
             referencedColumns: ['code'];
+          },
+          {
+            foreignKeyName: 'measurements_equipment_id_fkey';
+            columns: ['equipment_id'];
+            isOneToOne: false;
+            referencedRelation: 'equipment';
+            referencedColumns: ['id'];
           },
           {
             foreignKeyName: 'measurements_observation_id_fkey';
@@ -2504,6 +2808,33 @@ export type Database = {
             columns: ['second_approver'];
             isOneToOne: false;
             referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      readings: {
+        Row: {
+          read_at: string;
+          series_id: string;
+          value: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          read_at: string;
+          series_id: string;
+          value: number;
+        };
+        Update: {
+          read_at?: string;
+          series_id?: string;
+          value?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'readings_series_id_fkey';
+            columns: ['series_id'];
+            isOneToOne: false;
+            referencedRelation: 'measurement_series';
             referencedColumns: ['id'];
           },
         ];
@@ -3243,6 +3574,7 @@ export type Database = {
       commit_run: { Args: { p_run: string }; Returns: string };
       complete_job: { Args: { p_job: string; p_worker: string }; Returns: boolean };
       confirm_evidence: { Args: { p_evidence: string }; Returns: string };
+      confirm_instrument_file: { Args: { p_file: string }; Returns: string };
       create_assignment: {
         Args: {
           p_contract_value_minor: number;
@@ -3358,6 +3690,7 @@ export type Database = {
         Returns: number;
       };
       generate_qualification: { Args: { p_org: string; p_program: string }; Returns: string };
+      instrument_parse_context: { Args: { p_file: string }; Returns: Json };
       job_effect_done: { Args: { p_effect: string; p_job: string }; Returns: boolean };
       list_invites: {
         Args: { p_org: string };
@@ -3395,6 +3728,15 @@ export type Database = {
         };
         Returns: string;
       };
+      record_calibration: {
+        Args: {
+          p_calibrated_on: string;
+          p_certificate: string;
+          p_equipment: string;
+          p_valid_until: string;
+        };
+        Returns: string;
+      };
       record_custody: {
         Args: {
           p_kind: Database['public']['Enums']['custody_kind'];
@@ -3409,6 +3751,10 @@ export type Database = {
       record_evidence_processing: {
         Args: { p_derivatives: Json; p_evidence: string; p_server_quality: Json; p_sha256: string };
         Returns: undefined;
+      };
+      record_instrument_parse: {
+        Args: { p_file: string; p_result: Json; p_sha256: string };
+        Returns: number;
       };
       record_job_effect: { Args: { p_effect: string; p_job: string }; Returns: boolean };
       record_label_print: { Args: { p_reason?: string; p_run: string }; Returns: boolean };
@@ -3470,6 +3816,21 @@ export type Database = {
           storage_path: string;
         }[];
       };
+      register_instrument_file: {
+        Args: {
+          p_byte_size: number;
+          p_equipment: string;
+          p_file_name: string;
+          p_mime_type: string;
+          p_request_id: string;
+          p_run: string;
+          p_sha256: string;
+        };
+        Returns: {
+          id: string;
+          storage_path: string;
+        }[];
+      };
       report_incident: {
         Args: {
           p_actions: string;
@@ -3501,6 +3862,10 @@ export type Database = {
       save_agreement_template: { Args: { p_body: string; p_name: string }; Returns: string };
       save_capabilities: { Args: { p: Json; p_org: string }; Returns: string };
       save_equipment: { Args: { p: Json; p_id: string; p_org: string }; Returns: string };
+      save_instrument_mapping: {
+        Args: { p_columns: Json; p_equipment: string; p_program: string; p_time_column: string };
+        Returns: string;
+      };
       save_program_template: { Args: { p_name: string; p_version: string }; Returns: string };
       scan_sample: {
         Args: {
@@ -3532,6 +3897,7 @@ export type Database = {
         };
         Returns: string;
       };
+      sweep_calibrations: { Args: Record<PropertyKey, never>; Returns: number };
       sweep_observation_schedule: { Args: Record<PropertyKey, never>; Returns: number };
       withdraw_agreement: { Args: { p_agreement: string }; Returns: undefined };
       write_audit_event: {
@@ -3583,6 +3949,7 @@ export type Database = {
       evidence_status: 'pending_upload' | 'received';
       expert_status: 'not_required' | 'pending' | 'verified';
       guideline_kind: 'procedure' | 'safety' | 'photography' | 'labelling' | 'storage' | 'problems';
+      instrument_file_status: 'pending_upload' | 'received' | 'needs_mapping' | 'parsed' | 'failed';
       job_status: 'queued' | 'running' | 'succeeded' | 'failed' | 'dead';
       ledger_kind:
         | 'earned'
@@ -3795,6 +4162,7 @@ export const Constants = {
       evidence_status: ['pending_upload', 'received'],
       expert_status: ['not_required', 'pending', 'verified'],
       guideline_kind: ['procedure', 'safety', 'photography', 'labelling', 'storage', 'problems'],
+      instrument_file_status: ['pending_upload', 'received', 'needs_mapping', 'parsed', 'failed'],
       job_status: ['queued', 'running', 'succeeded', 'failed', 'dead'],
       ledger_kind: [
         'earned',

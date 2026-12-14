@@ -237,7 +237,10 @@ test('operator work: wrong sample, offline save, shared device, split, destroy, 
   const reprint = await sup.request.get(`/runs/${program.runId}/labels?reason=Label%20smudged`);
   expect(reprint.status()).toBe(200);
   await sup.getByLabel('Person', { exact: true }).selectOption({ label: operator2.email });
-  await sup.getByRole('button', { name: 'Save' }).click();
+  const assign = sup.getByRole('region', { name: 'Assigned to', exact: true });
+  await assign.getByRole('button', { name: 'Save' }).click();
+  // Wait for the save to finish before reloading (a reload could cancel it).
+  await expect(assign.getByRole('status')).toBeVisible({ timeout: 15_000 });
   await sup.reload();
   await expect(sup.getByText(`Assigned to ${operator2.email}.`)).toBeVisible();
   await expectNoA11yViolations(sup);

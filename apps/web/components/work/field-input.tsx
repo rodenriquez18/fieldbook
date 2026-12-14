@@ -27,6 +27,8 @@ export interface FormVariable {
     help?: string;
     example?: string;
     required?: boolean;
+    /** The protocol requires the instrument a value was read from (M9). */
+    requires_equipment?: boolean;
     show_if?: { key: string; equals: unknown };
     columns?: { key: string; label: string; type: string; required: boolean }[];
     total?: { column: string; equals: number; tolerance: number };
@@ -45,6 +47,8 @@ export type Entry = {
   value: number | boolean | string | string[] | Record<string, unknown>[];
   unit?: string;
   note?: string;
+  /** The instrument the value was read from (M9). */
+  equipment_id?: string;
 };
 
 export const TYPED = new Set([

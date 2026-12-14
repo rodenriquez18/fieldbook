@@ -258,7 +258,7 @@ export default async function ReviewRunPage({ params }: { params: Promise<{ id: 
                   className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-body"
                 >
                   <span>
-                    {t(`flag.${f.kind}`)}{' '}
+                    {t.has(`flag.${f.kind}`) ? t(`flag.${f.kind}`) : f.kind.replaceAll('_', ' ')}{' '}
                     {f.detail && <span className="text-dense text-ink-muted">· {f.detail}</span>}
                   </span>
                   <Badge tone="warn">{t('weight', { weight: f.risk_weight })}</Badge>

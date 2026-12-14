@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { managedCompanies } from '@/lib/auth/permissions';
 import { requireActiveUser } from '@/lib/auth/session';
 import {
+  recordCalibration,
   recordDeviceCheck,
   saveCapabilities,
   saveEquipment,
@@ -44,7 +45,7 @@ export default async function CompanyPage() {
     supabase
       .from('equipment')
       .select(
-        'id, name, model, capacity, precision, calibration_certificate, calibration_valid_until',
+        'id, name, model, capacity, precision, calibration_certificate, calibration_valid_until, calibrations ( id, calibrated_on, valid_until, certificate, created_at )',
       )
       .eq('organization_id', org)
       .is('retired_at', null)
@@ -221,21 +222,42 @@ export default async function CompanyPage() {
                             : t('notCalibrated')}
                       </span>
                     </div>
+                    {e.calibrations.length > 0 && (
+                      <ul
+                        aria-label={t('calibrationHistory', { name: e.name })}
+                        className="text-dense text-ink-muted"
+                      >
+                        {[...e.calibrations]
+                          .sort((a, b) => b.valid_until.localeCompare(a.valid_until))
+                          .slice(0, 3)
+                          .map((c) => (
+                            <li key={c.id}>
+                              {t('calibrationLine', {
+                                certificate: c.certificate,
+                                on: c.calibrated_on,
+                                until: c.valid_until,
+                              })}
+                            </li>
+                          ))}
+                      </ul>
+                    )}
                     <div className="flex flex-wrap items-end gap-3">
-                      <ActionForm action={saveEquipment} submitLabel={t('update')}>
-                        <Hidden values={{ organizationId: org, equipmentId: e.id }} />
-                        <div className="grid gap-3 md:grid-cols-2">
+                      <ActionForm
+                        action={recordCalibration}
+                        submitLabel={t('recordCalibration')}
+                        reset
+                      >
+                        <Hidden values={{ equipmentId: e.id }} />
+                        <div className="grid gap-3 md:grid-cols-3">
                           <TextInput
-                            label={t('certificate')}
-                            name="calibration_certificate"
-                            defaultValue={e.calibration_certificate}
-                          />
-                          <TextInput
-                            label={t('validUntil')}
-                            name="calibration_valid_until"
+                            label={t('calibratedOn')}
+                            name="calibrated_on"
                             type="date"
-                            defaultValue={e.calibration_valid_until ?? ''}
+                            max={today}
+                            required
                           />
+                          <TextInput label={t('dueOn')} name="valid_until" type="date" required />
+                          <TextInput label={t('certificate')} name="certificate" required />
                         </div>
                       </ActionForm>
                       <ActionForm
