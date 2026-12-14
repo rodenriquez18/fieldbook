@@ -478,6 +478,142 @@ export type Database = {
           },
         ];
       };
+      compromised_evaluations: {
+        Row: {
+          buyer: string;
+          created_at: string;
+          program_id: string;
+          release_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          buyer: string;
+          created_at?: string;
+          program_id: string;
+          release_id: string;
+        };
+        Update: {
+          buyer?: string;
+          created_at?: string;
+          program_id?: string;
+          release_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'compromised_evaluations_program_id_fkey';
+            columns: ['program_id'];
+            isOneToOne: false;
+            referencedRelation: 'programs';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'compromised_evaluations_release_id_fkey';
+            columns: ['release_id'];
+            isOneToOne: false;
+            referencedRelation: 'dataset_releases';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      correction_cases: {
+        Row: {
+          decided_at: string | null;
+          decided_by: string | null;
+          decision: Database['public']['Enums']['correction_decision'] | null;
+          decision_note: string;
+          id: string;
+          opened_at: string;
+          reason: string;
+          release_id: string;
+          run_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          decided_at?: string | null;
+          decided_by?: string | null;
+          decision?: Database['public']['Enums']['correction_decision'] | null;
+          decision_note?: string;
+          id?: string;
+          opened_at?: string;
+          reason: string;
+          release_id: string;
+          run_id: string;
+        };
+        Update: {
+          decided_at?: string | null;
+          decided_by?: string | null;
+          decision?: Database['public']['Enums']['correction_decision'] | null;
+          decision_note?: string;
+          id?: string;
+          opened_at?: string;
+          reason?: string;
+          release_id?: string;
+          run_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'correction_cases_decided_by_fkey';
+            columns: ['decided_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'correction_cases_release_id_fkey';
+            columns: ['release_id'];
+            isOneToOne: false;
+            referencedRelation: 'dataset_releases';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'correction_cases_run_id_fkey';
+            columns: ['run_id'];
+            isOneToOne: false;
+            referencedRelation: 'runs';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      correction_notices: {
+        Row: {
+          acknowledged_at: string | null;
+          acknowledged_note: string;
+          case_id: string;
+          delivery_id: string;
+          notified_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          acknowledged_at?: string | null;
+          acknowledged_note?: string;
+          case_id: string;
+          delivery_id: string;
+          notified_at?: string;
+        };
+        Update: {
+          acknowledged_at?: string | null;
+          acknowledged_note?: string;
+          case_id?: string;
+          delivery_id?: string;
+          notified_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'correction_notices_case_id_fkey';
+            columns: ['case_id'];
+            isOneToOne: false;
+            referencedRelation: 'correction_cases';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'correction_notices_delivery_id_fkey';
+            columns: ['delivery_id'];
+            isOneToOne: false;
+            referencedRelation: 'release_deliveries';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       custody_events: {
         Row: {
           actor: string | null;
@@ -527,18 +663,32 @@ export type Database = {
       dataset_releases: {
         Row: {
           built_at: string | null;
+          buyer: string | null;
+          checks: Json | null;
+          compromised_label: boolean;
           created_at: string;
           created_by: string | null;
           generator_version: string;
+          held_out_exception: string | null;
+          held_out_exception_by: string | null;
           id: string;
+          include_evidence: boolean;
           include_partial: boolean;
+          intended_uses: string[];
+          license: string | null;
           manifest: Json | null;
           manifest_sha256: string | null;
           manufacturer_codes: NonNullable<Json>;
           program_id: string;
+          rebuild_checked_at: string | null;
+          rebuild_matches: boolean | null;
           release_kind: Database['public']['Enums']['release_kind'];
           released_at: string | null;
           rules_version: string;
+          scope: NonNullable<Json>;
+          source_path: string | null;
+          source_sha256: string | null;
+          state_note: string;
           status: Database['public']['Enums']['release_status'];
           storage_prefix: string | null;
           version: string;
@@ -546,36 +696,64 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           built_at?: string | null;
+          buyer?: string | null;
+          checks?: Json | null;
+          compromised_label?: boolean;
           created_at?: string;
           created_by?: string | null;
           generator_version: string;
+          held_out_exception?: string | null;
+          held_out_exception_by?: string | null;
           id?: string;
+          include_evidence?: boolean;
           include_partial?: boolean;
+          intended_uses?: string[];
+          license?: string | null;
           manifest?: Json | null;
           manifest_sha256?: string | null;
           manufacturer_codes?: NonNullable<Json>;
           program_id: string;
+          rebuild_checked_at?: string | null;
+          rebuild_matches?: boolean | null;
           release_kind: Database['public']['Enums']['release_kind'];
           released_at?: string | null;
           rules_version: string;
+          scope?: NonNullable<Json>;
+          source_path?: string | null;
+          source_sha256?: string | null;
+          state_note?: string;
           status?: Database['public']['Enums']['release_status'];
           storage_prefix?: string | null;
           version: string;
         };
         Update: {
           built_at?: string | null;
+          buyer?: string | null;
+          checks?: Json | null;
+          compromised_label?: boolean;
           created_at?: string;
           created_by?: string | null;
           generator_version?: string;
+          held_out_exception?: string | null;
+          held_out_exception_by?: string | null;
           id?: string;
+          include_evidence?: boolean;
           include_partial?: boolean;
+          intended_uses?: string[];
+          license?: string | null;
           manifest?: Json | null;
           manifest_sha256?: string | null;
           manufacturer_codes?: NonNullable<Json>;
           program_id?: string;
+          rebuild_checked_at?: string | null;
+          rebuild_matches?: boolean | null;
           release_kind?: Database['public']['Enums']['release_kind'];
           released_at?: string | null;
           rules_version?: string;
+          scope?: NonNullable<Json>;
+          source_path?: string | null;
+          source_sha256?: string | null;
+          state_note?: string;
           status?: Database['public']['Enums']['release_status'];
           storage_prefix?: string | null;
           version?: string;
@@ -584,6 +762,13 @@ export type Database = {
           {
             foreignKeyName: 'dataset_releases_created_by_fkey';
             columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'dataset_releases_held_out_exception_by_fkey';
+            columns: ['held_out_exception_by'];
             isOneToOne: false;
             referencedRelation: 'profiles';
             referencedColumns: ['id'];
@@ -3421,6 +3606,49 @@ export type Database = {
           },
         ];
       };
+      release_deliveries: {
+        Row: {
+          buyer: string;
+          delivered_at: string;
+          id: string;
+          license: string;
+          recorded_by: string;
+          release_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          buyer: string;
+          delivered_at?: string;
+          id?: string;
+          license: string;
+          recorded_by: string;
+          release_id: string;
+        };
+        Update: {
+          buyer?: string;
+          delivered_at?: string;
+          id?: string;
+          license?: string;
+          recorded_by?: string;
+          release_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'release_deliveries_recorded_by_fkey';
+            columns: ['recorded_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'release_deliveries_release_id_fkey';
+            columns: ['release_id'];
+            isOneToOne: false;
+            referencedRelation: 'dataset_releases';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       release_items: {
         Row: {
           included: boolean;
@@ -3463,6 +3691,86 @@ export type Database = {
             columns: ['run_id'];
             isOneToOne: false;
             referencedRelation: 'runs';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      release_samples: {
+        Row: {
+          included: boolean;
+          reason: string;
+          release_id: string;
+          sample_id: string;
+          side: Database['public']['Enums']['split_side'] | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          included: boolean;
+          reason: string;
+          release_id: string;
+          sample_id: string;
+          side?: Database['public']['Enums']['split_side'] | null;
+        };
+        Update: {
+          included?: boolean;
+          reason?: string;
+          release_id?: string;
+          sample_id?: string;
+          side?: Database['public']['Enums']['split_side'] | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'release_samples_release_id_fkey';
+            columns: ['release_id'];
+            isOneToOne: false;
+            referencedRelation: 'dataset_releases';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'release_samples_sample_id_fkey';
+            columns: ['sample_id'];
+            isOneToOne: false;
+            referencedRelation: 'samples';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      release_signoffs: {
+        Row: {
+          kind: Database['public']['Enums']['signoff_kind'];
+          note: string;
+          release_id: string;
+          signed_at: string;
+          signed_by: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          kind: Database['public']['Enums']['signoff_kind'];
+          note: string;
+          release_id: string;
+          signed_at?: string;
+          signed_by: string;
+        };
+        Update: {
+          kind?: Database['public']['Enums']['signoff_kind'];
+          note?: string;
+          release_id?: string;
+          signed_at?: string;
+          signed_by?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'release_signoffs_release_id_fkey';
+            columns: ['release_id'];
+            isOneToOne: false;
+            referencedRelation: 'dataset_releases';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'release_signoffs_signed_by_fkey';
+            columns: ['signed_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
             referencedColumns: ['id'];
           },
         ];
@@ -4060,6 +4368,106 @@ export type Database = {
           },
         ];
       };
+      split_assignments: {
+        Row: {
+          assigned_at: string;
+          assigned_by: string;
+          program_id: string;
+          sample_id: string;
+          side: Database['public']['Enums']['split_side'];
+        };
+        ComputedFields: never;
+        Insert: {
+          assigned_at?: string;
+          assigned_by: string;
+          program_id: string;
+          sample_id: string;
+          side: Database['public']['Enums']['split_side'];
+        };
+        Update: {
+          assigned_at?: string;
+          assigned_by?: string;
+          program_id?: string;
+          sample_id?: string;
+          side?: Database['public']['Enums']['split_side'];
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'split_assignments_assigned_by_fkey';
+            columns: ['assigned_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'split_assignments_program_id_fkey';
+            columns: ['program_id'];
+            isOneToOne: false;
+            referencedRelation: 'programs';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'split_assignments_sample_id_fkey';
+            columns: ['sample_id'];
+            isOneToOne: true;
+            referencedRelation: 'samples';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      split_policies: {
+        Row: {
+          grouping_level: Database['public']['Enums']['split_level'];
+          locked_at: string | null;
+          locked_by: string | null;
+          program_id: string;
+          rationale: string;
+          set_at: string;
+          set_by: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          grouping_level: Database['public']['Enums']['split_level'];
+          locked_at?: string | null;
+          locked_by?: string | null;
+          program_id: string;
+          rationale: string;
+          set_at?: string;
+          set_by: string;
+        };
+        Update: {
+          grouping_level?: Database['public']['Enums']['split_level'];
+          locked_at?: string | null;
+          locked_by?: string | null;
+          program_id?: string;
+          rationale?: string;
+          set_at?: string;
+          set_by?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'split_policies_locked_by_fkey';
+            columns: ['locked_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'split_policies_program_id_fkey';
+            columns: ['program_id'];
+            isOneToOne: true;
+            referencedRelation: 'programs';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'split_policies_set_by_fkey';
+            columns: ['set_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       units: {
         Row: {
           code: string;
@@ -4205,6 +4613,10 @@ export type Database = {
       };
       accept_invite: { Args: { p_token: string }; Returns: string };
       accept_run_terms: { Args: { p_change: string }; Returns: undefined };
+      acknowledge_correction_notice: {
+        Args: { p_case: string; p_delivery: string; p_note: string };
+        Returns: undefined;
+      };
       acknowledge_design_warning: {
         Args: { p_detail: string; p_kind: string; p_reason: string; p_version: string };
         Returns: undefined;
@@ -4237,6 +4649,7 @@ export type Database = {
         Args: { p_limitations?: string; p_scope: string; p_version: string };
         Returns: string;
       };
+      assign_split: { Args: { p_assignments: Json; p_program: string }; Returns: number };
       assignment_money: {
         Args: { p_assignment: string };
         Returns: {
@@ -4301,6 +4714,10 @@ export type Database = {
         };
         Returns: string;
       };
+      create_dataset_release: {
+        Args: { p: Json; p_generator_version: string; p_program: string };
+        Returns: string;
+      };
       create_invite: {
         Args: {
           p_email: string;
@@ -4329,6 +4746,14 @@ export type Database = {
           p_version: string;
         };
         Returns: string;
+      };
+      decide_correction_case: {
+        Args: {
+          p_case: string;
+          p_decision: Database['public']['Enums']['correction_decision'];
+          p_note: string;
+        };
+        Returns: number;
       };
       decide_dispute: {
         Args: { p_dispute: string; p_note: string; p_uphold: boolean };
@@ -4426,6 +4851,7 @@ export type Database = {
         }[];
       };
       lock_model_prediction: { Args: { p_prediction: string }; Returns: string };
+      lock_split: { Args: { p_program: string }; Returns: string };
       log_production: {
         Args: { p_produced_at: string; p_request_id: string; p_run: string; p_values: Json };
         Returns: string;
@@ -4526,6 +4952,22 @@ export type Database = {
         };
         Returns: undefined;
       };
+      record_release_build_v2: {
+        Args: {
+          p_checks: Json;
+          p_manifest: Json;
+          p_manifest_sha256: string;
+          p_release: string;
+          p_source_path: string;
+          p_source_sha256: string;
+          p_storage_prefix: string;
+        };
+        Returns: undefined;
+      };
+      record_release_rebuild: {
+        Args: { p_manifest_sha256: string; p_release: string };
+        Returns: boolean;
+      };
       record_reminder: {
         Args: {
           p_detail: string;
@@ -4605,6 +5047,7 @@ export type Database = {
           storage_path: string;
         }[];
       };
+      release_identifiers: { Args: { p_release: string }; Returns: string[] };
       release_payment: {
         Args: {
           p_bank_reference: string;
@@ -4634,6 +5077,7 @@ export type Database = {
         Args: { p_count: number; p_hours?: number; p_program: string };
         Returns: number;
       };
+      request_release_rebuild: { Args: { p_release: string }; Returns: undefined };
       resend_invite: { Args: { p_invite: string }; Returns: string };
       resolve_reconciliation: {
         Args: {
@@ -4692,8 +5136,31 @@ export type Database = {
         Args: { p_currency: string; p_threshold_minor: number };
         Returns: undefined;
       };
+      set_split_policy: {
+        Args: {
+          p_level: Database['public']['Enums']['split_level'];
+          p_program: string;
+          p_rationale: string;
+        };
+        Returns: undefined;
+      };
       sign_off_safety: { Args: { p_item: string; p_note: string }; Returns: string };
+      sign_release: {
+        Args: {
+          p_kind: Database['public']['Enums']['signoff_kind'];
+          p_note: string;
+          p_release: string;
+        };
+        Returns: undefined;
+      };
       simulate_days_passing: { Args: { p_days: number; p_run: string }; Returns: undefined };
+      split_conflicts: {
+        Args: { p_program: string };
+        Returns: {
+          group_key: string;
+          samples: number;
+        }[];
+      };
       sub_sample: {
         Args: { p_count: number; p_note: string; p_sample: string };
         Returns: string[];
@@ -4743,6 +5210,7 @@ export type Database = {
       audit_status: 'open' | 'passed' | 'failed';
       capture_method: 'in_app' | 'file_picker';
       confidence_level: 'low' | 'medium' | 'high';
+      correction_decision: 'supersede' | 'withdraw' | 'recall';
       custody_kind:
         | 'created'
         | 'labelled'
@@ -4811,6 +5279,9 @@ export type Database = {
         'awaiting_label' | 'active' | 'consumed' | 'destroyed' | 'lost' | 'transferred';
       scan_method: 'camera' | 'typed';
       signal_quality: 'good' | 'weak' | 'none';
+      signoff_kind: 'scientific' | 'data_rights';
+      split_level: 'sample' | 'run' | 'condition' | 'manufacturer' | 'program';
+      split_side: 'training' | 'held_out';
       variable_role: 'independent' | 'controlled' | 'dependent' | 'observed';
       variable_type:
         | 'number'
@@ -4960,6 +5431,7 @@ export const Constants = {
       audit_status: ['open', 'passed', 'failed'],
       capture_method: ['in_app', 'file_picker'],
       confidence_level: ['low', 'medium', 'high'],
+      correction_decision: ['supersede', 'withdraw', 'recall'],
       custody_kind: [
         'created',
         'labelled',
@@ -5052,6 +5524,9 @@ export const Constants = {
       sample_status: ['awaiting_label', 'active', 'consumed', 'destroyed', 'lost', 'transferred'],
       scan_method: ['camera', 'typed'],
       signal_quality: ['good', 'weak', 'none'],
+      signoff_kind: ['scientific', 'data_rights'],
+      split_level: ['sample', 'run', 'condition', 'manufacturer', 'program'],
+      split_side: ['training', 'held_out'],
       variable_role: ['independent', 'controlled', 'dependent', 'observed'],
       variable_type: [
         'number',

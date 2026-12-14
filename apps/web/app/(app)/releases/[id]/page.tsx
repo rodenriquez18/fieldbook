@@ -4,6 +4,7 @@ import { PageHeader } from '@/components/shell/page-header';
 import { Badge } from '@/components/ui/badge';
 import { SyntheticMarker } from '@/components/ui/synthetic-marker';
 import { PublishRelease } from './publish';
+import { ReleaseGovernance } from './governance';
 import { requireActiveUser } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
 import { canDesign, datafieldRoles } from '@/lib/work/staff';
@@ -143,6 +144,12 @@ export default async function ReleasePage({ params }: { params: Promise<{ id: st
             </div>
           </section>
         )}
+        <ReleaseGovernance
+          releaseId={release.id}
+          canDesign={canDesign(datafieldRoles(user))}
+          isExpert={user.memberships.some((m) => m.roles.includes('expert_reviewer'))}
+          isAdmin={datafieldRoles(user).includes('admin')}
+        />
         {release.status === 'built' && canDesign(datafieldRoles(user)) && (
           <PublishRelease releaseId={release.id} />
         )}

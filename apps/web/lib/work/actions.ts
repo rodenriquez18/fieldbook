@@ -373,12 +373,12 @@ export async function createRelease(
     .object({ programId: uuid, version: z.string().regex(/^[0-9]+\.[0-9]+$/) })
     .safeParse({ programId, version });
   if (!parsed.success) return invalid();
-  const { RELEASE_GENERATOR_VERSION } = await import('@fieldbook/domain');
-  const r = await rpc<string>('create_release', {
+  // New releases always use the current generator (v2); older releases keep the one they pinned.
+  const { RELEASE_GENERATOR_V2 } = await import('@fieldbook/domain');
+  const r = await rpc<string>('create_dataset_release', {
     p_program: programId,
-    p_version: version,
-    p_include_partial: false,
-    p_generator_version: RELEASE_GENERATOR_VERSION,
+    p_generator_version: RELEASE_GENERATOR_V2,
+    p: { version },
   });
   revalidatePath(`/programs/${programId}`);
   return r;
