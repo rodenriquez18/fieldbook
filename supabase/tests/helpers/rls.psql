@@ -72,6 +72,10 @@ begin
   delete from public.evidence_derivatives;
   delete from public.evidence;
   delete from public.flags;
+  delete from public.readings;
+  delete from public.measurement_series;
+  delete from public.instrument_files;
+  delete from public.instrument_mappings;
   delete from public.deviations;
   delete from public.measurements;
   delete from public.observations;
@@ -102,6 +106,7 @@ begin
   delete from public.program_confidential;
   delete from public.programs;
   delete from public.device_checks;
+  delete from public.calibrations;
   delete from public.equipment;
   delete from public.manufacturer_capabilities;
   delete from public.device_backlogs;

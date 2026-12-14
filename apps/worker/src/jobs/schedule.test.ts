@@ -16,6 +16,7 @@ function fakeDb(due: Reminder[]) {
     rpc: async (fn: string, args?: Record<string, unknown>) => {
       calls.push(args === undefined ? { fn } : { fn, args });
       if (fn === 'sweep_observation_schedule') return { data: 3, error: null };
+      if (fn === 'sweep_calibrations') return { data: 1, error: null };
       if (fn === 'due_reminders') return { data: due, error: null };
       return { data: null, error: null };
     },
@@ -27,13 +28,14 @@ describe('schedule tick', () => {
   it('sweeps missed observations, then records a reminder as not sent when email is not set up', async () => {
     const { db, calls } = fakeDb([reminder]);
     const out = await scheduleTick(db, {});
-    expect(out).toEqual({ missed: 3, reminders: 1 });
+    expect(out).toEqual({ missed: 3, reminders: 1, calibrations: 1 });
     expect(calls.map((c) => c.fn)).toEqual([
       'sweep_observation_schedule',
+      'sweep_calibrations',
       'due_reminders',
       'record_reminder',
     ]);
-    expect(calls[2]?.args).toMatchObject({
+    expect(calls[3]?.args).toMatchObject({
       p_status: 'not_sent',
       p_detail: 'email not configured',
     });
@@ -57,7 +59,7 @@ describe('schedule tick', () => {
     );
     expect(sent[0]?.url).toBe('https://api.resend.com/emails');
     expect(JSON.parse(sent[0]?.body ?? '{}')).toMatchObject({ to: [reminder.email] });
-    expect(calls[2]?.args).toMatchObject({ p_status: 'sent' });
+    expect(calls[3]?.args).toMatchObject({ p_status: 'sent' });
   });
 
   it('records a provider failure without stopping the tick', async () => {
@@ -68,7 +70,7 @@ describe('schedule tick', () => {
       { RESEND_API_KEY: 'k', REMINDER_FROM: 'f@example.test', APP_URL: 'https://a.example.test' },
       fetchImpl,
     );
-    expect(calls[2]?.args).toMatchObject({
+    expect(calls[3]?.args).toMatchObject({
       p_status: 'not_sent',
       p_detail: 'email provider error 503',
     });
