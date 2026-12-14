@@ -1,11 +1,13 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   buildRelease,
+  RELEASE_GENERATOR_V2,
   RELEASE_GENERATOR_VERSION,
   type Cell,
   type ReleaseSnapshot,
 } from '@fieldbook/domain';
 import type { JobHandler } from '../runner.js';
+import { buildV2 } from './release-v2.js';
 
 /**
  * release.build (spec: Dataset Studio, steps 5-6). Loads the release's pinned runs and their data,
@@ -330,6 +332,10 @@ export function releaseHandler(db: SupabaseClient): JobHandler {
       'release',
     );
     if (!release) throw new Error(`release ${id} not found`);
+    if (release.generator_version === RELEASE_GENERATOR_V2) {
+      await buildV2(db, id);
+      return;
+    }
     // A newer generator always makes a new release version (QA-055): never rebuild with another.
     if (release.generator_version !== RELEASE_GENERATOR_VERSION) {
       throw new Error(

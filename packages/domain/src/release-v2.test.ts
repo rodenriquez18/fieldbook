@@ -1,0 +1,341 @@
+import { describe, expect, it } from 'vitest';
+import { buildRelease, type ReleaseSnapshot } from './release.js';
+import {
+  buildReleaseV2,
+  checkRelease,
+  jpegHasMetadata,
+  RELEASE_GENERATOR_V2,
+  type ReleaseSnapshotV2,
+} from './release-v2.js';
+
+const variable = (key: string, unit: string | null, stage = 'production') => ({
+  key,
+  name: key.replace('_', ' '),
+  role: stage === 'production' ? 'independent' : 'dependent',
+  dataType: stage === 'production' ? 'number' : 'boolean',
+  unit,
+  stage,
+  method: 'Gauge',
+  target: null,
+  tolerance: null,
+  levels: null,
+  choices: null,
+  expectedMin: null,
+  expectedMax: null,
+});
+const protocol = (version: number, tempUnit: string) => ({
+  version,
+  acceptanceCriteria: 'No blistering',
+  safetyStop: 'Fumes',
+  photoProtocol: 'Card in frame',
+  variables: [variable('cure_temperature', tempUnit), variable('blistering', null, 'observation')],
+  conditions: [
+    {
+      code: 'C1',
+      label: '25 °C',
+      isControl: false,
+      targets: { cure_temperature: 25 },
+      replicates: 2,
+    },
+  ],
+  sampleGroups: [{ name: 'Panel', samplesPerRun: 2, container: 'Steel', storage: '90 % RH' }],
+  observationTemplates: [
+    {
+      dayOffset: 0,
+      windowDays: 1,
+      lateLimitDays: 2,
+      variableKeys: ['blistering'],
+      photoRequired: false,
+    },
+  ],
+});
+const run = (code: string, version: number, unit: string, value: string, quality = 'verified') => ({
+  code,
+  protocolVersion: version,
+  conditionCode: 'C1',
+  manufacturerCode: 'MFR-001',
+  included: true,
+  reason: quality === 'incomplete' ? 'incomplete, included as partial' : 'verified',
+  sourceRevision: 3,
+  qualityStatus: quality,
+  outcome: 'failed',
+  expertStatus: 'verified',
+  producedAt: '2026-12-01T08:00:00.000Z',
+  measurements: [
+    {
+      variableKey: 'cure_temperature',
+      target: '25',
+      value,
+      unit,
+      note: '',
+      outsideTolerance: false,
+      outOfExpectedRange: false,
+    },
+  ],
+  flagCount: 0,
+});
+
+export const fixture: ReleaseSnapshotV2 = {
+  release: {
+    version: '1.0',
+    kind: 'commercial',
+    rulesVersion: 'anonymise/v1',
+    intendedUses: ['ai_training'],
+    compromisedLabel: false,
+  },
+  program: { code: '101', name: 'Coating durability', type: 'real' },
+  protocols: [protocol(2, '°F'), protocol(1, '°C')],
+  runs: [run('R002', 2, '°F', '77'), run('R001', 1, '°C', '25', 'incomplete')],
+  samples: [
+    {
+      code: 'FB-101-R001-S01',
+      runCode: 'R001',
+      group: 'Panel',
+      storageCondition: '90 % RH',
+      status: 'active',
+      side: 'training',
+      included: true,
+      reason: 'included',
+    },
+    {
+      code: 'FB-101-R002-S01',
+      runCode: 'R002',
+      group: 'Panel',
+      storageCondition: '90 % RH',
+      status: 'active',
+      side: 'training',
+      included: true,
+      reason: 'included',
+    },
+    {
+      code: 'FB-101-R002-S02',
+      runCode: 'R002',
+      group: 'Panel',
+      storageCondition: '90 % RH',
+      status: 'active',
+      side: 'held_out',
+      included: false,
+      reason: 'held-out evaluation sample: excluded from training',
+    },
+  ],
+  observations: [
+    {
+      sampleCode: 'FB-101-R002-S02',
+      runCode: 'R002',
+      kind: 'scheduled',
+      dayOffset: 0,
+      actualDayOffset: '0',
+      late: false,
+      submittedAt: '2026-12-01T09:00:00.000Z',
+      status: 'verified',
+      values: [
+        { variableKey: 'blistering', value: true, unit: null, note: '', outOfExpectedRange: false },
+      ],
+    },
+    {
+      sampleCode: 'FB-101-R002-S01',
+      runCode: 'R002',
+      kind: 'scheduled',
+      dayOffset: 0,
+      actualDayOffset: '0',
+      late: false,
+      submittedAt: '2026-12-01T09:00:00.000Z',
+      status: 'verified',
+      values: [
+        {
+          variableKey: 'blistering',
+          value: false,
+          unit: null,
+          note: '',
+          outOfExpectedRange: false,
+        },
+      ],
+    },
+  ],
+  evidence: [],
+  annotations: [],
+  predictions: [],
+  instrumentSeries: [
+    {
+      runCode: 'R002',
+      variableKey: 'cure_temperature',
+      unit: '°F',
+      readingCount: 5,
+      startedAt: '2026-12-01T08:00:00.000Z',
+      endedAt: '2026-12-01T08:20:00.000Z',
+      min: '77',
+      max: '86',
+      mean: '78.8',
+      target: '77',
+      tolerance: '3.6',
+      secondsOutsideTolerance: '300',
+    },
+  ],
+  attachments: [
+    {
+      runCode: 'R002',
+      n: 1,
+      bytes: new TextEncoder().encode('Time,Temp (F)\n2026-12-01 08:00,77\n'),
+    },
+  ],
+};
+
+const read = async (s: ReleaseSnapshotV2, path: string) =>
+  new TextDecoder().decode((await buildReleaseV2(s)).files.find((f) => f.path === path)?.bytes);
+
+describe('release generator v2', () => {
+  it('QA-018: rows carry their protocol version and unit; the dictionary lists each version and the unit change', async () => {
+    const experiments = await read(fixture, 'experiments.csv');
+    expect(experiments).toContain(
+      'R001,1,C1,MFR-001,2026-12-01T08:00:00.000Z,failed,incomplete,true,verified,3,25,25,°C,',
+    );
+    expect(experiments).toContain(
+      'R002,2,C1,MFR-001,2026-12-01T08:00:00.000Z,failed,verified,false,verified,3,25,77,°F,',
+    );
+    const dictionary = await read(fixture, 'data_dictionary.md');
+    expect(dictionary).toContain('## Protocol version 1');
+    expect(dictionary).toContain('## Protocol version 2');
+    expect(dictionary).toContain(
+      '`cure_temperature`: the unit differs between versions (v1 °C; v2 °F)',
+    );
+  });
+
+  it('QA-039: a held-out sample left out of a training release is absent from the data and listed with its reason', async () => {
+    expect(await read(fixture, 'samples.csv')).not.toContain('FB-101-R002-S02');
+    expect(await read(fixture, 'observations.csv')).not.toContain('FB-101-R002-S02');
+    expect(await read(fixture, 'quality_report.md')).toContain(
+      '| FB-101-R002-S02 | held_out | held-out evaluation sample: excluded from training |',
+    );
+    expect(await read(fixture, 'samples.csv')).toContain(
+      'FB-101-R002-S01,R002,2,Panel,90 % RH,active,training,false',
+    );
+  });
+
+  it('QA-020: an Incomplete run is labelled partial', async () => {
+    expect(await read(fixture, 'quality_report.md')).toContain('Partial (Incomplete): 1');
+  });
+
+  it('QA-060: a compromised evaluation set is labelled in the files', async () => {
+    const labelled = {
+      ...fixture,
+      release: { ...fixture.release, intendedUses: ['evaluation'], compromisedLabel: true },
+    };
+    expect(await read(labelled, 'README.md')).toContain('COMPROMISED EVALUATION SET');
+    expect(await read(labelled, 'model_predictions.json')).toContain(
+      '"compromised_evaluation": true',
+    );
+  });
+
+  it('QA-056: building twice gives byte-identical files; no build time in any data file', async () => {
+    const a = await buildReleaseV2(fixture);
+    const b = await buildReleaseV2({
+      ...fixture,
+      runs: [...fixture.runs].reverse(),
+      samples: [...fixture.samples].reverse(),
+    });
+    expect(b.manifestSha256).toBe(a.manifestSha256);
+    const today = new Date().toISOString().slice(0, 10);
+    for (const f of a.files) expect(new TextDecoder().decode(f.bytes)).not.toContain(today);
+    expect(a.manifest.generator_version).toBe(RELEASE_GENERATOR_V2);
+  });
+
+  it('QA-062 / QA-055: the reference rebuild matches the committed checksums for both generator versions', async () => {
+    // If a dependency upgrade changes any byte of output, these fail. A deliberate change to the
+    // output needs a new generator version, never an edit of these values.
+    expect((await buildReleaseV2(fixture)).manifestSha256).toBe(REFERENCE_V2);
+    const v1: ReleaseSnapshot = {
+      release: { version: '1.0', kind: 'commercial', rulesVersion: 'anonymise/v1' },
+      program: fixture.program,
+      protocol: protocol(1, '°C'),
+      runs: fixture.runs.map(({ protocolVersion: _v, ...r }) => r),
+      samples: fixture.samples.map(({ side: _s, included: _i, reason: _r, ...x }) => x),
+      observations: fixture.observations,
+      evidence: [],
+      annotations: [],
+      predictions: [],
+    };
+    expect((await buildRelease(v1)).manifestSha256).toBe(REFERENCE_V1);
+  });
+});
+
+describe('release checks', () => {
+  it('passes a clean release', async () => {
+    const built = await buildReleaseV2(fixture);
+    expect(
+      checkRelease(fixture, built, ['Synthetic MFR-001', 'owner@mfr-001.example.test']).every(
+        (c) => c.passed,
+      ),
+    ).toBe(true);
+  });
+
+  it('QA-049: a confidential identifier inside an instrument attachment blocks the release', async () => {
+    const leaky = {
+      ...fixture,
+      attachments: [
+        {
+          runCode: 'R002',
+          n: 1,
+          bytes: new TextEncoder().encode('Logger owner: Acme Coatings Ltd\nTime,Temp\n'),
+        },
+      ],
+    };
+    const checks = checkRelease(leaky, await buildReleaseV2(leaky), ['Acme Coatings Ltd']);
+    expect(checks.find((c) => c.check === 'identifiers')).toEqual({
+      check: 'identifiers',
+      passed: false,
+      detail: 'attachments/R002-1.csv contains an identifier (Ac…)',
+    });
+  });
+
+  it('QA-019: a photo that still carries metadata blocks the release', async () => {
+    const exif = new Uint8Array([
+      0xff,
+      0xd8,
+      0xff,
+      0xe1,
+      0x00,
+      0x10,
+      ...new TextEncoder().encode('Exif\0\0MM'),
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0xff,
+      0xda,
+    ]);
+    const clean = new Uint8Array([0xff, 0xd8, 0xff, 0xdb, 0x00, 0x04, 0, 0, 0xff, 0xda]);
+    expect(jpegHasMetadata(exif)).toBe(true);
+    expect(jpegHasMetadata(clean)).toBe(false);
+    const withPhoto = {
+      ...fixture,
+      evidence: [
+        {
+          id: 'e1',
+          sampleCode: 'FB-101-R002-S01',
+          runCode: 'R002',
+          dayOffset: 0,
+          kind: 'photo',
+          originalSha256: 'a'.repeat(64),
+          extension: 'jpg',
+          bytes: exif,
+        },
+      ],
+    };
+    const checks = checkRelease(withPhoto, await buildReleaseV2(withPhoto), []);
+    expect(checks.find((c) => c.check === 'photo_metadata')?.passed).toBe(false);
+  });
+
+  it('QA-018: a value in the wrong unit for its protocol version fails the unit check', async () => {
+    const wrong = { ...fixture, runs: [run('R002', 2, '°C', '25')] };
+    const checks = checkRelease(wrong, await buildReleaseV2(wrong), []);
+    expect(checks.find((c) => c.check === 'units')).toMatchObject({
+      passed: false,
+      detail: 'R002 cure_temperature: °C (protocol v2 uses °F)',
+    });
+  });
+});
+
+const REFERENCE_V2 = 'a2b1304163866bfa7b279ddf8f06e66d2150b64b23a197d9a65582dc937d7166';
+const REFERENCE_V1 = '5b4d51879eb2468a177f735da81b7d9fd18ab3f8f0d3fb36ef750f963d9a3533';
