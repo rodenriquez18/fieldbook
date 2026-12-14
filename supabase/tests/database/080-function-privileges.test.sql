@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(4);
+select plan(6);
 
 select is_empty(
   $$ select p.oid::regprocedure::text
@@ -21,6 +21,11 @@ select ok(not has_function_privilege('authenticated', 'public.record_release_bui
   'signed-in users cannot record a release build (worker only)');
 select ok(has_function_privilege('service_role', 'public.record_release_build(uuid, jsonb, text, text)', 'execute'),
   'the worker (service role) still can');
+
+select ok(not has_function_privilege('authenticated', 'public.record_ai_review(uuid, public.ai_review_status, text, text, text, jsonb, text)', 'execute'),
+  'signed-in users cannot record an AI review (worker only)');
+select ok(not has_function_privilege('authenticated', 'public.record_evidence_phash(uuid, text)', 'execute'),
+  'signed-in users cannot record a perceptual hash (worker only)');
 
 select * from finish();
 rollback;
