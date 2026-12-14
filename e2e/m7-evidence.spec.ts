@@ -145,7 +145,7 @@ test('fallback camera, dropped upload, duplicates, AI unavailable, storage acces
     await expect(received).toBeVisible({ timeout: 45_000 });
   } catch (e) {
     // Diagnostics for CI (artifacts aren't always reachable): what the screen and console said.
-    console.log(
+    console.warn(
       'M7 DIAG screen:',
       await op.getByRole('region', { name: 'Day 0 observation' }).innerText(),
     );
