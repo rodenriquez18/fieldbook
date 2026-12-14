@@ -1,6 +1,7 @@
 'use client';
 
 import { confirmEvidence, startEvidenceUpload, submitObservation } from './actions';
+import { fromStored, toStored, type StoredItem } from './outbox-codec';
 
 /**
  * The on-device outbox (spec: Operator experience > Saved on the device vs received by Datafield).
@@ -74,10 +75,15 @@ function changed<T>(p: Promise<T>): Promise<T> {
 }
 
 export const outbox = {
-  put: (userId: string, item: OutboxItem) => changed(tx(userId, 'readwrite', (s) => s.put(item))),
+  put: async (userId: string, item: OutboxItem) => {
+    const stored = await toStored(item);
+    return changed(tx(userId, 'readwrite', (s) => s.put(stored)));
+  },
   remove: (userId: string, id: string) => changed(tx(userId, 'readwrite', (s) => s.delete(id))),
-  all: (userId: string) =>
-    tx<OutboxItem[]>(userId, 'readonly', (s) => s.getAll() as IDBRequest<OutboxItem[]>),
+  all: async (userId: string) =>
+    (await tx<StoredItem[]>(userId, 'readonly', (s) => s.getAll() as IDBRequest<StoredItem[]>)).map(
+      fromStored,
+    ),
 };
 
 /** PUT the original straight to storage through the signed URL, reporting progress. */
