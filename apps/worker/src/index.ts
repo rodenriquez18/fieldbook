@@ -7,6 +7,7 @@ import { instrumentHandler } from './jobs/instrument.js';
 import { notifyHandler } from './jobs/notify.js';
 import { noticeEmailHandler } from './jobs/notice-email.js';
 import { releaseHandler } from './jobs/release.js';
+import { releaseRebuildHandler } from './jobs/release-v2.js';
 import { scheduleTick } from './jobs/schedule.js';
 import { supabaseQueue } from './queue.js';
 import { runLoop, type Handlers } from './runner.js';
@@ -25,6 +26,7 @@ export function makeHandlers(db: SupabaseClient, env: NodeJS.ProcessEnv = {}): H
     'notify.slack': notifyHandler(db, env),
     'notify.email': noticeEmailHandler(db, env),
     'release.build': releaseHandler(db),
+    'release.rebuild': releaseRebuildHandler(db),
   };
 }
 

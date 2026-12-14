@@ -13,8 +13,8 @@ needs every row passing.
 ## Summary
 
 - Defined: 69
-- Passing: 53
-- Not yet: 14
+- Passing: 67
+- Not yet: 2
 
 ## Acceptance tests
 
@@ -37,9 +37,9 @@ needs every row passing.
 | QA-015 | Two reviewers approve at once | One approval, one earning | M10 | supabase/tests/database/070-review-money-releases.test.sql | passing at database level (CI, Dec 11, 2026) |
 | QA-016 | Double-click on payment release | One payment | M11 | e2e/m11-payments.spec.ts; supabase/tests/database/170-payments.test.sql | passing (local e2e and pgTAP, Dec 14, 2026) |
 | QA-017 | Paid data later invalidated | Auditable reconciliation | M11 | supabase/tests/database/170-payments.test.sql | passing at database level (local, Dec 14, 2026) |
-| QA-018 | Release spans protocol versions | Versions and units correct | M12 | — | not yet |
-| QA-019 | Evidence still carries identifying metadata | Release blocked | M12 | — | not yet |
-| QA-020 | Incomplete run with useful observations | Exportable under the partial-data policy | M12 | — | not yet |
+| QA-018 | Release spans protocol versions | Versions and units correct | M12 | packages/domain/src/release-v2.test.ts | passing at database and unit level (local, Dec 14, 2026) |
+| QA-019 | Evidence still carries identifying metadata | Release blocked | M12 | packages/domain/src/release-v2.test.ts; supabase/tests/database/180-dataset-studio.test.sql | passing at database and unit level (local, Dec 14, 2026) |
+| QA-020 | Incomplete run with useful observations | Exportable under the partial-data policy | M12 | supabase/tests/database/180-dataset-studio.test.sql; packages/domain/src/release-v2.test.ts | passing at database and unit level (local, Dec 14, 2026) |
 | QA-021 | Drive copy fails | Original preserved | M13 | — | not yet |
 | QA-022 | Archive restore fails | Deletion prevented and reported | M13 | — | not yet |
 | QA-023 | Camera permission denied on iPhone | Usable fallback | M7 | e2e/m7-evidence.spec.ts | passing (local, desktop-chromium and pixel-7, camera refused; Dec 14, 2026) |
@@ -54,11 +54,11 @@ needs every row passing.
 | QA-032 | Assign a program to an unqualified manufacturer | Blocked, or escalated with a second approver | M5 | e2e/m5-manufacturers.spec.ts; supabase/tests/database/100-manufacturers-agreements.test.sql | passing (local, desktop-chromium and pixel-7, Dec 11, 2026) |
 | QA-033 | Design where site and treatment are fully confounded | Warning shown; acknowledgement required | M4 | e2e/m4-designer.spec.ts; supabase/tests/database/090-designer.test.sql | passing (CI, Dec 11, 2026) |
 | QA-034 | Observation submitted after the late limit | Kept as unscheduled; the missed observation unchanged | M8 | e2e/m8-schedule.spec.ts; supabase/tests/database/130-schedule.test.sql; supabase/tests/database/060-work.test.sql | passing (local, desktop-chromium and pixel-7, Dec 14, 2026) |
-| QA-035 | Invalidate a record that's in a delivered release | Affected releases and buyers identified; correction case opened | M12 | — | not yet |
-| QA-036 | Rebuild a release from its pinned source revisions | Files and checksums match the original manifest | M12 | packages/domain/src/release.test.ts; e2e/m3-vertical-slice.spec.ts | not yet (M3 baseline passing; full test in M12) |
-| QA-037 | Release declared for AI training without that right | Blocked for that use | M12 | — | not yet |
+| QA-035 | Invalidate a record that's in a delivered release | Affected releases and buyers identified; correction case opened | M12 | supabase/tests/database/180-dataset-studio.test.sql | passing at database and unit level (local, Dec 14, 2026) |
+| QA-036 | Rebuild a release from its pinned source revisions | Files and checksums match the original manifest | M12 | apps/worker/src/jobs/release-v2.test.ts; supabase/tests/database/180-dataset-studio.test.sql; packages/domain/src/release-v2.test.ts | passing at database and unit level (local, Dec 14, 2026) |
+| QA-037 | Release declared for AI training without that right | Blocked for that use | M12 | supabase/tests/database/180-dataset-studio.test.sql | passing at database and unit level (local, Dec 14, 2026) |
 | QA-038 | Edit a locked model prediction after outcomes are recorded | Blocked; any new prediction is a separate record | M4 | e2e/m4-designer.spec.ts; supabase/tests/database/050-programs-contracts.test.sql | passing (CI, Dec 11, 2026) |
-| QA-039 | Held-out evaluation records in a training release | Blocked, or allowed only with a recorded exception | M12 | — | not yet |
+| QA-039 | Held-out evaluation records in a training release | Blocked, or allowed only with a recorded exception | M12 | supabase/tests/database/180-dataset-studio.test.sql; packages/domain/src/release-v2.test.ts | passing at database and unit level (local, Dec 14, 2026) |
 | QA-040 | Deposit exceeds final verified earnings | Correct balance owed generated | M11 | supabase/tests/database/170-payments.test.sql | passing at database level (local, Dec 14, 2026) |
 | QA-041 | Agreement rate changes after a run was produced | Original rate kept for that run | M11 | supabase/tests/database/170-payments.test.sql | passing at database level (local, Dec 14, 2026) |
 | QA-042 | Connection lost during submission | Data kept; status shows "Saved on this device," not "Received" | M6 | e2e/m6-operator.spec.ts | passing (local, desktop-chromium and pixel-7, Dec 14, 2026) |
@@ -68,20 +68,20 @@ needs every row passing.
 | QA-046 | Worker crashes after a job's side effects, before acknowledging | Retry doesn't repeat side effects | M1 | apps/worker/src/queue.integration.test.ts; apps/worker/src/runner.test.ts; supabase/tests/database/030-job-queue.test.sql | passing (CI on main, run 48652110763, Dec 10, 2026) |
 | QA-047 | Calibration expires during an active program | Affected measurements flagged; new runs paused | M9 | e2e/m9-instruments.spec.ts; supabase/tests/database/140-measurements-instruments.test.sql | passing (local e2e and pgTAP, Dec 14, 2026) |
 | QA-048 | Sample destroyed during measurement | Later observations Not applicable, with reason | M6 | e2e/m6-operator.spec.ts; supabase/tests/database/110-runs-operator.test.sql | passing (local, desktop-chromium and pixel-7, Dec 14, 2026) |
-| QA-049 | Confidential identifier inside an instrument attachment | Disclosure prevented; release blocked | M12 | — | not yet |
+| QA-049 | Confidential identifier inside an instrument attachment | Disclosure prevented; release blocked | M12 | packages/domain/src/release-v2.test.ts; supabase/tests/database/180-dataset-studio.test.sql | passing at database and unit level (local, Dec 14, 2026) |
 | QA-050 | Admin tries to delete approved audit history | Blocked | M1 | supabase/tests/database/020-audit-log.test.sql | passing (CI on main, run 48652110763, Dec 10, 2026) |
 | QA-051 | Two admins try to override a hard blocker (safety, agreement, data rights, equipment, hazardous-work personnel, storage) | No override path in the UI, API or database; assignment stays locked | M5 | e2e/m5-manufacturers.spec.ts; supabase/tests/database/050-programs-contracts.test.sql; supabase/tests/database/100-manufacturers-agreements.test.sql | passing (local, desktop-chromium and pixel-7, Dec 11, 2026) |
 | QA-052 | Conditional requirement overridden | Allowed only with reason and second approver; recorded as an escalation | M5 | e2e/m5-manufacturers.spec.ts; supabase/tests/database/050-programs-contracts.test.sql; supabase/tests/database/100-manufacturers-agreements.test.sql | passing (local, desktop-chromium and pixel-7, Dec 11, 2026) |
 | QA-053 | Synthetic program run verified and "earned" | Only a simulation-ledger entry; no real ledger entry, payable or payment; payment API refuses | M11 | e2e/m3-vertical-slice.spec.ts; supabase/tests/database/070-review-money-releases.test.sql | passing (CI, Dec 11, 2026) |
 | QA-054 | Rate amended after a run is committed, before submission | The run keeps its locked terms unless a run-level amendment is accepted by both parties | M11 | supabase/tests/database/060-work.test.sql | passing at database level (CI, Dec 11, 2026) |
-| QA-055 | Release rebuilt after the export generator is upgraded | Rebuilt with the pinned generator version; identical checksums; a newer generator means a new release version | M12 | — | not yet |
-| QA-056 | Same release built twice at different times | Byte-identical files; no build time inside data files | M12 | packages/domain/src/release.test.ts; e2e/m3-vertical-slice.spec.ts | not yet (M3 baseline passing; full test in M12) |
-| QA-057 | Records from one sample or batch assigned to both training and held-out | Blocked by the grouped-split rule | M12 | — | not yet |
-| QA-058 | Grouping set at manufacturer level; one manufacturer's runs on both sides | Blocked | M12 | — | not yet |
+| QA-055 | Release rebuilt after the export generator is upgraded | Rebuilt with the pinned generator version; identical checksums; a newer generator means a new release version | M12 | packages/domain/src/release-v2.test.ts; apps/worker/src/jobs/release-v2.test.ts | passing at database and unit level (local, Dec 14, 2026) |
+| QA-056 | Same release built twice at different times | Byte-identical files; no build time inside data files | M12 | packages/domain/src/release-v2.test.ts | passing at database and unit level (local, Dec 14, 2026) |
+| QA-057 | Records from one sample or batch assigned to both training and held-out | Blocked by the grouped-split rule | M12 | supabase/tests/database/180-dataset-studio.test.sql | passing at database and unit level (local, Dec 14, 2026) |
+| QA-058 | Grouping set at manufacturer level; one manufacturer's runs on both sides | Blocked | M12 | supabase/tests/database/180-dataset-studio.test.sql | passing at database and unit level (local, Dec 14, 2026) |
 | QA-059 | Production financial report or metrics run where synthetic records exist | Synthetic records excluded, and can't be included by configuration | M11 | supabase/tests/database/070-review-money-releases.test.sql | passing at database level (CI, Dec 11, 2026) |
-| QA-060 | Held-out data released for training under a policy exception | That evaluation set is permanently marked compromised for that buyer and use; later evaluation releases to them are blocked or labelled | M12 | — | not yet |
+| QA-060 | Held-out data released for training under a policy exception | That evaluation set is permanently marked compromised for that buyer and use; later evaluation releases to them are blocked or labelled | M12 | supabase/tests/database/180-dataset-studio.test.sql; packages/domain/src/release-v2.test.ts | passing at database and unit level (local, Dec 14, 2026) |
 | QA-061 | Amendment pending while a run is in progress | Safety incidents, observations and time-sensitive measurements can still be recorded; only earnings and release eligibility wait | M5 | supabase/tests/database/100-manufacturers-agreements.test.sql | passing at database level (local, Dec 11, 2026) |
-| QA-062 | Dependencies upgraded after a release was built | The pinned generator image still runs, and the reference rebuild matches the original checksums | M12 | — | not yet |
+| QA-062 | Dependencies upgraded after a release was built | The pinned generator image still runs, and the reference rebuild matches the original checksums | M12 | packages/domain/src/release-v2.test.ts | passing at database and unit level (local, Dec 14, 2026) |
 | QA-063 | Slack message generated for a submission or payment | Contains only codes, counts, amount (payments channel) and a login link; no evidence, measurements, objectives or personal data | M10 | e2e/m10-review.spec.ts; supabase/tests/database/160-review-controls.test.sql; apps/worker/src/jobs/notify.test.ts | passing (local e2e, pgTAP and worker, Dec 14, 2026) |
 | QA-064 | Slack is down when an event happens | Notification job retries; Fieldbook work continues; no duplicate posts once Slack recovers | M10 | supabase/tests/database/160-review-controls.test.sql; apps/worker/src/jobs/notify.test.ts | passing at database and worker level (local, Dec 14, 2026) |
 | QA-065 | Someone tries to approve data or payment from Slack | No approval path exists outside the app; links require login and the right role | M10 | e2e/m10-review.spec.ts; supabase/tests/database/160-review-controls.test.sql | passing (local e2e and pgTAP, Dec 14, 2026) |

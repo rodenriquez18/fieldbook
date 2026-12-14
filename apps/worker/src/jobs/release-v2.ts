@@ -1,0 +1,319 @@
+import { createHash } from 'node:crypto';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import {
+  buildRelease,
+  buildReleaseV2,
+  checkRelease,
+  RELEASE_GENERATOR_V2,
+  RELEASE_GENERATOR_VERSION,
+  type BuiltRelease,
+  type ReleaseSnapshot,
+  type ReleaseSnapshotV2,
+} from '@fieldbook/domain';
+import type { JobHandler } from '../runner.js';
+import { loadSnapshot } from './release.js';
+
+/**
+ * release.build and release.rebuild for generator v2 (spec: Dataset Studio). The build input is
+ * pinned: the snapshot (source revision of every run, every value, the scrubbed photo and
+ * attachment bytes) is stored beside the release, so a rebuild with the release's own generator
+ * version gives the same files and checksums, whatever happened to the records since (QA-036,
+ * QA-055). Automatic checks run on every build and are recorded with it (QA-018, QA-019, QA-049).
+ */
+type Row = Record<string, unknown>;
+
+async function rows(
+  q: PromiseLike<{ data: unknown; error: { message: string } | null }>,
+  what: string,
+) {
+  const { data, error } = await q;
+  if (error) throw new Error(`loading ${what} failed: ${error.message}`);
+  return (data ?? []) as Row[];
+}
+const str = (v: unknown): string | null => (v === null || v === undefined ? null : String(v));
+const iso = (v: unknown): string => new Date(String(v)).toISOString();
+
+/** JSON with byte arrays as base64, for the pinned build input. */
+export function encodeSnapshot(s: unknown): Uint8Array {
+  return new TextEncoder().encode(
+    JSON.stringify(s, (_k, v: unknown) =>
+      v instanceof Uint8Array ? { $b64: Buffer.from(v).toString('base64') } : v,
+    ),
+  );
+}
+export function decodeSnapshot<T>(bytes: Uint8Array): T {
+  return JSON.parse(new TextDecoder().decode(bytes), (_k, v: unknown) =>
+    v && typeof v === 'object' && '$b64' in v
+      ? new Uint8Array(Buffer.from(String((v as { $b64: string }).$b64), 'base64'))
+      : v,
+  ) as T;
+}
+
+export async function loadSnapshotV2(
+  db: SupabaseClient,
+  releaseId: string,
+): Promise<ReleaseSnapshotV2> {
+  // Version 1's loader gives runs, samples, observations, evidence, annotations and predictions.
+  const base: ReleaseSnapshot = await loadSnapshot(db, releaseId);
+  const [release] = await rows(
+    db.from('dataset_releases').select('*').eq('id', releaseId),
+    'release',
+  );
+  if (!release) throw new Error(`release ${releaseId} not found`);
+  const runs = await rows(
+    db
+      .from('runs')
+      .select('id, code, protocol_version_id')
+      .eq('program_id', String(release.program_id)),
+    'runs',
+  );
+  const items = await rows(
+    db.from('release_items').select('run_id, included').eq('release_id', releaseId),
+    'items',
+  );
+  const includedIds = items.filter((i) => i.included).map((i) => String(i.run_id));
+  const versionIds = [...new Set(runs.map((r) => String(r.protocol_version_id)))];
+  const versions = await rows(
+    db.from('protocol_versions').select('*').in('id', versionIds),
+    'protocol versions',
+  );
+  const versionNumber = new Map(versions.map((v) => [String(v.id), Number(v.version)]));
+  const usedVersionIds = [
+    ...new Set(
+      runs
+        .filter((r) => includedIds.includes(String(r.id)))
+        .map((r) => String(r.protocol_version_id)),
+    ),
+  ];
+  const protocols = [];
+  for (const vid of usedVersionIds.length ? usedVersionIds : versionIds.slice(0, 1)) {
+    const v = versions.find((x) => String(x.id) === vid);
+    if (!v) continue;
+    const [variables, conditions, groups, templates] = await Promise.all([
+      rows(db.from('variables').select('*').eq('protocol_version_id', vid), 'variables'),
+      rows(db.from('design_conditions').select('*').eq('protocol_version_id', vid), 'conditions'),
+      rows(db.from('sample_groups').select('*').eq('protocol_version_id', vid), 'sample groups'),
+      rows(
+        db.from('observation_templates').select('*').eq('protocol_version_id', vid),
+        'templates',
+      ),
+    ]);
+    protocols.push({
+      version: Number(v.version),
+      acceptanceCriteria: String(v.acceptance_criteria),
+      safetyStop: String(v.safety_stop),
+      photoProtocol: String(v.photo_protocol),
+      variables: variables.map((x) => ({
+        key: String(x.key),
+        name: String(x.name),
+        role: String(x.role),
+        dataType: String(x.data_type),
+        unit: str(x.unit),
+        stage: String(x.stage),
+        method: String(x.method),
+        target: str(x.target),
+        tolerance: str(x.tolerance),
+        levels: (x.levels as unknown[] | null)?.map(String) ?? null,
+        choices: (x.choices as string[] | null) ?? null,
+        expectedMin: str(x.expected_min),
+        expectedMax: str(x.expected_max),
+      })),
+      conditions: conditions.map((c) => ({
+        code: String(c.code),
+        label: String(c.label),
+        isControl: Boolean(c.is_control),
+        targets: c.targets as Record<string, number>,
+        replicates: Number(c.replicates),
+      })),
+      sampleGroups: groups.map((g) => ({
+        name: String(g.name),
+        samplesPerRun: Number(g.samples_per_run),
+        container: String(g.container),
+        storage: String(g.storage),
+      })),
+      observationTemplates: templates.map((t) => ({
+        dayOffset: Number(t.day_offset),
+        windowDays: Number(t.window_days),
+        lateLimitDays: Number(t.late_limit_days),
+        variableKeys: (t.variable_keys as string[]).slice().sort(),
+        photoRequired: Boolean(t.photo_required),
+      })),
+    });
+  }
+  const versionByCode = new Map(
+    runs.map((r) => [String(r.code), versionNumber.get(String(r.protocol_version_id)) ?? 1]),
+  );
+  const codeById = new Map(runs.map((r) => [String(r.id), String(r.code)]));
+
+  // Split sides and per-sample inclusion.
+  const sampleRows = await rows(
+    db
+      .from('release_samples')
+      .select('included, side, reason, samples ( code )')
+      .eq('release_id', releaseId),
+    'release samples',
+  );
+  const bySample = new Map(
+    sampleRows.map((x) => [String((x.samples as { code: string } | null)?.code), x]),
+  );
+
+  // Instrument series and the uploaded attachments of the included runs.
+  const series = includedIds.length
+    ? await rows(
+        db
+          .from('measurement_series')
+          .select(
+            'run_id, unit, reading_count, started_at, ended_at, min_value, max_value, mean_value, target_value, tolerance, seconds_outside_tolerance, variables ( key )',
+          )
+          .in('run_id', includedIds),
+        'series',
+      )
+    : [];
+  const attachments: { runCode: string; n: number; bytes: Uint8Array }[] = [];
+  if (release.include_evidence !== false && includedIds.length) {
+    const files = await rows(
+      db
+        .from('instrument_files')
+        .select('run_id, storage_path, sha256, created_at')
+        .in('run_id', includedIds)
+        .eq('status', 'parsed')
+        .order('created_at'),
+      'instrument files',
+    );
+    const perRun = new Map<string, number>();
+    for (const f of files) {
+      const code = codeById.get(String(f.run_id)) ?? '';
+      const n = (perRun.get(code) ?? 0) + 1;
+      perRun.set(code, n);
+      const dl = await db.storage.from('instrument-files').download(String(f.storage_path));
+      if (dl.error) throw new Error(`download of instrument file failed: ${dl.error.message}`);
+      attachments.push({ runCode: code, n, bytes: new Uint8Array(await dl.data.arrayBuffer()) });
+    }
+  }
+
+  return {
+    release: {
+      version: String(release.version),
+      kind: release.release_kind as 'synthetic_demo' | 'commercial',
+      rulesVersion: String(release.rules_version),
+      intendedUses: ((release.intended_uses as string[]) ?? []).slice().sort(),
+      compromisedLabel: Boolean(release.compromised_label),
+    },
+    program: base.program,
+    protocols,
+    runs: base.runs.map((r) => ({ ...r, protocolVersion: versionByCode.get(r.code) ?? 1 })),
+    samples: base.samples.map((x) => {
+      const s = bySample.get(x.code);
+      return {
+        ...x,
+        side: (s?.side as 'training' | 'held_out' | null | undefined) ?? null,
+        included: s ? Boolean(s.included) : true,
+        reason: String(s?.reason ?? 'included'),
+      };
+    }),
+    observations: base.observations,
+    evidence: release.include_evidence === false ? [] : base.evidence,
+    annotations: base.annotations,
+    predictions: base.predictions,
+    instrumentSeries: series.map((x) => ({
+      runCode: codeById.get(String(x.run_id)) ?? '',
+      variableKey: String((x.variables as { key: string } | null)?.key ?? ''),
+      unit: str(x.unit),
+      readingCount: Number(x.reading_count),
+      startedAt: iso(x.started_at),
+      endedAt: iso(x.ended_at),
+      min: String(x.min_value),
+      max: String(x.max_value),
+      mean: String(x.mean_value),
+      target: str(x.target_value),
+      tolerance: str(x.tolerance),
+      secondsOutsideTolerance: str(x.seconds_outside_tolerance),
+    })),
+    attachments,
+  };
+}
+
+const contentType = (path: string) =>
+  path.endsWith('.json')
+    ? 'application/json'
+    : path.endsWith('.csv')
+      ? 'text/csv'
+      : path.endsWith('.md')
+        ? 'text/markdown'
+        : 'image/jpeg';
+
+export async function uploadBuilt(
+  db: SupabaseClient,
+  id: string,
+  built: BuiltRelease,
+): Promise<void> {
+  for (const f of built.files) {
+    const up = await db.storage
+      .from('releases')
+      .upload(`${id}/${f.path}`, f.bytes, { upsert: true, contentType: contentType(f.path) });
+    if (up.error) throw new Error(`upload ${f.path} failed: ${up.error.message}`);
+  }
+}
+
+/** Build a v2 release: files, checks and the pinned input. */
+export async function buildV2(db: SupabaseClient, id: string): Promise<void> {
+  const snapshot = await loadSnapshotV2(db, id);
+  const built = await buildReleaseV2(snapshot);
+  const ids = await db.rpc('release_identifiers', { p_release: id });
+  if (ids.error) throw new Error(`release_identifiers failed: ${ids.error.message}`);
+  const checks = checkRelease(snapshot, built, (ids.data ?? []) as string[]);
+  await uploadBuilt(db, id, built);
+  const source = encodeSnapshot(snapshot);
+  const sourcePath = `sources/${id}.json`;
+  const up = await db.storage
+    .from('releases')
+    .upload(sourcePath, source, { upsert: true, contentType: 'application/json' });
+  if (up.error) throw new Error(`upload of build input failed: ${up.error.message}`);
+  const rec = await db.rpc('record_release_build_v2', {
+    p_release: id,
+    p_manifest: built.manifest,
+    p_manifest_sha256: built.manifestSha256,
+    p_storage_prefix: id,
+    p_checks: checks,
+    p_source_path: sourcePath,
+    p_source_sha256: createHash('sha256').update(source).digest('hex'),
+  });
+  if (rec.error) throw new Error(`record_release_build_v2 failed: ${rec.error.message}`);
+}
+
+/** The generators this worker can run, by the version a release pinned. */
+export const GENERATORS: Record<string, (s: never) => Promise<BuiltRelease>> = {
+  [RELEASE_GENERATOR_VERSION]: buildRelease as (s: never) => Promise<BuiltRelease>,
+  [RELEASE_GENERATOR_V2]: buildReleaseV2 as (s: never) => Promise<BuiltRelease>,
+};
+
+/** release.rebuild: rebuild from the pinned input with the pinned generator and record the result. */
+export function releaseRebuildHandler(db: SupabaseClient): JobHandler {
+  return async ({ job }) => {
+    const id = String(job.payload.release_id ?? '');
+    const [release] = await rows(
+      db
+        .from('dataset_releases')
+        .select('generator_version, source_path, source_sha256')
+        .eq('id', id),
+      'release',
+    );
+    if (!release?.source_path) throw new Error(`release ${id} has no pinned build input`);
+    const generate = GENERATORS[String(release.generator_version)];
+    if (!generate)
+      throw new Error(
+        `generator ${String(release.generator_version)} is not available in this worker`,
+      );
+    const dl = await db.storage.from('releases').download(String(release.source_path));
+    if (dl.error) throw new Error(`download of build input failed: ${dl.error.message}`);
+    const bytes = new Uint8Array(await dl.data.arrayBuffer());
+    if (createHash('sha256').update(bytes).digest('hex') !== String(release.source_sha256))
+      throw new Error('the pinned build input does not match its checksum');
+    const built = await generate(decodeSnapshot(bytes) as never);
+    const rec = await db.rpc('record_release_rebuild', {
+      p_release: id,
+      p_manifest_sha256: built.manifestSha256,
+    });
+    if (rec.error) throw new Error(`record_release_rebuild failed: ${rec.error.message}`);
+  };
+}

@@ -1,0 +1,661 @@
+import {
+  byKeys,
+  sha256Hex,
+  stableJson,
+  toCsv,
+  type BuiltRelease,
+  type Cell,
+  type ManifestEntry,
+  type ReleaseFile,
+  type ReleaseSnapshot,
+  type ReleaseVariable,
+} from './release.js';
+
+/**
+ * Release generator version 2 (spec: Dataset Studio). Version 1 stays unchanged and runnable: a
+ * release is always rebuilt with the generator it was built with, and a newer generator always
+ * makes a new release version (QA-055). Version 2 adds:
+ * - several protocol versions in one release: every row carries its protocol version and unit,
+ *   and the data dictionary lists each version and any unit change (QA-018);
+ * - the training / held-out split side of every sample, and excluded samples with their reason;
+ * - instrument series summaries and instrument attachments;
+ * - the intended uses, partial runs labelled, and the compromised-evaluation label (QA-060).
+ * Determinism rules are the same as version 1: stable ordering, sorted JSON keys, LF line endings,
+ * UTC ISO 8601 timestamps, no build time in any data file (QA-056).
+ */
+export const RELEASE_GENERATOR_V2 = 'fieldbook-release/2';
+
+export interface ProtocolV2 {
+  readonly version: number;
+  readonly acceptanceCriteria: string;
+  readonly safetyStop: string;
+  readonly photoProtocol: string;
+  readonly variables: readonly ReleaseVariable[];
+  readonly conditions: ReleaseSnapshot['protocol']['conditions'];
+  readonly sampleGroups: ReleaseSnapshot['protocol']['sampleGroups'];
+  readonly observationTemplates: ReleaseSnapshot['protocol']['observationTemplates'];
+}
+
+export interface ReleaseSnapshotV2 {
+  readonly release: {
+    readonly version: string;
+    readonly kind: 'synthetic_demo' | 'commercial';
+    readonly rulesVersion: string;
+    readonly intendedUses: readonly string[];
+    readonly compromisedLabel: boolean;
+  };
+  readonly program: ReleaseSnapshot['program'];
+  readonly protocols: readonly ProtocolV2[];
+  readonly runs: readonly (ReleaseSnapshot['runs'][number] & {
+    readonly protocolVersion: number;
+  })[];
+  readonly samples: readonly (ReleaseSnapshot['samples'][number] & {
+    readonly side: 'training' | 'held_out' | null;
+    readonly included: boolean;
+    readonly reason: string;
+  })[];
+  readonly observations: ReleaseSnapshot['observations'];
+  readonly evidence: ReleaseSnapshot['evidence'];
+  readonly annotations: ReleaseSnapshot['annotations'];
+  readonly predictions: ReleaseSnapshot['predictions'];
+  readonly instrumentSeries: readonly {
+    readonly runCode: string;
+    readonly variableKey: string;
+    readonly unit: string | null;
+    readonly readingCount: number;
+    readonly startedAt: string;
+    readonly endedAt: string;
+    readonly min: string;
+    readonly max: string;
+    readonly mean: string;
+    readonly target: string | null;
+    readonly tolerance: string | null;
+    readonly secondsOutsideTolerance: string | null;
+  }[];
+  /** Instrument exports as uploaded (checked for identifiers before release, QA-049). */
+  readonly attachments: readonly {
+    readonly runCode: string;
+    readonly n: number;
+    readonly bytes: Uint8Array;
+  }[];
+}
+
+const encoder = new TextEncoder();
+
+export async function buildReleaseV2(s: ReleaseSnapshotV2): Promise<BuiltRelease> {
+  const synthetic = s.release.kind === 'synthetic_demo';
+  const banner = synthetic
+    ? 'SYNTHETIC DEMO DATA. Not real experimental results. Never for sale, training or evaluation.'
+    : '';
+  const compromised = s.release.compromisedLabel
+    ? 'COMPROMISED EVALUATION SET: part of this held-out data was previously released to this buyer for training. Do not report it as clean evaluation.'
+    : '';
+  const included = new Set(s.runs.filter((r) => r.included).map((r) => r.code));
+  const sampleIn = new Set(
+    s.samples.filter((x) => x.included && included.has(x.runCode)).map((x) => x.code),
+  );
+  const sideOf = new Map(s.samples.map((x) => [x.code, x.side]));
+  const versionOf = new Map(s.runs.map((r) => [r.code, r.protocolVersion]));
+  const runs = [...s.runs].sort(byKeys((r) => r.code));
+  const protocols = [...s.protocols].sort(byKeys((p) => p.version));
+  const varsOf = new Map(
+    protocols.map((p) => [p.version, new Map(p.variables.map((v) => [v.key, v]))]),
+  );
+  const allVars = new Map<string, ReleaseVariable>();
+  for (const p of protocols)
+    for (const v of p.variables) if (!allVars.has(v.key)) allVars.set(v.key, v);
+  const variables = [...allVars.values()].sort(byKeys((v) => v.key));
+  const productionKeys = variables.filter(
+    (v) => v.stage !== 'observation' && v.dataType !== 'photo',
+  );
+  const observationKeys = variables.filter(
+    (v) => v.stage === 'observation' && v.dataType !== 'photo',
+  );
+  const unitOf = (version: number | undefined, key: string) =>
+    (version !== undefined ? varsOf.get(version)?.get(key)?.unit : undefined) ??
+    allVars.get(key)?.unit ??
+    null;
+
+  const samples = s.samples.filter((x) => sampleIn.has(x.code)).sort(byKeys((x) => x.code));
+  const observations = s.observations
+    .filter((o) => included.has(o.runCode) && sampleIn.has(o.sampleCode))
+    .sort(
+      byKeys(
+        (o) => o.sampleCode,
+        (o) => (o.kind === 'scheduled' ? 0 : 1),
+        (o) => o.dayOffset ?? -1,
+        (o) => o.submittedAt,
+      ),
+    );
+  const evidence = s.evidence
+    .filter((e) => included.has(e.runCode) && sampleIn.has(e.sampleCode))
+    .sort(
+      byKeys(
+        (e) => e.sampleCode,
+        (e) => e.dayOffset ?? -1,
+        (e) => e.originalSha256,
+        (e) => e.id,
+      ),
+    );
+  const evidenceNames = new Map<string, string>();
+  const perSlot = new Map<string, number>();
+  for (const e of evidence) {
+    const slot = `${e.sampleCode}-${e.dayOffset === null ? 'unscheduled' : `day${String(e.dayOffset).padStart(2, '0')}`}`;
+    const n = (perSlot.get(slot) ?? 0) + 1;
+    perSlot.set(slot, n);
+    evidenceNames.set(e.id, `evidence/${slot}-${n}.${e.extension}`);
+  }
+
+  const files: ReleaseFile[] = [];
+  const text = (path: string, body: string) => files.push({ path, bytes: encoder.encode(body) });
+  const notices = [banner, compromised].filter(Boolean).map((b) => `**${b}**`);
+  const versions = protocols.map((p) => p.version).join(', ');
+
+  text(
+    'README.md',
+    [
+      `# Program ${s.program.code}: ${s.program.name}`,
+      '',
+      ...notices.flatMap((n) => [n, '']),
+      `Release ${s.release.version} (${s.release.kind}). Protocol versions ${versions}.`,
+      `Intended uses: ${s.release.intendedUses.length ? s.release.intendedUses.join(', ') : 'none declared'}.`,
+      `Generator ${RELEASE_GENERATOR_V2}; anonymisation rules ${s.release.rulesVersion}.`,
+      '',
+      '## Files',
+      '',
+      '- `protocol.json`: every protocol version the included runs followed',
+      '- `experiments.csv`: one row per run: protocol version, outcome, data quality, target vs actual',
+      '- `samples.csv`: every included sample with its training / held-out side',
+      '- `observations.csv`: every observation value, with protocol version and split side',
+      '- `instrument_series.csv`: instrument and time-series summaries per run and variable',
+      '- `attachments/`: instrument exports as uploaded',
+      '- `evidence/`: metadata-scrubbed copies of the photos, named by sample and day',
+      '- `expert_annotations.csv`: graded expert annotations (level is exported)',
+      '- `model_predictions.json`: locked model predictions and the verified outcomes per condition',
+      '- `data_dictionary.md`: every field per protocol version, with unit, method and allowed values',
+      '- `quality_report.md`: included and excluded runs and samples with reasons',
+      '- `manifest.json`: every file with its size and SHA-256',
+      '',
+      'Outcome and data quality are independent: a Failed run with verified data is included.',
+      'Each row carries its own protocol version and unit. Timestamps are ISO 8601 in UTC. Manufacturers appear only as codes.',
+      '',
+    ].join('\n'),
+  );
+
+  text(
+    'protocol.json',
+    stableJson({
+      synthetic,
+      program: s.program,
+      protocol_versions: protocols.map((p) => ({
+        protocol_version: p.version,
+        acceptance_criteria: p.acceptanceCriteria,
+        safety_stop: p.safetyStop,
+        photo_protocol: p.photoProtocol,
+        variables: [...p.variables].sort(byKeys((v) => v.key)),
+        design_conditions: [...p.conditions].sort(byKeys((c) => c.code)),
+        sample_groups: [...p.sampleGroups].sort(byKeys((g) => g.name)),
+        observation_schedule: [...p.observationTemplates].sort(byKeys((t) => t.dayOffset)),
+      })),
+    }),
+  );
+
+  const includedRuns = runs.filter((r) => r.included);
+  text(
+    'experiments.csv',
+    toCsv(
+      [
+        'run',
+        'protocol_version',
+        'condition',
+        'manufacturer',
+        'produced_at',
+        'outcome',
+        'data_quality',
+        'partial',
+        'expert_status',
+        'source_revision',
+        ...productionKeys.flatMap((v) => [
+          `${v.key}_target`,
+          `${v.key}_actual`,
+          `${v.key}_unit`,
+          `${v.key}_note`,
+        ]),
+        'synthetic',
+      ],
+      includedRuns.map((r) => [
+        r.code,
+        r.protocolVersion,
+        r.conditionCode,
+        r.manufacturerCode,
+        r.producedAt,
+        r.outcome,
+        r.qualityStatus,
+        r.qualityStatus === 'incomplete',
+        r.expertStatus,
+        r.sourceRevision,
+        ...productionKeys.flatMap((v) => {
+          const m = r.measurements.find((x) => x.variableKey === v.key);
+          return [
+            m?.target ?? null,
+            m?.value ?? null,
+            m ? (m.unit ?? unitOf(r.protocolVersion, v.key)) : null,
+            m?.note ?? '',
+          ];
+        }),
+        synthetic,
+      ]),
+    ),
+  );
+
+  text(
+    'samples.csv',
+    toCsv(
+      [
+        'sample',
+        'run',
+        'protocol_version',
+        'sample_group',
+        'storage_condition',
+        'status',
+        'split',
+        'synthetic',
+      ],
+      samples.map((x) => [
+        x.code,
+        x.runCode,
+        versionOf.get(x.runCode) ?? null,
+        x.group,
+        x.storageCondition,
+        x.status,
+        x.side ?? 'unassigned',
+        synthetic,
+      ]),
+    ),
+  );
+
+  text(
+    'observations.csv',
+    toCsv(
+      [
+        'sample',
+        'run',
+        'protocol_version',
+        'split',
+        'kind',
+        'scheduled_day',
+        'actual_day_offset',
+        'late',
+        'submitted_at',
+        'status',
+        'variable',
+        'value',
+        'unit',
+        'out_of_expected_range',
+        'note',
+        'synthetic',
+      ],
+      observations.flatMap((o) =>
+        [...o.values]
+          .sort(
+            byKeys(
+              (v) => observationKeys.findIndex((k) => k.key === v.variableKey),
+              (v) => v.variableKey,
+            ),
+          )
+          .map((v): Cell[] => [
+            o.sampleCode,
+            o.runCode,
+            versionOf.get(o.runCode) ?? null,
+            sideOf.get(o.sampleCode) ?? 'unassigned',
+            o.kind,
+            o.dayOffset,
+            o.actualDayOffset,
+            o.late,
+            o.submittedAt,
+            o.status,
+            v.variableKey,
+            v.value,
+            v.unit ?? unitOf(versionOf.get(o.runCode), v.variableKey),
+            v.outOfExpectedRange,
+            v.note,
+            synthetic,
+          ]),
+      ),
+    ),
+  );
+
+  text(
+    'instrument_series.csv',
+    toCsv(
+      [
+        'run',
+        'variable',
+        'unit',
+        'readings',
+        'started_at',
+        'ended_at',
+        'min',
+        'max',
+        'mean',
+        'target',
+        'tolerance',
+        'seconds_outside_tolerance',
+        'synthetic',
+      ],
+      s.instrumentSeries
+        .filter((x) => included.has(x.runCode))
+        .sort(
+          byKeys(
+            (x) => x.runCode,
+            (x) => x.variableKey,
+            (x) => x.startedAt,
+          ),
+        )
+        .map((x) => [
+          x.runCode,
+          x.variableKey,
+          x.unit,
+          x.readingCount,
+          x.startedAt,
+          x.endedAt,
+          x.min,
+          x.max,
+          x.mean,
+          x.target,
+          x.tolerance,
+          x.secondsOutsideTolerance,
+          synthetic,
+        ]),
+    ),
+  );
+
+  for (const a of [...s.attachments]
+    .filter((x) => included.has(x.runCode))
+    .sort(
+      byKeys(
+        (x) => x.runCode,
+        (x) => x.n,
+      ),
+    )) {
+    files.push({ path: `attachments/${a.runCode}-${a.n}.csv`, bytes: a.bytes });
+  }
+  for (const e of evidence) files.push({ path: evidenceNames.get(e.id) ?? '', bytes: e.bytes });
+
+  text(
+    'expert_annotations.csv',
+    toCsv(
+      [
+        'run',
+        'level',
+        'statement',
+        'confidence',
+        'evidence',
+        'alternatives',
+        'limitations',
+        'synthetic',
+      ],
+      s.annotations
+        .filter((a) => included.has(a.runCode))
+        .sort(
+          byKeys(
+            (a) => a.runCode,
+            (a) => a.level,
+            (a) => a.statement,
+          ),
+        )
+        .map((a) => [
+          a.runCode,
+          a.level,
+          a.statement,
+          a.confidence,
+          a.evidenceIds
+            .map((id) => evidenceNames.get(id))
+            .filter((x): x is string => Boolean(x))
+            .sort()
+            .join(' '),
+          a.alternatives,
+          a.limitations,
+          synthetic,
+        ]),
+    ),
+  );
+
+  const outcomesByCondition: Record<string, string[]> = {};
+  for (const r of includedRuns)
+    (outcomesByCondition[r.conditionCode] ??= []).push(
+      `${r.code}: ${r.outcome ?? 'not confirmed'}`,
+    );
+  text(
+    'model_predictions.json',
+    stableJson({
+      synthetic,
+      compromised_evaluation: s.release.compromisedLabel,
+      predictions: [...s.predictions].sort(
+        byKeys(
+          (p) => p.predictedAt,
+          (p) => p.sha256 ?? '',
+        ),
+      ),
+      verified_outcomes_by_condition: outcomesByCondition,
+    }),
+  );
+
+  const unitChanges = variables.flatMap((v) => {
+    const units = protocols.map(
+      (p) => `v${p.version} ${varsOf.get(p.version)?.get(v.key)?.unit ?? '—'}`,
+    );
+    const distinct = new Set(protocols.map((p) => varsOf.get(p.version)?.get(v.key)?.unit ?? null));
+    return distinct.size > 1
+      ? [
+          `- \`${v.key}\`: the unit differs between versions (${units.join('; ')}); each row states its own unit.`,
+        ]
+      : [];
+  });
+  text(
+    'data_dictionary.md',
+    [
+      '# Data dictionary',
+      '',
+      ...notices.flatMap((n) => [n, '']),
+      ...protocols.flatMap((p) => [
+        `## Protocol version ${p.version}`,
+        '',
+        '| Field | Role | Type | Unit | Recorded at | Method | Allowed / expected values |',
+        '| --- | --- | --- | --- | --- | --- | --- |',
+        ...[...p.variables].sort(byKeys((v) => v.key)).map((v) => {
+          const allowed = v.choices?.length
+            ? v.choices.join('; ')
+            : v.levels?.length
+              ? `levels ${v.levels.join(', ')}`
+              : v.expectedMin !== null || v.expectedMax !== null
+                ? `expected ${v.expectedMin ?? '…'} to ${v.expectedMax ?? '…'}`
+                : '';
+          return `| ${v.key} (${v.name}) | ${v.role} | ${v.dataType} | ${v.unit ?? ''} | ${v.stage} | ${v.method} | ${allowed} |`;
+        }),
+        '',
+      ]),
+      ...(unitChanges.length
+        ? ['## Unit changes between protocol versions', '', ...unitChanges, '']
+        : []),
+      '## Common columns',
+      '',
+      '- `protocol_version`: the protocol version the run followed.',
+      '- `outcome`: what happened to the product (successful, partially_successful, failed, aborted_for_safety, inconclusive)',
+      '- `data_quality`: whether the record can be trusted (verified, incomplete...). Independent of the outcome.',
+      '- `partial`: true for an Incomplete run included under the partial-data policy.',
+      '- `split`: training or held_out (evaluation); groups never straddle both sides.',
+      '- `*_target` / `*_actual`: the design target and the value actually achieved; a deviation has a note.',
+      '- `level` (annotations): observed_fact, interpretation, hypothesis or supported_causal_conclusion.',
+      '- `synthetic`: true for synthetic demo data.',
+      '',
+    ].join('\n'),
+  );
+
+  const excludedSamples = s.samples
+    .filter((x) => included.has(x.runCode) && !x.included)
+    .sort(byKeys((x) => x.code));
+  text(
+    'quality_report.md',
+    [
+      '# Quality report',
+      '',
+      ...notices.flatMap((n) => [n, '']),
+      `Intended uses: ${s.release.intendedUses.length ? s.release.intendedUses.join(', ') : 'none declared'}.`,
+      `Runs in scope: ${runs.length}. Included: ${includedRuns.length}. Partial (Incomplete): ${includedRuns.filter((r) => r.qualityStatus === 'incomplete').length}.`,
+      '',
+      '| Run | Protocol version | Included | Reason | Data quality | Outcome | Flags |',
+      '| --- | --- | --- | --- | --- | --- | --- |',
+      ...runs.map(
+        (r) =>
+          `| ${r.code} | ${r.protocolVersion} | ${r.included ? 'yes' : 'no'} | ${r.reason} | ${r.qualityStatus} | ${r.outcome ?? ''} | ${r.flagCount} |`,
+      ),
+      '',
+      ...(excludedSamples.length
+        ? [
+            '## Samples left out',
+            '',
+            '| Sample | Split | Reason |',
+            '| --- | --- | --- |',
+            ...excludedSamples.map(
+              (x) => `| ${x.code} | ${x.side ?? 'unassigned'} | ${x.reason} |`,
+            ),
+            '',
+          ]
+        : []),
+      'Invalid runs are never included; they are listed here with the reason. Sign-offs are recorded with the release.',
+      '',
+    ].join('\n'),
+  );
+
+  files.sort(byKeys((f) => f.path));
+  const entries: ManifestEntry[] = [];
+  for (const f of files)
+    entries.push({ path: f.path, bytes: f.bytes.byteLength, sha256: await sha256Hex(f.bytes) });
+  const manifest = {
+    generator_version: RELEASE_GENERATOR_V2,
+    rules_version: s.release.rulesVersion,
+    release_version: s.release.version,
+    release_kind: s.release.kind,
+    program: s.program.code,
+    files: entries,
+  };
+  const manifestBytes = encoder.encode(stableJson(manifest));
+  return {
+    files: [...files, { path: 'manifest.json', bytes: manifestBytes }],
+    manifest,
+    manifestSha256: await sha256Hex(manifestBytes),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Automatic checks (spec: Dataset Studio, steps 4 and 6)
+// ---------------------------------------------------------------------------
+export interface ReleaseCheck {
+  readonly check: 'identifiers' | 'photo_metadata' | 'units' | 'orphans' | 'manifest';
+  readonly passed: boolean;
+  readonly detail: string;
+}
+
+const decoder = new TextDecoder();
+const isText = (path: string) => /\.(csv|json|md|txt|tsv)$/i.test(path);
+
+/** A JPEG that still carries EXIF (APP1 "Exif") or XMP metadata. */
+export function jpegHasMetadata(bytes: Uint8Array): boolean {
+  if (bytes[0] !== 0xff || bytes[1] !== 0xd8) return false;
+  let i = 2;
+  while (i + 4 < bytes.length && bytes[i] === 0xff) {
+    const marker = bytes[i + 1] ?? 0;
+    const len = ((bytes[i + 2] ?? 0) << 8) | (bytes[i + 3] ?? 0);
+    if (marker === 0xda) break; // start of scan: no more metadata segments
+    if (marker === 0xe1) {
+      const head = decoder.decode(bytes.slice(i + 4, i + 4 + 29));
+      if (head.startsWith('Exif') || head.startsWith('http://ns.adobe.com/xap')) return true;
+    }
+    i += 2 + len;
+  }
+  return false;
+}
+
+/**
+ * Checks a built release before anyone can release it: no company names, people, sites or contacts
+ * in any data file or instrument attachment (QA-019, QA-049); photos carry no device or location
+ * metadata; every unit matches its protocol version (QA-018); no orphan samples or observations;
+ * every file is in the manifest.
+ */
+export function checkRelease(
+  s: ReleaseSnapshotV2,
+  built: BuiltRelease,
+  identifiers: readonly string[],
+): ReleaseCheck[] {
+  const needles = [...new Set(identifiers.map((x) => x.trim()).filter((x) => x.length >= 4))];
+  const found: string[] = [];
+  for (const f of built.files) {
+    if (!isText(f.path) || f.path === 'manifest.json') continue;
+    const body = decoder.decode(f.bytes).toLowerCase();
+    for (const n of needles)
+      if (body.includes(n.toLowerCase()))
+        found.push(`${f.path} contains an identifier (${n.slice(0, 2)}…)`);
+  }
+  const withMetadata = built.files
+    .filter((f) => f.path.startsWith('evidence/') && jpegHasMetadata(f.bytes))
+    .map((f) => f.path);
+
+  const unitOf = new Map(
+    s.protocols.map((p) => [p.version, new Map(p.variables.map((v) => [v.key, v.unit]))]),
+  );
+  const badUnits: string[] = [];
+  for (const r of s.runs.filter((x) => x.included)) {
+    for (const m of r.measurements) {
+      const expected = unitOf.get(r.protocolVersion)?.get(m.variableKey);
+      if (expected !== undefined && m.unit !== null && expected !== null && m.unit !== expected)
+        badUnits.push(
+          `${r.code} ${m.variableKey}: ${m.unit} (protocol v${r.protocolVersion} uses ${expected})`,
+        );
+    }
+  }
+  const runCodes = new Set(s.runs.map((r) => r.code));
+  const sampleCodes = new Set(s.samples.map((x) => x.code));
+  const orphans = [
+    ...s.samples.filter((x) => !runCodes.has(x.runCode)).map((x) => `sample ${x.code}`),
+    ...s.observations
+      .filter((o) => !sampleCodes.has(o.sampleCode))
+      .map((o) => `observation of ${o.sampleCode}`),
+  ];
+  const listed = new Set(built.manifest.files.map((f) => f.path));
+  const unlisted = built.files
+    .filter((f) => f.path !== 'manifest.json' && !listed.has(f.path))
+    .map((f) => f.path);
+
+  return [
+    {
+      check: 'identifiers',
+      passed: found.length === 0,
+      detail: found.length ? found.join('; ') : 'no identifiers found',
+    },
+    {
+      check: 'photo_metadata',
+      passed: withMetadata.length === 0,
+      detail: withMetadata.length
+        ? `metadata left in ${withMetadata.join(', ')}`
+        : 'no photo metadata',
+    },
+    {
+      check: 'units',
+      passed: badUnits.length === 0,
+      detail: badUnits.length ? badUnits.join('; ') : 'units match their protocol versions',
+    },
+    {
+      check: 'orphans',
+      passed: orphans.length === 0,
+      detail: orphans.length ? orphans.join('; ') : 'no orphan samples or observations',
+    },
+    {
+      check: 'manifest',
+      passed: unlisted.length === 0,
+      detail: unlisted.length
+        ? `not in the manifest: ${unlisted.join(', ')}`
+        : 'every file is in the manifest',
+    },
+  ];
+}

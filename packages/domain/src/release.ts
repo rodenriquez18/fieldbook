@@ -207,7 +207,7 @@ export function toCsv(header: readonly string[], rows: readonly (readonly Cell[]
   return [header, ...rows].map((r) => r.map(csvCell).join(',')).join('\n') + '\n';
 }
 
-function byKeys<T>(...keys: ((x: T) => string | number)[]) {
+export function byKeys<T>(...keys: ((x: T) => string | number)[]) {
   return (a: T, b: T): number => {
     for (const k of keys) {
       const x = k(a);
