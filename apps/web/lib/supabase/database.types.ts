@@ -367,6 +367,68 @@ export type Database = {
         };
         Relationships: [];
       };
+      audits: {
+        Row: {
+          closed_at: string | null;
+          closed_by: string | null;
+          id: string;
+          kind: Database['public']['Enums']['audit_kind'];
+          opened_at: string;
+          opened_by: string | null;
+          reason: string;
+          result_note: string;
+          run_id: string;
+          status: Database['public']['Enums']['audit_status'];
+        };
+        ComputedFields: never;
+        Insert: {
+          closed_at?: string | null;
+          closed_by?: string | null;
+          id?: string;
+          kind: Database['public']['Enums']['audit_kind'];
+          opened_at?: string;
+          opened_by?: string | null;
+          reason: string;
+          result_note?: string;
+          run_id: string;
+          status?: Database['public']['Enums']['audit_status'];
+        };
+        Update: {
+          closed_at?: string | null;
+          closed_by?: string | null;
+          id?: string;
+          kind?: Database['public']['Enums']['audit_kind'];
+          opened_at?: string;
+          opened_by?: string | null;
+          reason?: string;
+          result_note?: string;
+          run_id?: string;
+          status?: Database['public']['Enums']['audit_status'];
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'audits_closed_by_fkey';
+            columns: ['closed_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'audits_opened_by_fkey';
+            columns: ['opened_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'audits_run_id_fkey';
+            columns: ['run_id'];
+            isOneToOne: false;
+            referencedRelation: 'runs';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       calibrations: {
         Row: {
           calibrated_on: string;
@@ -829,6 +891,75 @@ export type Database = {
           },
         ];
       };
+      disputes: {
+        Row: {
+          decided_at: string | null;
+          decided_by: string | null;
+          decision_note: string;
+          id: string;
+          opened_at: string;
+          opened_by: string;
+          reason: string;
+          review_id: string;
+          run_id: string;
+          status: Database['public']['Enums']['dispute_status'];
+        };
+        ComputedFields: never;
+        Insert: {
+          decided_at?: string | null;
+          decided_by?: string | null;
+          decision_note?: string;
+          id?: string;
+          opened_at?: string;
+          opened_by: string;
+          reason: string;
+          review_id: string;
+          run_id: string;
+          status?: Database['public']['Enums']['dispute_status'];
+        };
+        Update: {
+          decided_at?: string | null;
+          decided_by?: string | null;
+          decision_note?: string;
+          id?: string;
+          opened_at?: string;
+          opened_by?: string;
+          reason?: string;
+          review_id?: string;
+          run_id?: string;
+          status?: Database['public']['Enums']['dispute_status'];
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'disputes_decided_by_fkey';
+            columns: ['decided_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'disputes_opened_by_fkey';
+            columns: ['opened_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'disputes_review_id_fkey';
+            columns: ['review_id'];
+            isOneToOne: false;
+            referencedRelation: 'reviews';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'disputes_run_id_fkey';
+            columns: ['run_id'];
+            isOneToOne: false;
+            referencedRelation: 'runs';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       equipment: {
         Row: {
           calibration_certificate: string;
@@ -1123,6 +1254,75 @@ export type Database = {
             columns: ['evidence_id'];
             isOneToOne: false;
             referencedRelation: 'evidence';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      evidence_requests: {
+        Row: {
+          answered_at: string | null;
+          code: string;
+          due_at: string;
+          evidence_id: string | null;
+          id: string;
+          requested_at: string;
+          requested_by: string | null;
+          run_id: string;
+          sample_id: string;
+          status: Database['public']['Enums']['evidence_request_status'];
+        };
+        ComputedFields: never;
+        Insert: {
+          answered_at?: string | null;
+          code: string;
+          due_at: string;
+          evidence_id?: string | null;
+          id?: string;
+          requested_at?: string;
+          requested_by?: string | null;
+          run_id: string;
+          sample_id: string;
+          status?: Database['public']['Enums']['evidence_request_status'];
+        };
+        Update: {
+          answered_at?: string | null;
+          code?: string;
+          due_at?: string;
+          evidence_id?: string | null;
+          id?: string;
+          requested_at?: string;
+          requested_by?: string | null;
+          run_id?: string;
+          sample_id?: string;
+          status?: Database['public']['Enums']['evidence_request_status'];
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'evidence_requests_evidence_id_fkey';
+            columns: ['evidence_id'];
+            isOneToOne: false;
+            referencedRelation: 'evidence';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'evidence_requests_requested_by_fkey';
+            columns: ['requested_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'evidence_requests_run_id_fkey';
+            columns: ['run_id'];
+            isOneToOne: false;
+            referencedRelation: 'runs';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'evidence_requests_sample_id_fkey';
+            columns: ['sample_id'];
+            isOneToOne: false;
+            referencedRelation: 'samples';
             referencedColumns: ['id'];
           },
         ];
@@ -2009,6 +2209,7 @@ export type Database = {
           sample_id: string | null;
           source: string;
           stage: Database['public']['Enums']['record_stage'];
+          superseded_by: string | null;
           target_value: number | null;
           unit: string | null;
           value_boolean: boolean | null;
@@ -2035,6 +2236,7 @@ export type Database = {
           sample_id?: string | null;
           source?: string;
           stage: Database['public']['Enums']['record_stage'];
+          superseded_by?: string | null;
           target_value?: number | null;
           unit?: string | null;
           value_boolean?: boolean | null;
@@ -2060,6 +2262,7 @@ export type Database = {
           sample_id?: string | null;
           source?: string;
           stage?: Database['public']['Enums']['record_stage'];
+          superseded_by?: string | null;
           target_value?: number | null;
           unit?: string | null;
           value_boolean?: boolean | null;
@@ -2109,6 +2312,13 @@ export type Database = {
             columns: ['sample_id'];
             isOneToOne: false;
             referencedRelation: 'samples';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'measurements_superseded_by_fkey';
+            columns: ['superseded_by'];
+            isOneToOne: false;
+            referencedRelation: 'measurements';
             referencedColumns: ['id'];
           },
           {
@@ -2265,6 +2475,70 @@ export type Database = {
             columns: ['protocol_version_id'];
             isOneToOne: false;
             referencedRelation: 'protocol_versions';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      notifications: {
+        Row: {
+          channel: Database['public']['Enums']['notification_channel'];
+          created_at: string;
+          event: string;
+          id: string;
+          idempotency_key: string;
+          link_path: string;
+          payload: NonNullable<Json>;
+          program_id: string;
+          run_id: string | null;
+          sent_at: string | null;
+          slack_channel: string | null;
+          slack_ts: string | null;
+          status: Database['public']['Enums']['notification_status'];
+        };
+        ComputedFields: never;
+        Insert: {
+          channel: Database['public']['Enums']['notification_channel'];
+          created_at?: string;
+          event: string;
+          id?: string;
+          idempotency_key: string;
+          link_path: string;
+          payload: NonNullable<Json>;
+          program_id: string;
+          run_id?: string | null;
+          sent_at?: string | null;
+          slack_channel?: string | null;
+          slack_ts?: string | null;
+          status?: Database['public']['Enums']['notification_status'];
+        };
+        Update: {
+          channel?: Database['public']['Enums']['notification_channel'];
+          created_at?: string;
+          event?: string;
+          id?: string;
+          idempotency_key?: string;
+          link_path?: string;
+          payload?: NonNullable<Json>;
+          program_id?: string;
+          run_id?: string | null;
+          sent_at?: string | null;
+          slack_channel?: string | null;
+          slack_ts?: string | null;
+          status?: Database['public']['Enums']['notification_status'];
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'notifications_program_id_fkey';
+            columns: ['program_id'];
+            isOneToOne: false;
+            referencedRelation: 'programs';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'notifications_run_id_fkey';
+            columns: ['run_id'];
+            isOneToOne: false;
+            referencedRelation: 'runs';
             referencedColumns: ['id'];
           },
         ];
@@ -2979,6 +3253,85 @@ export type Database = {
           },
         ];
       };
+      revisions: {
+        Row: {
+          actor: string;
+          created_at: string;
+          id: string;
+          new_measurement_id: string;
+          new_value: NonNullable<Json>;
+          old_measurement_id: string;
+          old_value: NonNullable<Json>;
+          reason: string;
+          run_id: string;
+          run_revision: number;
+          variable_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          actor: string;
+          created_at?: string;
+          id?: string;
+          new_measurement_id: string;
+          new_value: NonNullable<Json>;
+          old_measurement_id: string;
+          old_value: NonNullable<Json>;
+          reason: string;
+          run_id: string;
+          run_revision: number;
+          variable_id: string;
+        };
+        Update: {
+          actor?: string;
+          created_at?: string;
+          id?: string;
+          new_measurement_id?: string;
+          new_value?: NonNullable<Json>;
+          old_measurement_id?: string;
+          old_value?: NonNullable<Json>;
+          reason?: string;
+          run_id?: string;
+          run_revision?: number;
+          variable_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'revisions_actor_fkey';
+            columns: ['actor'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'revisions_new_measurement_id_fkey';
+            columns: ['new_measurement_id'];
+            isOneToOne: true;
+            referencedRelation: 'measurements';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'revisions_old_measurement_id_fkey';
+            columns: ['old_measurement_id'];
+            isOneToOne: true;
+            referencedRelation: 'measurements';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'revisions_run_id_fkey';
+            columns: ['run_id'];
+            isOneToOne: false;
+            referencedRelation: 'runs';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'revisions_variable_id_fkey';
+            columns: ['variable_id'];
+            isOneToOne: false;
+            referencedRelation: 'variables';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       run_terms_changes: {
         Row: {
           accepted_at: string | null;
@@ -3369,6 +3722,36 @@ export type Database = {
           },
         ];
       };
+      slack_threads: {
+        Row: {
+          created_at: string;
+          run_id: string;
+          slack_channel: string;
+          thread_ts: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          run_id: string;
+          slack_channel: string;
+          thread_ts: string;
+        };
+        Update: {
+          created_at?: string;
+          run_id?: string;
+          slack_channel?: string;
+          thread_ts?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'slack_threads_run_id_fkey';
+            columns: ['run_id'];
+            isOneToOne: true;
+            referencedRelation: 'runs';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       units: {
         Row: {
           code: string;
@@ -3537,6 +3920,7 @@ export type Database = {
         Returns: string;
       };
       allocate_run: { Args: { p_assignment: string; p_run: string }; Returns: undefined };
+      answer_evidence_request: { Args: { p_evidence: string; p_request: string }; Returns: string };
       approve_payment: {
         Args: { p_assignment: string; p_idempotency_key: string };
         Returns: string;
@@ -3571,10 +3955,18 @@ export type Database = {
           isSetofReturn: true;
         };
       };
+      close_audit: {
+        Args: { p_audit: string; p_note: string; p_passed: boolean };
+        Returns: undefined;
+      };
       commit_run: { Args: { p_run: string }; Returns: string };
       complete_job: { Args: { p_job: string; p_worker: string }; Returns: boolean };
       confirm_evidence: { Args: { p_evidence: string }; Returns: string };
       confirm_instrument_file: { Args: { p_file: string }; Returns: string };
+      correct_measurement: {
+        Args: { p_entry: Json; p_measurement: string; p_reason: string };
+        Returns: string;
+      };
       create_assignment: {
         Args: {
           p_contract_value_minor: number;
@@ -3612,6 +4004,10 @@ export type Database = {
           p_version: string;
         };
         Returns: string;
+      };
+      decide_dispute: {
+        Args: { p_dispute: string; p_note: string; p_uphold: boolean };
+        Returns: undefined;
       };
       decide_escalation: {
         Args: { p_approve: boolean; p_escalation: string; p_note: string };
@@ -3708,6 +4104,16 @@ export type Database = {
         Args: { p_produced_at: string; p_request_id: string; p_run: string; p_values: Json };
         Returns: string;
       };
+      notification_to_post: { Args: { p_notification: string }; Returns: Json };
+      open_audit: {
+        Args: {
+          p_kind: Database['public']['Enums']['audit_kind'];
+          p_reason: string;
+          p_run: string;
+        };
+        Returns: string;
+      };
+      open_dispute: { Args: { p_reason: string; p_run: string }; Returns: string };
       propose_outcome: {
         Args: { p_outcome: Database['public']['Enums']['run_outcome']; p_run: string };
         Returns: undefined;
@@ -3758,6 +4164,15 @@ export type Database = {
       };
       record_job_effect: { Args: { p_effect: string; p_job: string }; Returns: boolean };
       record_label_print: { Args: { p_reason?: string; p_run: string }; Returns: boolean };
+      record_notification: {
+        Args: {
+          p_notification: string;
+          p_slack_channel?: string;
+          p_slack_ts?: string;
+          p_status: Database['public']['Enums']['notification_status'];
+        };
+        Returns: undefined;
+      };
       record_release_build: {
         Args: {
           p_manifest: Json;
@@ -3846,6 +4261,11 @@ export type Database = {
         Returns: undefined;
       };
       request_escalation: { Args: { p_item: string; p_reason: string }; Returns: string };
+      request_evidence: { Args: { p_hours?: number; p_sample: string }; Returns: string };
+      request_random_evidence: {
+        Args: { p_count: number; p_hours?: number; p_program: string };
+        Returns: number;
+      };
       resend_invite: { Args: { p_invite: string }; Returns: string };
       retry_dead_job: { Args: { p_job: string }; Returns: boolean };
       review_run: {
@@ -3898,6 +4318,7 @@ export type Database = {
         Returns: string;
       };
       sweep_calibrations: { Args: Record<PropertyKey, never>; Returns: number };
+      sweep_evidence_requests: { Args: Record<PropertyKey, never>; Returns: number };
       sweep_observation_schedule: { Args: Record<PropertyKey, never>; Returns: number };
       withdraw_agreement: { Args: { p_agreement: string }; Returns: undefined };
       write_audit_event: {
@@ -3926,6 +4347,8 @@ export type Database = {
         | 'company_owner'
         | 'supervisor'
         | 'operator';
+      audit_kind: 'video_call' | 'site_visit' | 'retained_sample' | 'document_check';
+      audit_status: 'open' | 'passed' | 'failed';
       capture_method: 'in_app' | 'file_picker';
       confidence_level: 'low' | 'medium' | 'high';
       custody_kind:
@@ -3944,8 +4367,10 @@ export type Database = {
         | 'transferred';
       data_quality:
         'draft' | 'pending_review' | 'needs_correction' | 'verified' | 'incomplete' | 'invalid';
+      dispute_status: 'open' | 'upheld' | 'rejected';
       escalation_status: 'pending' | 'approved' | 'rejected';
       evidence_kind: 'photo' | 'video';
+      evidence_request_status: 'requested' | 'answered' | 'expired';
       evidence_status: 'pending_upload' | 'received';
       expert_status: 'not_required' | 'pending' | 'verified';
       guideline_kind: 'procedure' | 'safety' | 'photography' | 'labelling' | 'storage' | 'problems';
@@ -3961,6 +4386,8 @@ export type Database = {
         | 'reversal'
         | 'variance';
       membership_status: 'active' | 'disabled';
+      notification_channel: 'review' | 'payments' | 'demo';
+      notification_status: 'pending' | 'sent' | 'not_configured';
       observation_kind: 'scheduled' | 'unscheduled';
       observation_status:
         'scheduled' | 'submitted' | 'needs_correction' | 'verified' | 'missed' | 'not_applicable';
@@ -4132,6 +4559,8 @@ export const Constants = {
         'supervisor',
         'operator',
       ],
+      audit_kind: ['video_call', 'site_visit', 'retained_sample', 'document_check'],
+      audit_status: ['open', 'passed', 'failed'],
       capture_method: ['in_app', 'file_picker'],
       confidence_level: ['low', 'medium', 'high'],
       custody_kind: [
@@ -4157,8 +4586,10 @@ export const Constants = {
         'incomplete',
         'invalid',
       ],
+      dispute_status: ['open', 'upheld', 'rejected'],
       escalation_status: ['pending', 'approved', 'rejected'],
       evidence_kind: ['photo', 'video'],
+      evidence_request_status: ['requested', 'answered', 'expired'],
       evidence_status: ['pending_upload', 'received'],
       expert_status: ['not_required', 'pending', 'verified'],
       guideline_kind: ['procedure', 'safety', 'photography', 'labelling', 'storage', 'problems'],
@@ -4175,6 +4606,8 @@ export const Constants = {
         'variance',
       ],
       membership_status: ['active', 'disabled'],
+      notification_channel: ['review', 'payments', 'demo'],
+      notification_status: ['pending', 'sent', 'not_configured'],
       observation_kind: ['scheduled', 'unscheduled'],
       observation_status: [
         'scheduled',

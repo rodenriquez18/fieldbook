@@ -13,8 +13,8 @@ needs every row passing.
 ## Summary
 
 - Defined: 69
-- Passing: 36
-- Not yet: 31
+- Passing: 41
+- Not yet: 26
 
 ## Acceptance tests
 
@@ -43,12 +43,12 @@ needs every row passing.
 | QA-021 | Drive copy fails | Original preserved | M13 | — | not yet |
 | QA-022 | Archive restore fails | Deletion prevented and reported | M13 | — | not yet |
 | QA-023 | Camera permission denied on iPhone | Usable fallback | M7 | e2e/m7-evidence.spec.ts | passing (local, desktop-chromium and pixel-7, camera refused; Dec 14, 2026) |
-| QA-024 | Approved measurement corrected | Old, new, actor and reason traceable | M10 | — | not yet |
+| QA-024 | Approved measurement corrected | Old, new, actor and reason traceable | M10 | supabase/tests/database/160-review-controls.test.sql | passing at database level (local, Dec 14, 2026) |
 | QA-025 | Agreement amended mid-program | Correct versions and continuation rules | M5 | supabase/tests/database/100-manufacturers-agreements.test.sql | passing at database level (local, Dec 11, 2026) |
 | QA-026 | Safety stop reached | Aborted for safety; verified incident earns the full rate | M11 | — | not yet |
 | QA-027 | Deposit agreed, program completes | Deposit offset correctly in the final payment | M11 | — | not yet |
 | QA-028 | Instrument file shows a temperature spike | Excursion flagged against the target | M9 | e2e/m9-instruments.spec.ts; supabase/tests/database/140-measurements-instruments.test.sql; apps/worker/src/jobs/instrument.test.ts | passing (local e2e and pgTAP, Dec 14, 2026) |
-| QA-029 | Random evidence request expires unanswered | Run flagged for audit | M10 | — | not yet |
+| QA-029 | Random evidence request expires unanswered | Run flagged for audit | M10 | supabase/tests/database/160-review-controls.test.sql; apps/worker/src/jobs/schedule.test.ts | passing at database level (local, Dec 14, 2026) |
 | QA-030 | Operator without earnings visibility | Contract values hidden | M11 | — | not yet |
 | QA-031 | Publish a real program without expert approval | Publishing blocked | M4 | e2e/m4-designer.spec.ts; supabase/tests/database/090-designer.test.sql | passing (CI, Dec 11, 2026) |
 | QA-032 | Assign a program to an unqualified manufacturer | Blocked, or escalated with a second approver | M5 | e2e/m5-manufacturers.spec.ts; supabase/tests/database/100-manufacturers-agreements.test.sql | passing (local, desktop-chromium and pixel-7, Dec 11, 2026) |
@@ -82,10 +82,10 @@ needs every row passing.
 | QA-060 | Held-out data released for training under a policy exception | That evaluation set is permanently marked compromised for that buyer and use; later evaluation releases to them are blocked or labelled | M12 | — | not yet |
 | QA-061 | Amendment pending while a run is in progress | Safety incidents, observations and time-sensitive measurements can still be recorded; only earnings and release eligibility wait | M5 | supabase/tests/database/100-manufacturers-agreements.test.sql | passing at database level (local, Dec 11, 2026) |
 | QA-062 | Dependencies upgraded after a release was built | The pinned generator image still runs, and the reference rebuild matches the original checksums | M12 | — | not yet |
-| QA-063 | Slack message generated for a submission or payment | Contains only codes, counts, amount (payments channel) and a login link; no evidence, measurements, objectives or personal data | M10 | — | not yet |
-| QA-064 | Slack is down when an event happens | Notification job retries; Fieldbook work continues; no duplicate posts once Slack recovers | M10 | — | not yet |
+| QA-063 | Slack message generated for a submission or payment | Contains only codes, counts, amount (payments channel) and a login link; no evidence, measurements, objectives or personal data | M10 | supabase/tests/database/160-review-controls.test.sql; apps/worker/src/jobs/notify.test.ts | passing at database and worker level (local, Dec 14, 2026) |
+| QA-064 | Slack is down when an event happens | Notification job retries; Fieldbook work continues; no duplicate posts once Slack recovers | M10 | supabase/tests/database/160-review-controls.test.sql; apps/worker/src/jobs/notify.test.ts | passing at database and worker level (local, Dec 14, 2026) |
 | QA-065 | Someone tries to approve data or payment from Slack | No approval path exists outside the app; links require login and the right role | M10 | — | not yet |
 | QA-066 | Payment marked Released without proof of transfer or reference, or by a non-finance user | Refused | M11 | — | not yet |
 | QA-067 | Payment released | Manufacturer gets email and in-app notices and can confirm receipt or dispute | M11 | — | not yet |
-| QA-068 | Synthetic program event | Posted only to #fieldbook-demo | M10 | — | not yet |
+| QA-068 | Synthetic program event | Posted only to #fieldbook-demo | M10 | supabase/tests/database/160-review-controls.test.sql; apps/worker/src/jobs/notify.test.ts | passing at database and worker level (local, Dec 14, 2026) |
 | QA-069 | Agreement requires an invoice and none is uploaded | Payment can't be approved | M11 | — | not yet |
