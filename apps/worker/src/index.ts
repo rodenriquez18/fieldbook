@@ -4,6 +4,7 @@ import { parseAppEnvironment, SPEC_VERSION } from '@fieldbook/domain';
 import { aiReviewHandler } from './jobs/ai-review.js';
 import { evidenceHandler } from './jobs/evidence.js';
 import { releaseHandler } from './jobs/release.js';
+import { scheduleTick } from './jobs/schedule.js';
 import { supabaseQueue } from './queue.js';
 import { runLoop, type Handlers } from './runner.js';
 import { captureWorkerError, initWorkerSentry } from './sentry.js';
@@ -41,6 +42,22 @@ export async function main(env: NodeJS.ProcessEnv): Promise<void> {
   const worker = `${hostname()}:${process.pid}`;
   const stop = new AbortController();
   for (const sig of ['SIGTERM', 'SIGINT'] as const) process.once(sig, () => stop.abort());
+  // The schedule tick: missed observations and daily reminders (M8). Idempotent, so a missed or
+  // repeated tick is harmless.
+  const tick = () =>
+    scheduleTick(db, env).then(
+      (r) => {
+        if (r.missed || r.reminders)
+          console.info(`schedule: ${r.missed} missed, ${r.reminders} reminders`);
+      },
+      (e: unknown) => {
+        console.error('schedule tick failed', e instanceof Error ? e.message : e);
+        captureWorkerError(e);
+      },
+    );
+  void tick();
+  const ticker = setInterval(() => void tick(), Number(env.SCHEDULE_TICK_MS ?? 10 * 60 * 1000));
+  stop.signal.addEventListener('abort', () => clearInterval(ticker));
   await runLoop(supabaseQueue(db), makeHandlers(db, env), {
     worker,
     pollIntervalMs: Number(env.WORKER_POLL_INTERVAL_MS ?? 2000),
