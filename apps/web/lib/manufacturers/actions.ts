@@ -295,6 +295,7 @@ export async function generateAgreement(fd: FormData): Promise<ActionResult<stri
         early_close_terms: text(fd, 'early_close_terms'),
         payment_due_days: text(fd, 'payment_due_days'),
         permitted_uses: fd.getAll('uses').map(String),
+        invoice_required: fd.get('invoice_required') === 'true',
       },
     }),
     qualPath(fd),

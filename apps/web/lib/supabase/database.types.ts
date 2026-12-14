@@ -4442,6 +4442,22 @@ export type Database = {
         Returns: string;
       };
       open_dispute: { Args: { p_reason: string; p_run: string }; Returns: string };
+      payment_overview: {
+        Args: { p_assignment?: string };
+        Returns: {
+          assignment_id: string;
+          currency: string;
+          invoice_required: boolean;
+          open_items: number;
+          organization_code: string;
+          organization_id: string;
+          outstanding_minor: number;
+          paid_minor: number;
+          payable_minor: number;
+          program_code: string;
+          program_id: string;
+        }[];
+      };
       propose_outcome: {
         Args: { p_outcome: Database['public']['Enums']['run_outcome']; p_run: string };
         Returns: undefined;

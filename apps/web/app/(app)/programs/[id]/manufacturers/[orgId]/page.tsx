@@ -527,6 +527,7 @@ export default async function QualificationPage({
                     ))}
                   </div>
                 </fieldset>
+                <Check name="invoice_required" value="true" label={t('invoiceRequired')} />
               </ActionForm>
             )
           )}

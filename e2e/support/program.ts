@@ -23,7 +23,9 @@ function must<T>(r: { data: T; error: { message: string } | null }, what: string
   return r.data as NonNullable<T>;
 }
 
-export async function copyProgram000(): Promise<SliceProgram> {
+export async function copyProgram000(
+  options: { real?: boolean; invoiceRequired?: boolean } = {},
+): Promise<SliceProgram> {
   const db = admin();
   const source = must(
     await db.from('programs').select('id').eq('code', '000').single(),
@@ -59,7 +61,8 @@ export async function copyProgram000(): Promise<SliceProgram> {
       .insert({
         code,
         name: 'Coating durability under heat and humidity (e2e copy)',
-        program_type: 'synthetic',
+        // A "real" copy is still test data; it exists to exercise real-money rules (M11).
+        program_type: options.real ? 'real' : 'synthetic',
         status: 'active',
       })
       .select('id, code')
@@ -181,7 +184,10 @@ export async function copyProgram000(): Promise<SliceProgram> {
         currency: 'USD',
         rate_per_run_minor: 100000,
         payment_terms: 'at_completion',
-        terms_text: 'SYNTHETIC DEMO AGREEMENT. Not a contract.',
+        invoice_required: options.invoiceRequired ?? false,
+        terms_text: options.real
+          ? 'E2E TEST AGREEMENT (test data only). Not a contract.'
+          : 'SYNTHETIC DEMO AGREEMENT. Not a contract.',
       })
       .select('id')
       .single(),
