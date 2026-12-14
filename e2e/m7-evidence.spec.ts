@@ -113,7 +113,11 @@ async function deniedCameraPage(browser: Browser): Promise<Page> {
 
 test('fallback camera, dropped upload, duplicates, AI unavailable, storage access', async ({
   browser,
+  browserName,
 }) => {
+  // Playwright can't cut WebKit's direct-to-storage upload, so the dropped-upload check (QA-011)
+  // runs on Chromium; WebKit (iPhone) still covers the camera fallback and everything else.
+  const dropUpload = browserName !== 'webkit';
   const db = admin();
   const a = await producedRun(browser);
   const b = await producedRun(browser);
@@ -123,18 +127,19 @@ test('fallback camera, dropped upload, duplicates, AI unavailable, storage acces
   await signInAs(op, a.operator.email, '/today');
   const photo = await testPhoto(op);
   let dropped = 0;
-  await op.route('**/storage/v1/object/upload/sign/**', (route) => {
-    if (dropped === 0) {
-      dropped += 1;
-      return route.abort('connectionreset');
-    }
-    return route.continue();
-  });
+  if (dropUpload)
+    await op.route('**/storage/v1/object/upload/sign/**', (route) => {
+      if (dropped === 0) {
+        dropped += 1;
+        return route.abort('connectionreset');
+      }
+      return route.continue();
+    });
   await observeWithPickedPhoto(op, a.sampleCode, photo);
-  await expect(op.getByText('Saved on this device').first()).toBeVisible();
+  if (dropUpload) await expect(op.getByText('Saved on this device').first()).toBeVisible();
   const received = op.getByRole('status').filter({ hasText: 'It is safe to leave this screen.' });
   await expect(received).toBeVisible({ timeout: 45_000 });
-  expect(dropped).toBe(1);
+  expect(dropped).toBe(dropUpload ? 1 : 0);
   await expectNoA11yViolations(op);
   const aEvidence = must(
     await db
