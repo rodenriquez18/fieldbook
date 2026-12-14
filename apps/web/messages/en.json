@@ -65,7 +65,8 @@
       "programs": "Programs",
       "review": "Review",
       "approvals": "Approvals",
-      "company": "Company"
+      "company": "Company",
+      "payments": "Payments"
     },
     "pages": {
       "today": {
@@ -1230,7 +1231,8 @@
       "redistribution": "Redistribution",
       "publication": "Publication",
       "sublicensing": "Sublicensing"
-    }
+    },
+    "invoiceRequired": "The manufacturer uploads an invoice before each payment"
   },
   "Company": {
     "title": "Company profile",
@@ -1295,6 +1297,93 @@
     "calibratedOn": "Calibrated on",
     "dueOn": "Due again on",
     "calibrationHistory": "Calibrations of {name}",
-    "calibrationLine": "{certificate}: calibrated {on}, due {until}"
+    "calibrationLine": "{certificate}: calibrated {on}, due {until}",
+    "paymentsLink": "Payments and earnings"
+  },
+  "Payments": {
+    "title": "Payments",
+    "help": "Payable, paid and outstanding amounts per manufacturer and program. Fieldbook records payments made outside the app; it never moves money. Synthetic programs have no real payments.",
+    "none": "Nothing is payable yet.",
+    "program": "Program {code}",
+    "outstanding": "Outstanding {amount}",
+    "openItems": "{count, plural, one {# open reconciliation item} other {# open reconciliation items}}",
+    "thresholdTitle": "Second approval",
+    "thresholdHelp": "Payments above this amount need a second payment approver. Where no amount is set for a currency, every payment needs two.",
+    "setThreshold": "Set the threshold",
+    "currency": "Currency",
+    "thresholdAmount": "Threshold amount",
+    "assignmentTitle": "Payments: {org}, Program {program}",
+    "payable": "Payable",
+    "paid": "In payments",
+    "outstandingLabel": "Outstanding",
+    "invoiceLabel": "Invoice",
+    "invoiceReady": "Received",
+    "invoiceWaiting": "Required: waiting for the manufacturer",
+    "invoiceNotRequired": "Not required",
+    "approveTitle": "Approve the payment",
+    "approveHelp": "Approve {amount}. You can't approve if you reviewed any of these runs. A second approver may be needed.",
+    "approve": "Approve payment",
+    "paymentsTitle": "Payments",
+    "noPayments": "No payments yet.",
+    "status": {
+      "awaiting_second_approval": "Waiting for a second approver",
+      "approved": "Approved: waiting for finance",
+      "released": "Released",
+      "confirmed": "Confirmed",
+      "disputed": "Not received (disputed)"
+    },
+    "approvedAt": "Approved {time}",
+    "referenceShown": "reference {reference}",
+    "confirmedAmount": "confirmed {amount}",
+    "secondApprove": "Give the second approval",
+    "reverse": "Record a reversal",
+    "reverseReason": "What happened (for example, the transfer bounced)",
+    "invoicesTitle": "Invoices",
+    "reconciliationTitle": "Reconciliation",
+    "itemKind": {
+      "overpaid": "Paid more than is due",
+      "variance": "Confirmed amount differs"
+    },
+    "itemStatus": {
+      "open": "Open",
+      "offset": "Offset against future payments",
+      "repayment_requested": "Repayment requested",
+      "resolved": "Resolved"
+    },
+    "resolution": "Resolution",
+    "resolutionNote": "Explain the resolution",
+    "resolve": "Record the resolution",
+    "proofFile": "Proof of transfer (PDF, JPEG or PNG)",
+    "reference": "Bank reference",
+    "splitTransfer": "This reference is one transfer split across several payments",
+    "proofRequired": "Upload the proof of transfer.",
+    "referenceRequired": "Enter the bank reference.",
+    "release": "Mark as released",
+    "releasing": "Saving…",
+    "released": "Released. The manufacturer has been told.",
+    "chooseFile": "Choose the file first.",
+    "uploading": "Uploading…",
+    "invoiceFile": "Invoice (PDF, JPEG or PNG)",
+    "uploadInvoice": "Upload invoice",
+    "invoiceUploaded": "Invoice uploaded.",
+    "companyTitle": "Payments and earnings",
+    "hidden": "Only the company owner sees payments and earnings, unless the owner shares them with members.",
+    "noticesTitle": "Notices",
+    "notice": {
+      "payment_released": "A payment of {amount} has been released. Confirm when it arrives."
+    },
+    "nothingYet": "No payments yet.",
+    "owed": "More has been paid than is due. Datafield will offset it against future payments or ask for a repayment, as the agreement allows.",
+    "invoiceHelp": "Your agreement asks for an invoice before each payment is approved.",
+    "releasedOn": "Released {date} · reference {reference}",
+    "confirmReceipt": "Confirm receipt",
+    "amountReceived": "Amount received ({currency})",
+    "notReceived": "It hasn't arrived",
+    "disputeReason": "What is wrong",
+    "visibilityTitle": "Who sees earnings",
+    "visibilityOn": "Members of your company can see contract values and earnings.",
+    "visibilityOff": "Only you (the company owner) can see contract values and earnings.",
+    "showToMembers": "Show earnings to members",
+    "hideFromMembers": "Hide earnings from members"
   }
 }

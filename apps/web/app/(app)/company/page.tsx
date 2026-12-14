@@ -94,6 +94,12 @@ export default async function CompanyPage() {
     <>
       <PageHeader title={t('title')} />
       <div className="flex max-w-[960px] flex-col gap-8 px-4 py-6 md:px-8">
+        <Link
+          href="/company/payments"
+          className="self-start text-body font-medium text-accent underline"
+        >
+          {t('paymentsLink')}
+        </Link>
         <p className="text-body text-ink-muted">
           {company.organizationName} · {t('intro')}
         </p>

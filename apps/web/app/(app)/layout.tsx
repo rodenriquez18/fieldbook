@@ -14,6 +14,11 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       staff={(isStaff(user) || isExpertPartner(user)) && !isManufacturer(user)}
       expert={user.memberships.some((m) => m.roles.includes('expert_reviewer'))}
       companyManager={managedCompanies(user).length > 0}
+      payments={user.memberships.some(
+        (m) =>
+          m.organizationKind === 'datafield' &&
+          m.roles.some((r) => ['payment_approver', 'finance', 'admin'].includes(r)),
+      )}
     >
       {isManufacturer(user) && <UnsentWork userId={user.id} />}
       {children}

@@ -1,7 +1,14 @@
 import type { ReactNode } from 'react';
 import { getTranslations } from 'next-intl/server';
 import { NavLink } from './nav-link';
-import { APPROVALS_NAV, COMPANY_NAV, OPERATOR_NAV, PEOPLE_NAV, STAFF_NAV } from './nav-items';
+import {
+  APPROVALS_NAV,
+  COMPANY_NAV,
+  OPERATOR_NAV,
+  PAYMENTS_NAV,
+  PEOPLE_NAV,
+  STAFF_NAV,
+} from './nav-items';
 import { CollapsibleRail } from './rail-toggle';
 import { OfflineBanner } from './offline-banner';
 
@@ -15,6 +22,7 @@ export async function AppShell({
   staff = false,
   expert = false,
   companyManager = false,
+  payments = false,
 }: {
   children: ReactNode;
   canManagePeople?: boolean;
@@ -24,11 +32,14 @@ export async function AppShell({
   expert?: boolean;
   /** Manufacturer owners and supervisors keep the company profile up to date. */
   companyManager?: boolean;
+  /** Payment approvers, finance and admins work on payments. */
+  payments?: boolean;
 }) {
   const t = await getTranslations('Shell');
   const base = staff ? STAFF_NAV : OPERATOR_NAV;
   const extra = [
     ...(expert ? [APPROVALS_NAV] : []),
+    ...(payments ? [PAYMENTS_NAV] : []),
     ...(canManagePeople ? [PEOPLE_NAV] : []),
     ...(companyManager ? [COMPANY_NAV] : []),
   ];

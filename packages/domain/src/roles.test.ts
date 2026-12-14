@@ -31,7 +31,8 @@ describe('roles', () => {
   it('requires MFA for admins and payment approvers only', () => {
     expect(requiresMfa(['admin'])).toBe(true);
     expect(requiresMfa(['data_reviewer', 'payment_approver'])).toBe(true);
-    expect(requiresMfa(['data_reviewer', 'finance'])).toBe(false);
+    expect(requiresMfa(['data_reviewer', 'finance'])).toBe(true);
+    expect(requiresMfa(['data_reviewer', 'expert_reviewer'])).toBe(false);
     expect(requiresMfa(['operator'])).toBe(false);
   });
 });

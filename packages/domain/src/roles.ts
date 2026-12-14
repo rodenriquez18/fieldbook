@@ -35,7 +35,8 @@ export function roleAllowedIn(kind: OrganizationKind, role: Role): boolean {
 }
 
 /** Roles that must use multi-factor authentication (spec: invite-only access, step 4). */
-export const MFA_REQUIRED_ROLES: readonly Role[] = ['admin', 'payment_approver'];
+// Finance added Dec 14, 2026 at Rod's request: finance records where money went.
+export const MFA_REQUIRED_ROLES: readonly Role[] = ['admin', 'payment_approver', 'finance'];
 
 export function requiresMfa(roles: readonly Role[]): boolean {
   return roles.some((r) => MFA_REQUIRED_ROLES.includes(r));
