@@ -105,7 +105,11 @@ export async function loadSnapshot(
 
   const [measurements, samples, observations, evidence, annotations, predictions, flags] =
     await Promise.all([
-      rows(db.from('measurements').select('*').in('run_id', includedRunIds), 'measurements'),
+      // Current values only: a corrected value is replaced by its latest revision.
+      rows(
+        db.from('measurements').select('*').in('run_id', includedRunIds).is('superseded_by', null),
+        'measurements',
+      ),
       rows(
         db
           .from('samples')

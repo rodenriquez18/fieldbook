@@ -5,7 +5,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
  * the worker:
  * 1. marks scheduled observations past their late limit as Missed (QA-014);
  * 2. re-checks qualifications for instruments whose calibration has expired (QA-047);
- * 3. emails each person with work due today or overdue, once per local day, from 07:00 in their
+ * 3. expires evidence requests past their time limit (QA-029);
+ * 4. emails each person with work due today or overdue, once per local day, from 07:00 in their
  *    company's time zone. Email goes through Resend's HTTP API when RESEND_API_KEY and
  *    REMINDER_FROM are set; otherwise the reminder is recorded as not sent. iPhones restrict push
  *    and background sync, which is why reminders are email.
@@ -79,13 +80,21 @@ export async function scheduleTick(
   db: SupabaseClient,
   env: NodeJS.ProcessEnv,
   fetchImpl: Fetch = fetch,
-): Promise<{ missed: number; reminders: number; calibrations: number }> {
+): Promise<{ missed: number; reminders: number; calibrations: number; evidenceRequests: number }> {
   const swept = await db.rpc('sweep_observation_schedule');
   if (swept.error) throw new Error(`sweep_observation_schedule failed: ${swept.error.message}`);
   // Expired calibrations: the qualification item reopens (new runs pause) and affected
   // measurements are flagged (QA-047).
   const cal = await db.rpc('sweep_calibrations');
   if (cal.error) throw new Error(`sweep_calibrations failed: ${cal.error.message}`);
+  // Evidence requests past their time limit: the run is flagged and an audit opened (QA-029).
+  const req = await db.rpc('sweep_evidence_requests');
+  if (req.error) throw new Error(`sweep_evidence_requests failed: ${req.error.message}`);
   const reminders = await sendReminders(db, env, fetchImpl);
-  return { missed: Number(swept.data ?? 0), reminders, calibrations: Number(cal.data ?? 0) };
+  return {
+    missed: Number(swept.data ?? 0),
+    reminders,
+    calibrations: Number(cal.data ?? 0),
+    evidenceRequests: Number(req.data ?? 0),
+  };
 }

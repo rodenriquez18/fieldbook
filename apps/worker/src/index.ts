@@ -4,6 +4,7 @@ import { parseAppEnvironment, SPEC_VERSION } from '@fieldbook/domain';
 import { aiReviewHandler } from './jobs/ai-review.js';
 import { evidenceHandler } from './jobs/evidence.js';
 import { instrumentHandler } from './jobs/instrument.js';
+import { notifyHandler } from './jobs/notify.js';
 import { releaseHandler } from './jobs/release.js';
 import { scheduleTick } from './jobs/schedule.js';
 import { supabaseQueue } from './queue.js';
@@ -20,6 +21,7 @@ export function makeHandlers(db: SupabaseClient, env: NodeJS.ProcessEnv = {}): H
     'evidence.process': evidenceHandler(db),
     'evidence.ai_review': aiReviewHandler(db, env),
     'instrument.parse': instrumentHandler(db),
+    'notify.slack': notifyHandler(db, env),
     'release.build': releaseHandler(db),
   };
 }
@@ -49,9 +51,9 @@ export async function main(env: NodeJS.ProcessEnv): Promise<void> {
   const tick = () =>
     scheduleTick(db, env).then(
       (r) => {
-        if (r.missed || r.reminders || r.calibrations)
+        if (r.missed || r.reminders || r.calibrations || r.evidenceRequests)
           console.info(
-            `schedule: ${r.missed} missed, ${r.reminders} reminders, ${r.calibrations} expired calibrations`,
+            `schedule: ${r.missed} missed, ${r.reminders} reminders, ${r.calibrations} expired calibrations, ${r.evidenceRequests} expired evidence requests`,
           );
       },
       (e: unknown) => {

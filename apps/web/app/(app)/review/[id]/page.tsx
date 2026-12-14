@@ -57,7 +57,9 @@ export default async function ReviewRunPage({ params }: { params: Promise<{ id: 
       .select(
         'id, observation_id, target_value, value_number, value_boolean, value_text, unit, note, outside_tolerance, out_of_expected_range, variables ( key, name )',
       )
-      .eq('run_id', id),
+      .eq('run_id', id)
+      // Current values only; replaced ones stay in the revision history.
+      .is('superseded_by', null),
     supabase
       .from('observations')
       .select(

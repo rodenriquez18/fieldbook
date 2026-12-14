@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(9);
+select plan(12);
 
 select is_empty(
   $$ select p.oid::regprocedure::text
@@ -32,6 +32,12 @@ select ok(not has_function_privilege('authenticated', 'public.instrument_parse_c
   'signed-in users cannot read the instrument parse context (worker only)');
 select ok(not has_function_privilege('authenticated', 'public.sweep_calibrations()', 'execute'),
   'signed-in users cannot sweep calibrations (worker only)');
+select ok(not has_function_privilege('authenticated', 'public.sweep_evidence_requests()', 'execute'),
+  'signed-in users cannot expire evidence requests (worker only)');
+select ok(not has_function_privilege('authenticated', 'public.record_notification(uuid, public.notification_status, text, text)', 'execute'),
+  'signed-in users cannot record Slack deliveries (worker only)');
+select ok(not has_function_privilege('authenticated', 'public.notification_to_post(uuid)', 'execute'),
+  'signed-in users cannot read what the worker posts to Slack (worker only)');
 
 select * from finish();
 rollback;

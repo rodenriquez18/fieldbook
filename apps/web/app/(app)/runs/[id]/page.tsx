@@ -68,7 +68,8 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
         'id, variable_id, target_value, value_number, value_boolean, value_text, unit, note, outside_tolerance, out_of_expected_range, equipment_calibrated, equipment ( name )',
       )
       .eq('run_id', id)
-      .is('observation_id', null),
+      .is('observation_id', null)
+      .is('superseded_by', null),
     supabase
       .from('samples')
       .select(

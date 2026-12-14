@@ -71,6 +71,12 @@ begin
   delete from public.ai_reviews;
   delete from public.evidence_derivatives;
   delete from public.evidence;
+  delete from public.notifications;
+  delete from public.slack_threads;
+  delete from public.disputes;
+  delete from public.audits;
+  delete from public.evidence_requests;
+  delete from public.revisions;
   delete from public.flags;
   delete from public.readings;
   delete from public.measurement_series;
