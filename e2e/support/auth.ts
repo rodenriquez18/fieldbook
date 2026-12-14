@@ -23,6 +23,8 @@ type Role =
   | 'program_designer'
   | 'data_reviewer'
   | 'expert_reviewer'
+  | 'payment_approver'
+  | 'finance'
   | 'company_owner'
   | 'supervisor'
   | 'operator';
