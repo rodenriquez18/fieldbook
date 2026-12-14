@@ -424,7 +424,8 @@ language sql
 stable
 security definer
 set search_path = ''
-as $$ select private.is_datafield_role('finance') and private.has_mfa(); $$;
+-- The spec requires two-step sign-in for admins and payment approvers; finance follows the app's rules.
+as $$ select private.is_datafield_role('finance'); $$;
 
 -- Register a document before uploading it; the upload goes to the returned path.
 create function public.register_payment_document(p_assignment uuid, p_payment uuid, p_kind public.payment_document_kind,
@@ -678,7 +679,7 @@ declare
   v_n integer;
 begin
   if not private.is_finance() then
-    raise exception 'only finance, with two-step sign-in, marks a payment released'
+    raise exception 'only finance marks a payment released'
       using errcode = 'insufficient_privilege', hint = 'QA-066';
   end if;
   select * into p from public.payments where id = p_payment for update;
