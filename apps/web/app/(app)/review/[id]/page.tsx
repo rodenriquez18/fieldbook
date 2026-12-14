@@ -5,6 +5,14 @@ import { Badge } from '@/components/ui/badge';
 import { Measure } from '@/components/ui/measure';
 import { SyntheticMarker } from '@/components/ui/synthetic-marker';
 import { AnnotationForm, DecisionForm } from './forms';
+import {
+  ReviewControls,
+  RevisionHistory,
+  type AuditRow,
+  type DisputeRow,
+  type RequestRow,
+  type RevisionRow,
+} from './controls';
 import { requireActiveUser } from '@/lib/auth/session';
 import { OUTCOME_TONE, QUALITY_TONE } from '@/lib/status';
 import { createClient } from '@/lib/supabase/server';
@@ -37,7 +45,7 @@ export default async function ReviewRunPage({ params }: { params: Promise<{ id: 
   const { data: run } = await supabase
     .from('runs')
     .select(
-      'id, code, stage, revision, quality_status, expert_status, outcome, proposed_outcome, produced_at, programs ( code, name, program_type ), design_conditions ( code, label ), assignments ( organizations ( code ) )',
+      'id, code, stage, revision, program_id, quality_status, expert_status, outcome, proposed_outcome, produced_at, programs ( code, name, program_type ), design_conditions ( code, label ), assignments ( organizations ( code ) )',
     )
     .eq('id', id)
     .maybeSingle();
@@ -51,6 +59,11 @@ export default async function ReviewRunPage({ params }: { params: Promise<{ id: 
     { data: evidence },
     { data: reviews },
     { data: annotations },
+    { data: revisions },
+    { data: requests },
+    { data: audits },
+    { data: disputes },
+    { data: samples },
   ] = await Promise.all([
     supabase
       .from('measurements')
@@ -90,7 +103,31 @@ export default async function ReviewRunPage({ params }: { params: Promise<{ id: 
       .select('id, level, statement, confidence, alternatives, limitations, evidence_ids')
       .eq('run_id', id)
       .order('created_at'),
+    // M10: corrections, live-photo requests, audits and disputes.
+    supabase
+      .from('revisions')
+      .select('id, old_value, new_value, reason, created_at, variables ( name )')
+      .eq('run_id', id)
+      .order('created_at'),
+    supabase
+      .from('evidence_requests')
+      .select('id, code, status, requested_at, due_at, samples ( code )')
+      .eq('run_id', id)
+      .order('requested_at', { ascending: false }),
+    supabase
+      .from('audits')
+      .select('id, kind, reason, status, opened_at, result_note')
+      .eq('run_id', id)
+      .order('opened_at', { ascending: false }),
+    supabase
+      .from('disputes')
+      .select('id, reason, status, opened_at, decision_note')
+      .eq('run_id', id)
+      .order('opened_at', { ascending: false })
+      .limit(1),
+    supabase.from('samples').select('id, code, status').eq('run_id', id).order('sample_number'),
   ]);
+  const openAudit = (audits ?? []).some((a) => a.status === 'open');
   const urls = await evidenceUrls(evidence ?? []);
   const production = (measurements ?? []).filter((m) => m.observation_id === null);
   const dataStage = run.quality_status === 'pending_review' && run.expert_status !== 'pending';
@@ -316,9 +353,27 @@ export default async function ReviewRunPage({ params }: { params: Promise<{ id: 
           </section>
         )}
 
+        <RevisionHistory revisions={(revisions ?? []) as RevisionRow[]} />
+
+        {canReview(roles) && (
+          <ReviewControls
+            runId={run.id}
+            programId={run.program_id}
+            samples={samples ?? []}
+            requests={(requests ?? []) as RequestRow[]}
+            audits={(audits ?? []) as AuditRow[]}
+            dispute={((disputes ?? [])[0] ?? null) as DisputeRow | null}
+          />
+        )}
+
         {dataStage && canReview(roles) && (
           <section className="flex flex-col gap-3">
             <h2 className="text-title font-semibold">{t('dataReview')}</h2>
+            {openAudit && (
+              <p role="status" className="text-dense text-bad">
+                {t('controls.auditBlocks')}
+              </p>
+            )}
             <DecisionForm
               runId={run.id}
               revision={run.revision}

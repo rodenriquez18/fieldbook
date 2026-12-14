@@ -11,12 +11,14 @@ import { OutcomeForm } from './outcome-form';
 import { IncidentForm } from './incident-form';
 import { RunProgress } from '@/components/work/run-progress';
 import { ActionForm } from '@/components/design/action-form';
-import { Hidden, Select } from '@/components/design/inputs';
+import { Hidden, Select, TextArea, TextInput } from '@/components/design/inputs';
 import { reassignRun } from '@/lib/work/custody-actions';
 import { ProductionForm, type Instrument, type ProductionVariable } from './production-form';
 import { InstrumentUpload } from './instrument-upload';
 import { InstrumentFiles, type InstrumentFileRow, type SeriesRow } from './instrument-files';
 import { canDesign, datafieldRoles } from '@/lib/work/staff';
+import { correctMeasurement, openDispute } from '@/lib/work/review-actions';
+import { RevisionHistory, type RevisionRow } from '../../review/[id]/controls';
 import { requireActiveUser } from '@/lib/auth/session';
 import { OUTCOME_TONE, QUALITY_TONE } from '@/lib/status';
 import { createClient } from '@/lib/supabase/server';
@@ -55,6 +57,8 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
     { data: series },
     { data: numericVariables },
     { data: qualification },
+    { data: revisions },
+    { data: disputes },
   ] = await Promise.all([
     supabase
       .from('variables')
@@ -126,6 +130,17 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
       .eq('program_id', run.program_id)
       .eq('organization_id', org ?? '')
       .maybeSingle(),
+    supabase
+      .from('revisions')
+      .select('id, old_value, new_value, reason, created_at, variables ( name )')
+      .eq('run_id', id)
+      .order('created_at'),
+    supabase
+      .from('disputes')
+      .select('id, reason, status, decision_note')
+      .eq('run_id', id)
+      .order('opened_at', { ascending: false })
+      .limit(1),
   ]);
   const today = new Date().toISOString().slice(0, 10);
   const instruments: Instrument[] = (equipment ?? []).map((e) => ({
@@ -144,6 +159,13 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
   const assignee = assignable.find((m) => m.user_id === run.assigned_to);
   const canRecord =
     roles.includes('operator') || roles.includes('supervisor') || roles.includes('company_owner');
+  const canCorrect =
+    canRecord && ['pending_review', 'needs_correction', 'verified'].includes(run.quality_status);
+  const dispute = (disputes ?? [])[0];
+  const canDispute =
+    roles.includes('company_owner') &&
+    run.quality_status === 'invalid' &&
+    dispute?.status !== 'open';
   const targets = (run.design_conditions?.targets ?? {}) as Record<string, number>;
   const formVariables: ProductionVariable[] = (variables ?? []).map((v) =>
     toFormVariable(v, targets),
@@ -290,11 +312,74 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
                         {m?.out_of_expected_range && <Badge tone="warn">{t('outOfRange')}</Badge>}
                       </span>
                       {m?.note && <p className="w-full text-dense text-ink-muted">{m.note}</p>}
+                      {m && canCorrect && (
+                        <details className="w-full">
+                          <summary className="min-h-11 cursor-pointer py-2 text-dense font-medium text-accent">
+                            {t('correct.open', { name: v.name })}
+                          </summary>
+                          <ActionForm action={correctMeasurement} submitLabel={t('correct.submit')}>
+                            <Hidden
+                              values={{
+                                measurementId: m.id,
+                                runId: run.id,
+                                numeric: String(m.value_number !== null),
+                              }}
+                            />
+                            <div className="grid gap-3 md:grid-cols-2">
+                              <TextInput
+                                label={t('correct.value', { name: v.name })}
+                                name="value"
+                                inputMode={m.value_number !== null ? 'decimal' : undefined}
+                                required
+                              />
+                              <TextInput label={t('correct.note', { name: v.name })} name="note" />
+                            </div>
+                            <TextArea
+                              label={t('correct.reason', { name: v.name })}
+                              name="reason"
+                              required
+                            />
+                          </ActionForm>
+                        </details>
+                      )}
                     </li>
                   );
                 })}
               </ul>
             </section>
+
+            <RevisionHistory revisions={(revisions ?? []) as RevisionRow[]} />
+
+            {(canDispute || dispute) && (
+              <section aria-labelledby="dispute" className="flex flex-col gap-3">
+                <h2 id="dispute" className="text-title font-semibold">
+                  {t('dispute.title')}
+                </h2>
+                {dispute && (
+                  <p className="text-body">
+                    <Badge
+                      tone={
+                        dispute.status === 'open'
+                          ? 'warn'
+                          : dispute.status === 'upheld'
+                            ? 'ok'
+                            : 'neutral'
+                      }
+                    >
+                      {t(`dispute.status.${dispute.status}`)}
+                    </Badge>{' '}
+                    {dispute.decision_note || dispute.reason}
+                  </p>
+                )}
+                {canDispute && (
+                  <ActionForm action={openDispute} submitLabel={t('dispute.submit')}>
+                    <Hidden values={{ runId: run.id }} />
+                    <p className="text-dense text-ink-muted">{t('dispute.help')}</p>
+                    <TextArea label={t('dispute.reason')} name="reason" required />
+                  </ActionForm>
+                )}
+              </section>
+            )}
 
             <section className="flex flex-col gap-3">
               <h2 className="text-title font-semibold">{t('samplesHeading')}</h2>
