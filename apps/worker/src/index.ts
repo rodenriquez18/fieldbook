@@ -3,6 +3,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { parseAppEnvironment, SPEC_VERSION } from '@fieldbook/domain';
 import { aiReviewHandler } from './jobs/ai-review.js';
 import { evidenceHandler } from './jobs/evidence.js';
+import { instrumentHandler } from './jobs/instrument.js';
 import { releaseHandler } from './jobs/release.js';
 import { scheduleTick } from './jobs/schedule.js';
 import { supabaseQueue } from './queue.js';
@@ -18,6 +19,7 @@ export function makeHandlers(db: SupabaseClient, env: NodeJS.ProcessEnv = {}): H
   return {
     'evidence.process': evidenceHandler(db),
     'evidence.ai_review': aiReviewHandler(db, env),
+    'instrument.parse': instrumentHandler(db),
     'release.build': releaseHandler(db),
   };
 }
@@ -47,8 +49,10 @@ export async function main(env: NodeJS.ProcessEnv): Promise<void> {
   const tick = () =>
     scheduleTick(db, env).then(
       (r) => {
-        if (r.missed || r.reminders)
-          console.info(`schedule: ${r.missed} missed, ${r.reminders} reminders`);
+        if (r.missed || r.reminders || r.calibrations)
+          console.info(
+            `schedule: ${r.missed} missed, ${r.reminders} reminders, ${r.calibrations} expired calibrations`,
+          );
       },
       (e: unknown) => {
         console.error('schedule tick failed', e instanceof Error ? e.message : e);
