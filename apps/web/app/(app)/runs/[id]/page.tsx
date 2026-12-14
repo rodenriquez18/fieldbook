@@ -9,6 +9,7 @@ import { SyntheticMarker } from '@/components/ui/synthetic-marker';
 import { ActionButtonCommit } from './commit';
 import { OutcomeForm } from './outcome-form';
 import { IncidentForm } from './incident-form';
+import { RunProgress } from '@/components/work/run-progress';
 import { ActionForm } from '@/components/design/action-form';
 import { Hidden, Select } from '@/components/design/inputs';
 import { reassignRun } from '@/lib/work/custody-actions';
@@ -29,7 +30,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
   const { data: run } = await supabase
     .from('runs')
     .select(
-      'id, code, stage, quality_status, outcome, proposed_outcome, assigned_to, committed_at, rate_minor, currency, produced_at, protocol_version_id, program_id, assignments ( organization_id ), programs ( code, name, program_type ), design_conditions ( code, label, targets )',
+      'id, code, stage, quality_status, expert_status, outcome, proposed_outcome, assigned_to, committed_at, rate_minor, currency, produced_at, protocol_version_id, program_id, assignments ( organization_id ), programs ( code, name, program_type ), design_conditions ( code, label, targets )',
     )
     .eq('id', id)
     .maybeSingle();
@@ -62,7 +63,9 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
       .is('observation_id', null),
     supabase
       .from('samples')
-      .select('id, code, status, storage_condition')
+      .select(
+        'id, code, status, storage_condition, observations ( kind, status, window_start, window_end, late_until )',
+      )
       .eq('run_id', id)
       .order('sample_number'),
     supabase
@@ -288,6 +291,32 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
               <OutcomeForm runId={run.id} current={run.proposed_outcome} />
             </section>
           </>
+        )}
+
+        {run.stage === 'produced' && (
+          <section aria-labelledby="progress" className="flex flex-col gap-3">
+            <h2 id="progress" className="text-title font-semibold">
+              {t('progressTitle')}
+            </h2>
+            <RunProgress
+              now={new Date()}
+              input={{
+                stage: run.stage,
+                qualityStatus: run.quality_status,
+                expertStatus: run.expert_status,
+                samples: samples ?? [],
+                observations: (samples ?? []).flatMap((x) =>
+                  x.observations.map((o) => ({
+                    kind: o.kind,
+                    status: o.status,
+                    windowStart: o.window_start,
+                    windowEnd: o.window_end,
+                    lateUntil: o.late_until,
+                  })),
+                ),
+              }}
+            />
+          </section>
         )}
 
         {run.committed_at && (

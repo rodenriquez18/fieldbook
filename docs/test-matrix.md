@@ -13,8 +13,8 @@ needs every row passing.
 ## Summary
 
 - Defined: 69
-- Passing: 32
-- Not yet: 35
+- Passing: 34
+- Not yet: 33
 
 ## Acceptance tests
 
@@ -32,8 +32,8 @@ needs every row passing.
 | QA-010 | Same photo on two runs | Duplicate flagged | M7 | e2e/m7-evidence.spec.ts; supabase/tests/database/120-evidence-capture.test.sql | passing (local, desktop-chromium and pixel-7, Dec 14, 2026) |
 | QA-011 | Connection drops during upload | Upload recovers; nothing lost | M7 | e2e/m7-evidence.spec.ts | passing (local, desktop-chromium and pixel-7, Dec 14, 2026) |
 | QA-012 | AI provider down | Evidence kept; human review works | M7 | e2e/m7-evidence.spec.ts; supabase/tests/database/120-evidence-capture.test.sql; apps/worker/src/jobs/ai-review.test.ts | passing (local, desktop-chromium and pixel-7, Dec 14, 2026) |
-| QA-013 | Observation window crosses DST or time zone | Correct window | M8 | — | not yet |
-| QA-014 | One observation missed | Recorded as missed; later ones valid | M8 | — | not yet |
+| QA-013 | Observation window crosses DST or time zone | Correct window | M8 | supabase/tests/database/130-schedule.test.sql | passing at database level (local, Dec 14, 2026) |
+| QA-014 | One observation missed | Recorded as missed; later ones valid | M8 | e2e/m8-schedule.spec.ts; supabase/tests/database/130-schedule.test.sql | passing (local, desktop-chromium and pixel-7, Dec 14, 2026) |
 | QA-015 | Two reviewers approve at once | One approval, one earning | M10 | supabase/tests/database/070-review-money-releases.test.sql | passing at database level (CI, Dec 11, 2026) |
 | QA-016 | Double-click on payment release | One payment | M11 | — | not yet |
 | QA-017 | Paid data later invalidated | Auditable reconciliation | M11 | — | not yet |
@@ -53,7 +53,7 @@ needs every row passing.
 | QA-031 | Publish a real program without expert approval | Publishing blocked | M4 | e2e/m4-designer.spec.ts; supabase/tests/database/090-designer.test.sql | passing (CI, Dec 11, 2026) |
 | QA-032 | Assign a program to an unqualified manufacturer | Blocked, or escalated with a second approver | M5 | e2e/m5-manufacturers.spec.ts; supabase/tests/database/100-manufacturers-agreements.test.sql | passing (local, desktop-chromium and pixel-7, Dec 11, 2026) |
 | QA-033 | Design where site and treatment are fully confounded | Warning shown; acknowledgement required | M4 | e2e/m4-designer.spec.ts; supabase/tests/database/090-designer.test.sql | passing (CI, Dec 11, 2026) |
-| QA-034 | Observation submitted after the late limit | Kept as unscheduled; the missed observation unchanged | M8 | supabase/tests/database/060-work.test.sql | passing at database level (CI, Dec 11, 2026) |
+| QA-034 | Observation submitted after the late limit | Kept as unscheduled; the missed observation unchanged | M8 | e2e/m8-schedule.spec.ts; supabase/tests/database/130-schedule.test.sql; supabase/tests/database/060-work.test.sql | passing (local, desktop-chromium and pixel-7, Dec 14, 2026) |
 | QA-035 | Invalidate a record that's in a delivered release | Affected releases and buyers identified; correction case opened | M12 | — | not yet |
 | QA-036 | Rebuild a release from its pinned source revisions | Files and checksums match the original manifest | M12 | packages/domain/src/release.test.ts; e2e/m3-vertical-slice.spec.ts | not yet (M3 baseline passing; full test in M12) |
 | QA-037 | Release declared for AI training without that right | Blocked for that use | M12 | — | not yet |

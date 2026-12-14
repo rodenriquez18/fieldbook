@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { SyntheticMarker } from '@/components/ui/synthetic-marker';
 import { ObservationForm, type ObservationVariable } from './observation-form';
 import { SampleActions } from './sample-actions';
+import { UnscheduledCheck } from './unscheduled-check';
 import { requireActiveUser } from '@/lib/auth/session';
 import type { Tone } from '@/lib/status';
 import { createClient } from '@/lib/supabase/server';
@@ -103,6 +104,11 @@ export default async function SamplePage({
   const formVars: ObservationVariable[] = (variables ?? [])
     .filter((v) => (open?.observation_templates?.variable_keys ?? []).includes(v.key))
     .map((v) => toFormVariable(v));
+  // An unscheduled check offers every observation variable; values are optional except one.
+  const unscheduledVars: ObservationVariable[] = (variables ?? []).map((v) => {
+    const f = toFormVariable(v);
+    return { ...f, config: { ...f.config, required: false } };
+  });
   const canRecord = user.memberships.some(
     (m) =>
       m.organizationKind === 'manufacturer' &&
@@ -215,6 +221,32 @@ export default async function SamplePage({
                 </Link>
               </>
             )}
+          </section>
+        )}
+
+        {sample.status === 'active' && canRecord && scanMethod && (
+          <section aria-labelledby="unscheduled" className="flex flex-col gap-3">
+            <h2 id="unscheduled" className="text-title font-semibold">
+              {t('unscheduledTitle')}
+            </h2>
+            <p className="text-dense text-ink-muted">
+              {open ? '' : `${t('nothingDue')} `}
+              {t('unscheduledHelp')}
+            </p>
+            <UnscheduledCheck startOpen={!open}>
+              <GuidelinesGate versionId={sample.runs?.protocol_version_id ?? ''} userId={user.id}>
+                <ObservationForm
+                  userId={user.id}
+                  observationId={null}
+                  runId={sample.run_id}
+                  sampleId={sample.id}
+                  scanMethod={scanMethod}
+                  variables={unscheduledVars}
+                  photoRequired={false}
+                  photoProtocol={sample.runs?.protocol_versions?.photo_protocol ?? ''}
+                />
+              </GuidelinesGate>
+            </UnscheduledCheck>
           </section>
         )}
 
