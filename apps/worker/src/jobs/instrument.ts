@@ -28,7 +28,7 @@ export const MAX_ROWS = 100_000;
 
 /** Split delimited text into rows, honouring double-quoted fields. */
 export function splitRows(text: string): string[][] {
-  const body = text.replace(/^﻿/, '');
+  const body = text.replace(/^\uFEFF/, '');
   const firstLine = body.split(/\r?\n/).find((l) => l.trim() && !l.startsWith('#')) ?? '';
   const counts = [',', ';', '\t'].map((d) => [d, firstLine.split(d).length] as const);
   const delimiter = counts.reduce((a, b) => (b[1] > a[1] ? b : a))[0];
@@ -98,12 +98,12 @@ export function readTime(raw: string, timeZone: string): string | null {
       s,
     );
   if (!m) return null;
-  const [, y, mo, d, h, mi, sec = '0', frac = '', zone] = m;
+  const [, y = '', mo = '', d = '', h = '', mi = '', sec = '0', frac = '', zone] = m;
   if (zone) {
     const t = Date.parse(s.replace(' ', 'T'));
     return Number.isNaN(t) ? null : new Date(t).toISOString();
   }
-  const naive = Date.UTC(+y!, +mo! - 1, +d!, +h!, +mi!, +sec, Math.round(Number(frac || 0) * 1000));
+  const naive = Date.UTC(+y, +mo - 1, +d, +h, +mi, +sec, Math.round(Number(frac || 0) * 1000));
   // Two passes settle the offset around daylight-saving changes.
   let utc = naive - zoneOffsetMs(naive, timeZone);
   utc = naive - zoneOffsetMs(utc, timeZone);
@@ -136,8 +136,9 @@ export function parseInstrumentFile(
     at: index(c.column),
     readings: [] as [string, number][],
   }));
-  for (let r = 1; r < rows.length; r++) {
-    const row = rows[r]!;
+  for (const [i, row] of rows.entries()) {
+    if (i === 0) continue;
+    const r = i;
     const at = readTime(row[ti] ?? '', timeZone);
     if (!at)
       return {
