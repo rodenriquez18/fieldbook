@@ -75,7 +75,7 @@ do $$ declare p text; begin
 end $$;
 reset role;
 
-select plan(59);
+select plan(60);
 
 -- ===================== Deposits become payable on acceptance =====================
 select is(pg_temp.outstanding('941'), 30000::bigint, 'the deposit is payable once the agreement is accepted');
@@ -129,6 +129,9 @@ select is((select amount_minor from public.ledger_entries where idempotency_key 
 select pg_temp.act_as(pg_temp.id('df_approver2'));
 select throws_like($$ select public.release_payment(pg_temp.id('pay1'), gen_random_uuid(), 'REF-1') $$, '%only finance%',
   'QA-066: a non-finance user can''t release');
+select pg_temp.act_as(pg_temp.id('df_finance'), 'aal1');
+select throws_like($$ select public.release_payment(pg_temp.id('pay1'), gen_random_uuid(), 'REF-1') $$, '%only finance%',
+  'finance without two-step sign-in can''t release');
 select pg_temp.act_as(pg_temp.id('df_finance'));
 select throws_like($$ select public.release_payment(pg_temp.id('pay1'), gen_random_uuid(), 'REF-941-1') $$, '%proof of transfer%',
   'QA-066: release without proof of transfer is refused');

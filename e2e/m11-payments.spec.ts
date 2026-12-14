@@ -30,7 +30,7 @@ async function signedIn(browser: Browser, email: string, path: string) {
   return page;
 }
 
-/** Payment approvers must set up two-step sign-in before anything else. */
+/** Payment approvers and finance must set up two-step sign-in before anything else. */
 async function withTwoStep(browser: Browser, email: string, path: string): Promise<Page> {
   const page = await signedIn(browser, email, path);
   await expect(page).toHaveURL(/\/mfa$/);
@@ -160,7 +160,7 @@ test('invoice, approval with a second approver, release with proof, confirmation
   await expect(appr2.getByText('Approved: waiting for finance')).toBeVisible({ timeout: 15_000 });
 
   // QA-066: finance releases only with proof and reference.
-  const fin = await signedIn(browser, finance.email, `/payments/${assignment.id}`);
+  const fin = await withTwoStep(browser, finance.email, `/payments/${assignment.id}`);
   await fin.getByRole('button', { name: 'Mark as released' }).click();
   await expect(fin.getByText('Upload the proof of transfer.')).toBeVisible();
   await fin.getByLabel('Proof of transfer (PDF, JPEG or PNG)').setInputFiles({

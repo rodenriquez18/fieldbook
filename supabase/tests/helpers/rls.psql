@@ -65,9 +65,10 @@ begin
   delete from public.dataset_releases;
   delete from public.org_notices;
   delete from public.reconciliation_items;
-  update public.payments set invoice_document_id = null, proof_document_id = null;
-  delete from public.payment_documents;
+  -- Payments and their documents refer to each other: unlink the documents, then delete both.
+  update public.payment_documents set payment_id = null;
   delete from public.payments;
+  delete from public.payment_documents;
   delete from public.payment_settings;
   delete from public.ledger_entries;
   delete from public.simulation_ledger_entries;
