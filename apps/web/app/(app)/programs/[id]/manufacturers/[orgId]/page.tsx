@@ -92,7 +92,7 @@ export default async function QualificationPage({
       .limit(1),
     supabase
       .from('assignments')
-      .select('id, runs ( id, code, stage, rate_minor, currency, terms_version )')
+      .select('id, runs ( id, code, stage, currency, terms_version )')
       .eq('program_id', id)
       .eq('organization_id', orgId)
       .maybeSingle(),
@@ -119,6 +119,15 @@ export default async function QualificationPage({
   const escalations = items.flatMap((i) => i.escalations.map((e) => ({ ...e, item: i })));
   const check = checks?.[0];
   const waiting = (agreements ?? []).find((a) => !a.agreement_acceptances && !a.withdrawn_at);
+  // Rates come through a function that applies earnings visibility (QA-030).
+  const { data: moneyRows } = assignment
+    ? await supabase.rpc('assignment_money', { p_assignment: assignment.id })
+    : { data: [] };
+  const rates = new Map(
+    (moneyRows ?? []).flatMap((m) =>
+      m.run_id && m.rate_minor !== null ? [[m.run_id, m.rate_minor]] : [],
+    ),
+  );
   const money = (m: number, c: string) =>
     format.number(m / (['JPY', 'KRW', 'VND', 'CLP', 'ISK'].includes(c) ? 1 : 100), {
       style: 'currency',
@@ -393,10 +402,10 @@ export default async function QualificationPage({
                   <Link href={`/runs/${r.id}`} className="text-accent underline">
                     {r.code}
                   </Link>
-                  {r.rate_minor !== null && r.currency && (
+                  {rates.get(r.id) !== undefined && r.currency && (
                     <span className="text-ink-muted">
                       {' '}
-                      · {money(r.rate_minor, r.currency)} (v{r.terms_version})
+                      · {money(rates.get(r.id) ?? 0, r.currency)} (v{r.terms_version})
                     </span>
                   )}
                 </li>

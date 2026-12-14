@@ -13,8 +13,8 @@ needs every row passing.
 ## Summary
 
 - Defined: 69
-- Passing: 42
-- Not yet: 25
+- Passing: 53
+- Not yet: 14
 
 ## Acceptance tests
 
@@ -35,8 +35,8 @@ needs every row passing.
 | QA-013 | Observation window crosses DST or time zone | Correct window | M8 | supabase/tests/database/130-schedule.test.sql | passing at database level (local, Dec 14, 2026) |
 | QA-014 | One observation missed | Recorded as missed; later ones valid | M8 | e2e/m8-schedule.spec.ts; supabase/tests/database/130-schedule.test.sql | passing (local, desktop-chromium and pixel-7, Dec 14, 2026) |
 | QA-015 | Two reviewers approve at once | One approval, one earning | M10 | supabase/tests/database/070-review-money-releases.test.sql | passing at database level (CI, Dec 11, 2026) |
-| QA-016 | Double-click on payment release | One payment | M11 | — | not yet |
-| QA-017 | Paid data later invalidated | Auditable reconciliation | M11 | — | not yet |
+| QA-016 | Double-click on payment release | One payment | M11 | supabase/tests/database/170-payments.test.sql | passing at database level (local, Dec 14, 2026) |
+| QA-017 | Paid data later invalidated | Auditable reconciliation | M11 | supabase/tests/database/170-payments.test.sql | passing at database level (local, Dec 14, 2026) |
 | QA-018 | Release spans protocol versions | Versions and units correct | M12 | — | not yet |
 | QA-019 | Evidence still carries identifying metadata | Release blocked | M12 | — | not yet |
 | QA-020 | Incomplete run with useful observations | Exportable under the partial-data policy | M12 | — | not yet |
@@ -45,11 +45,11 @@ needs every row passing.
 | QA-023 | Camera permission denied on iPhone | Usable fallback | M7 | e2e/m7-evidence.spec.ts | passing (local, desktop-chromium and pixel-7, camera refused; Dec 14, 2026) |
 | QA-024 | Approved measurement corrected | Old, new, actor and reason traceable | M10 | e2e/m10-review.spec.ts; supabase/tests/database/160-review-controls.test.sql | passing (local e2e and pgTAP, Dec 14, 2026) |
 | QA-025 | Agreement amended mid-program | Correct versions and continuation rules | M5 | supabase/tests/database/100-manufacturers-agreements.test.sql | passing at database level (local, Dec 11, 2026) |
-| QA-026 | Safety stop reached | Aborted for safety; verified incident earns the full rate | M11 | — | not yet |
-| QA-027 | Deposit agreed, program completes | Deposit offset correctly in the final payment | M11 | — | not yet |
+| QA-026 | Safety stop reached | Aborted for safety; verified incident earns the full rate | M11 | supabase/tests/database/170-payments.test.sql | passing at database level (local, Dec 14, 2026) |
+| QA-027 | Deposit agreed, program completes | Deposit offset correctly in the final payment | M11 | supabase/tests/database/170-payments.test.sql | passing at database level (local, Dec 14, 2026) |
 | QA-028 | Instrument file shows a temperature spike | Excursion flagged against the target | M9 | e2e/m9-instruments.spec.ts; supabase/tests/database/140-measurements-instruments.test.sql; apps/worker/src/jobs/instrument.test.ts | passing (local e2e and pgTAP, Dec 14, 2026) |
 | QA-029 | Random evidence request expires unanswered | Run flagged for audit | M10 | e2e/m10-review.spec.ts; supabase/tests/database/160-review-controls.test.sql; apps/worker/src/jobs/schedule.test.ts | passing (local e2e and pgTAP, Dec 14, 2026) |
-| QA-030 | Operator without earnings visibility | Contract values hidden | M11 | — | not yet |
+| QA-030 | Operator without earnings visibility | Contract values hidden | M11 | supabase/tests/database/170-payments.test.sql | passing at database level (local, Dec 14, 2026) |
 | QA-031 | Publish a real program without expert approval | Publishing blocked | M4 | e2e/m4-designer.spec.ts; supabase/tests/database/090-designer.test.sql | passing (CI, Dec 11, 2026) |
 | QA-032 | Assign a program to an unqualified manufacturer | Blocked, or escalated with a second approver | M5 | e2e/m5-manufacturers.spec.ts; supabase/tests/database/100-manufacturers-agreements.test.sql | passing (local, desktop-chromium and pixel-7, Dec 11, 2026) |
 | QA-033 | Design where site and treatment are fully confounded | Warning shown; acknowledgement required | M4 | e2e/m4-designer.spec.ts; supabase/tests/database/090-designer.test.sql | passing (CI, Dec 11, 2026) |
@@ -59,12 +59,12 @@ needs every row passing.
 | QA-037 | Release declared for AI training without that right | Blocked for that use | M12 | — | not yet |
 | QA-038 | Edit a locked model prediction after outcomes are recorded | Blocked; any new prediction is a separate record | M4 | e2e/m4-designer.spec.ts; supabase/tests/database/050-programs-contracts.test.sql | passing (CI, Dec 11, 2026) |
 | QA-039 | Held-out evaluation records in a training release | Blocked, or allowed only with a recorded exception | M12 | — | not yet |
-| QA-040 | Deposit exceeds final verified earnings | Correct balance owed generated | M11 | — | not yet |
-| QA-041 | Agreement rate changes after a run was produced | Original rate kept for that run | M11 | — | not yet |
+| QA-040 | Deposit exceeds final verified earnings | Correct balance owed generated | M11 | supabase/tests/database/170-payments.test.sql | passing at database level (local, Dec 14, 2026) |
+| QA-041 | Agreement rate changes after a run was produced | Original rate kept for that run | M11 | supabase/tests/database/170-payments.test.sql | passing at database level (local, Dec 14, 2026) |
 | QA-042 | Connection lost during submission | Data kept; status shows "Saved on this device," not "Received" | M6 | e2e/m6-operator.spec.ts | passing (local, desktop-chromium and pixel-7, Dec 14, 2026) |
 | QA-043 | Operator signs out of a shared device with drafts | Next user can't see or submit them | M6 | e2e/m6-operator.spec.ts | passing (local, desktop-chromium and pixel-7, Dec 14, 2026) |
 | QA-044 | Manufacturer requests another company's evidence by storage path | Access denied | M7 | e2e/m7-evidence.spec.ts; supabase/tests/database/120-evidence-capture.test.sql | passing (local, desktop-chromium and pixel-7, Dec 14, 2026) |
-| QA-045 | Non-approver calls payment approval through the API | Denied | M11 | — | not yet |
+| QA-045 | Non-approver calls payment approval through the API | Denied | M11 | supabase/tests/database/170-payments.test.sql | passing at database level (local, Dec 14, 2026) |
 | QA-046 | Worker crashes after a job's side effects, before acknowledging | Retry doesn't repeat side effects | M1 | apps/worker/src/queue.integration.test.ts; apps/worker/src/runner.test.ts; supabase/tests/database/030-job-queue.test.sql | passing (CI on main, run 48652110763, Dec 10, 2026) |
 | QA-047 | Calibration expires during an active program | Affected measurements flagged; new runs paused | M9 | e2e/m9-instruments.spec.ts; supabase/tests/database/140-measurements-instruments.test.sql | passing (local e2e and pgTAP, Dec 14, 2026) |
 | QA-048 | Sample destroyed during measurement | Later observations Not applicable, with reason | M6 | e2e/m6-operator.spec.ts; supabase/tests/database/110-runs-operator.test.sql | passing (local, desktop-chromium and pixel-7, Dec 14, 2026) |
@@ -85,7 +85,7 @@ needs every row passing.
 | QA-063 | Slack message generated for a submission or payment | Contains only codes, counts, amount (payments channel) and a login link; no evidence, measurements, objectives or personal data | M10 | e2e/m10-review.spec.ts; supabase/tests/database/160-review-controls.test.sql; apps/worker/src/jobs/notify.test.ts | passing (local e2e, pgTAP and worker, Dec 14, 2026) |
 | QA-064 | Slack is down when an event happens | Notification job retries; Fieldbook work continues; no duplicate posts once Slack recovers | M10 | supabase/tests/database/160-review-controls.test.sql; apps/worker/src/jobs/notify.test.ts | passing at database and worker level (local, Dec 14, 2026) |
 | QA-065 | Someone tries to approve data or payment from Slack | No approval path exists outside the app; links require login and the right role | M10 | e2e/m10-review.spec.ts; supabase/tests/database/160-review-controls.test.sql | passing (local e2e and pgTAP, Dec 14, 2026) |
-| QA-066 | Payment marked Released without proof of transfer or reference, or by a non-finance user | Refused | M11 | — | not yet |
-| QA-067 | Payment released | Manufacturer gets email and in-app notices and can confirm receipt or dispute | M11 | — | not yet |
+| QA-066 | Payment marked Released without proof of transfer or reference, or by a non-finance user | Refused | M11 | supabase/tests/database/170-payments.test.sql | passing at database level (local, Dec 14, 2026) |
+| QA-067 | Payment released | Manufacturer gets email and in-app notices and can confirm receipt or dispute | M11 | supabase/tests/database/170-payments.test.sql; apps/worker/src/jobs/notice-email.test.ts | passing at database level (local, Dec 14, 2026) |
 | QA-068 | Synthetic program event | Posted only to #fieldbook-demo | M10 | e2e/m10-review.spec.ts; supabase/tests/database/160-review-controls.test.sql; apps/worker/src/jobs/notify.test.ts | passing (local e2e, pgTAP and worker, Dec 14, 2026) |
-| QA-069 | Agreement requires an invoice and none is uploaded | Payment can't be approved | M11 | — | not yet |
+| QA-069 | Agreement requires an invoice and none is uploaded | Payment can't be approved | M11 | supabase/tests/database/170-payments.test.sql | passing at database level (local, Dec 14, 2026) |

@@ -276,7 +276,7 @@ select isnt(pg_temp.accept(pg_temp.id('v2')), null, 'the owner accepts the amend
 select results_eq($$ select amount_minor from public.simulation_ledger_entries where run_id = pg_temp.id('run2') and kind = 'earned' $$,
   $$ values (100000::bigint) $$, 'QA-061: the waiting earning is recorded at the run''s locked rate once accepted');
 select isnt(public.commit_run(pg_temp.id('run4')), null, 'new runs start after acceptance');
-select results_eq($$ select rate_minor, terms_version from public.runs where id = pg_temp.id('run4') $$,
+select results_eq($$ select rate_minor, terms_version from public.run_rate(pg_temp.id('run4')) $$,
   $$ values (150000::bigint, 2) $$, 'QA-025: a new run takes the amended terms');
 reset role;
 
@@ -294,7 +294,7 @@ select throws_like($$ select public.accept_run_terms(pg_temp.id('chg3')) $$,
 reset role;
 select pg_temp.act_as(pg_temp.id('960.owner'));
 select lives_ok($$ select public.accept_run_terms(pg_temp.id('chg3')) $$, 'the owner accepts the change for run 3');
-select results_eq($$ select rate_minor, terms_version from public.runs where id = pg_temp.id('run3') $$,
+select results_eq($$ select rate_minor, terms_version from public.run_rate(pg_temp.id('run3')) $$,
   $$ values (150000::bigint, 2) $$, 'run 3 now has version 2 terms');
 select throws_like($$ select public.accept_run_terms(pg_temp.id('chg2')) $$,
   '%already has earnings%', 'a run with recorded earnings keeps its terms');

@@ -63,7 +63,12 @@ begin
   set local session_replication_role = replica;
   delete from public.release_items;
   delete from public.dataset_releases;
+  delete from public.org_notices;
+  delete from public.reconciliation_items;
+  update public.payments set invoice_document_id = null, proof_document_id = null;
+  delete from public.payment_documents;
   delete from public.payments;
+  delete from public.payment_settings;
   delete from public.ledger_entries;
   delete from public.simulation_ledger_entries;
   delete from public.expert_annotations;
@@ -112,6 +117,7 @@ begin
   delete from public.program_confidential;
   delete from public.programs;
   delete from public.device_checks;
+  update public.organizations set earnings_visible_to_members = false;
   delete from public.calibrations;
   delete from public.equipment;
   delete from public.manufacturer_capabilities;

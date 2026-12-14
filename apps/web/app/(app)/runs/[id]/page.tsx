@@ -35,7 +35,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
   const { data: run } = await supabase
     .from('runs')
     .select(
-      'id, code, stage, quality_status, expert_status, outcome, proposed_outcome, assigned_to, committed_at, rate_minor, currency, produced_at, protocol_version_id, program_id, assignments ( organization_id ), programs ( code, name, program_type ), design_conditions ( code, label, targets )',
+      'id, code, stage, quality_status, expert_status, outcome, proposed_outcome, assigned_to, committed_at, currency, produced_at, protocol_version_id, program_id, assignments ( organization_id ), programs ( code, name, program_type ), design_conditions ( code, label, targets )',
     )
     .eq('id', id)
     .maybeSingle();
@@ -159,6 +159,9 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
   const assignee = assignable.find((m) => m.user_id === run.assigned_to);
   const canRecord =
     roles.includes('operator') || roles.includes('supervisor') || roles.includes('company_owner');
+  // The locked rate, only for those who may see earnings (QA-030).
+  const { data: rateRows } = await supabase.rpc('run_rate', { p_run: id });
+  const rate = rateRows?.[0]?.rate_minor ?? null;
   const canCorrect =
     canRecord && ['pending_review', 'needs_correction', 'verified'].includes(run.quality_status);
   const dispute = (disputes ?? [])[0];
@@ -234,10 +237,10 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
           </section>
         )}
 
-        {run.stage !== 'planned' && run.rate_minor !== null && run.currency && (
+        {run.stage !== 'planned' && rate !== null && run.currency && (
           <p className="text-dense text-ink-muted">
             {t('lockedTerms', {
-              rate: format.number(run.rate_minor / 100, {
+              rate: format.number(rate / 100, {
                 style: 'currency',
                 currency: run.currency,
               }),
