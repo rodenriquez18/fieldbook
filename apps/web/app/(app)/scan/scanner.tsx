@@ -12,7 +12,7 @@ import { scanSample } from '@/lib/work/actions';
  * Camera scanning with jsQR, and a typed fallback that is flagged for review (spec: Fallbacks).
  * A short explanation comes before the browser's permission prompt.
  */
-export function Scanner() {
+export function Scanner({ expected }: { expected?: { id: string; code: string } | null }) {
   const t = useTranslations('Work.scan');
   const router = useRouter();
   const video = useRef<HTMLVideoElement>(null);
@@ -26,7 +26,7 @@ export function Scanner() {
     if (busy.current) return;
     busy.current = true;
     start(async () => {
-      const r = await scanSample(code, method);
+      const r = await scanSample(code, method, expected?.id ?? null);
       if (r.ok) {
         router.push(`/samples/${r.data.sampleId}?scan=${method}`);
       } else {
@@ -80,6 +80,11 @@ export function Scanner() {
 
   return (
     <div className="flex flex-col gap-6">
+      {expected && (
+        <p className="rounded-md border border-rule bg-surface p-3 text-body">
+          {t('expecting')} <span className="font-mono font-medium">{expected.code}</span>
+        </p>
+      )}
       <section className="flex flex-col gap-3">
         {camera === 'off' && (
           <>

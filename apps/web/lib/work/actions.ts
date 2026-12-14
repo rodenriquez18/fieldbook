@@ -123,17 +123,27 @@ export async function logProduction(input: {
   return r;
 }
 
+/**
+ * Scan a label. With `expectedSampleId` (the task being worked on), another sample is refused
+ * before anything is recorded and the message names both (QA-008).
+ */
 export async function scanSample(
   code: string,
   method: 'camera' | 'typed',
+  expectedSampleId?: string | null,
 ): Promise<ActionResult<{ sampleId: string; observationId: string | null }>> {
   const parsed = z
-    .object({ code: z.string().trim().min(3).max(40), method: z.enum(['camera', 'typed']) })
-    .safeParse({ code, method });
+    .object({
+      code: z.string().trim().min(3).max(40),
+      method: z.enum(['camera', 'typed']),
+      expected: uuid.nullable(),
+    })
+    .safeParse({ code, method, expected: expectedSampleId ?? null });
   if (!parsed.success) return invalid();
   const r = await rpc<{ sample_id: string; open_observation_id: string | null }[]>('scan_sample', {
     p_code: parsed.data.code,
     p_method: parsed.data.method,
+    p_expected_sample: parsed.data.expected,
   });
   if (!r.ok) return r;
   const row = r.data[0];

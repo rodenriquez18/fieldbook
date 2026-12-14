@@ -4,9 +4,9 @@ import { labelsPdf } from '@/lib/work/labels';
 import { createClient } from '@/lib/supabase/server';
 
 /** The run's sample labels as a PDF. Read as the signed-in user: RLS decides who may print. */
-export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  await requireActiveUser();
+  const user = await requireActiveUser();
   const supabase = await createClient();
   const { data: run } = await supabase
     .from('runs')
@@ -16,6 +16,17 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     .eq('id', id)
     .maybeSingle();
   if (!run || run.samples.length === 0) return new NextResponse('Not found', { status: 404 });
+  // The first print is part of logging the run; a reprint needs a supervisor and is logged on every
+  // sample (spec: Fallbacks). Staff only view labels, so nothing is recorded for them.
+  const recorder = user.memberships.some((m) => m.organizationKind === 'manufacturer');
+  if (recorder) {
+    const reason = request.nextUrl.searchParams.get('reason')?.slice(0, 200) ?? null;
+    const { error } = await supabase.rpc('record_label_print', {
+      p_run: id,
+      ...(reason ? { p_reason: reason } : {}),
+    });
+    if (error) return new NextResponse(error.message, { status: 403 });
+  }
   const next = (sampleId: string) => {
     const due = run.observations
       .filter(

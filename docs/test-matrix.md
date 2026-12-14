@@ -13,8 +13,8 @@ needs every row passing.
 ## Summary
 
 - Defined: 69
-- Passing: 22
-- Not yet: 45
+- Passing: 27
+- Not yet: 40
 
 ## Acceptance tests
 
@@ -27,8 +27,8 @@ needs every row passing.
 | QA-005 | Failed experiment with complete evidence | Verifiable, payable, exportable | M10 | e2e/m3-vertical-slice.spec.ts; supabase/tests/database/070-review-money-releases.test.sql | passing (CI, desktop-chromium and pixel-7, Dec 11, 2026) |
 | QA-006 | Actual condition differs from target | Actual kept; deviation flagged | M6 | supabase/tests/database/060-work.test.sql | passing at database level (CI, Dec 11, 2026) |
 | QA-007 | Out-of-range observation | Preserved with note and review | M6 | supabase/tests/database/060-work.test.sql | passing at database level (CI, Dec 11, 2026) |
-| QA-008 | Operator scans another run's sample | Mismatch caught before submission | M6 | — | not yet |
-| QA-009 | One batch split into several samples | Each keeps its own history | M6 | — | not yet |
+| QA-008 | Operator scans another run's sample | Mismatch caught before submission | M6 | e2e/m6-operator.spec.ts; supabase/tests/database/110-runs-operator.test.sql | passing (local, desktop-chromium and pixel-7, Dec 14, 2026) |
+| QA-009 | One batch split into several samples | Each keeps its own history | M6 | e2e/m6-operator.spec.ts; supabase/tests/database/110-runs-operator.test.sql | passing (local, desktop-chromium and pixel-7, Dec 14, 2026) |
 | QA-010 | Same photo on two runs | Duplicate flagged | M7 | — | not yet |
 | QA-011 | Connection drops during upload | Upload recovers; nothing lost | M7 | — | not yet |
 | QA-012 | AI provider down | Evidence kept; human review works | M7 | — | not yet |
@@ -61,13 +61,13 @@ needs every row passing.
 | QA-039 | Held-out evaluation records in a training release | Blocked, or allowed only with a recorded exception | M12 | — | not yet |
 | QA-040 | Deposit exceeds final verified earnings | Correct balance owed generated | M11 | — | not yet |
 | QA-041 | Agreement rate changes after a run was produced | Original rate kept for that run | M11 | — | not yet |
-| QA-042 | Connection lost during submission | Data kept; status shows "Saved on this device," not "Received" | M6 | — | not yet |
-| QA-043 | Operator signs out of a shared device with drafts | Next user can't see or submit them | M6 | — | not yet |
+| QA-042 | Connection lost during submission | Data kept; status shows "Saved on this device," not "Received" | M6 | e2e/m6-operator.spec.ts | passing (local, desktop-chromium and pixel-7, Dec 14, 2026) |
+| QA-043 | Operator signs out of a shared device with drafts | Next user can't see or submit them | M6 | e2e/m6-operator.spec.ts | passing (local, desktop-chromium and pixel-7, Dec 14, 2026) |
 | QA-044 | Manufacturer requests another company's evidence by storage path | Access denied | M7 | — | not yet |
 | QA-045 | Non-approver calls payment approval through the API | Denied | M11 | — | not yet |
 | QA-046 | Worker crashes after a job's side effects, before acknowledging | Retry doesn't repeat side effects | M1 | apps/worker/src/queue.integration.test.ts; apps/worker/src/runner.test.ts; supabase/tests/database/030-job-queue.test.sql | passing (CI on main, run 48652110763, Dec 10, 2026) |
 | QA-047 | Calibration expires during an active program | Affected measurements flagged; new runs paused | M9 | — | not yet |
-| QA-048 | Sample destroyed during measurement | Later observations Not applicable, with reason | M6 | — | not yet |
+| QA-048 | Sample destroyed during measurement | Later observations Not applicable, with reason | M6 | e2e/m6-operator.spec.ts; supabase/tests/database/110-runs-operator.test.sql | passing (local, desktop-chromium and pixel-7, Dec 14, 2026) |
 | QA-049 | Confidential identifier inside an instrument attachment | Disclosure prevented; release blocked | M12 | — | not yet |
 | QA-050 | Admin tries to delete approved audit history | Blocked | M1 | supabase/tests/database/020-audit-log.test.sql | passing (CI on main, run 48652110763, Dec 10, 2026) |
 | QA-051 | Two admins try to override a hard blocker (safety, agreement, data rights, equipment, hazardous-work personnel, storage) | No override path in the UI, API or database; assignment stays locked | M5 | e2e/m5-manufacturers.spec.ts; supabase/tests/database/050-programs-contracts.test.sql; supabase/tests/database/100-manufacturers-agreements.test.sql | passing (local, desktop-chromium and pixel-7, Dec 11, 2026) |

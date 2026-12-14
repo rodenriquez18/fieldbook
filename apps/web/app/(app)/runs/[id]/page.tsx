@@ -8,6 +8,10 @@ import { Measure } from '@/components/ui/measure';
 import { SyntheticMarker } from '@/components/ui/synthetic-marker';
 import { ActionButtonCommit } from './commit';
 import { OutcomeForm } from './outcome-form';
+import { IncidentForm } from './incident-form';
+import { ActionForm } from '@/components/design/action-form';
+import { Hidden, Select } from '@/components/design/inputs';
+import { reassignRun } from '@/lib/work/custody-actions';
 import { ProductionForm, type ProductionVariable } from './production-form';
 import { requireActiveUser } from '@/lib/auth/session';
 import { OUTCOME_TONE, QUALITY_TONE } from '@/lib/status';
@@ -25,7 +29,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
   const { data: run } = await supabase
     .from('runs')
     .select(
-      'id, code, stage, quality_status, outcome, proposed_outcome, committed_at, rate_minor, currency, produced_at, protocol_version_id, program_id, assignments ( organization_id ), programs ( code, name, program_type ), design_conditions ( code, label, targets )',
+      'id, code, stage, quality_status, outcome, proposed_outcome, assigned_to, committed_at, rate_minor, currency, produced_at, protocol_version_id, program_id, assignments ( organization_id ), programs ( code, name, program_type ), design_conditions ( code, label, targets )',
     )
     .eq('id', id)
     .maybeSingle();
@@ -35,35 +39,58 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
   const canCommit = roles.includes('company_owner') || roles.includes('supervisor');
   const synthetic = run.programs?.program_type !== 'real';
 
-  const [{ data: variables }, { data: measurements }, { data: samples }, { data: agreement }] =
-    await Promise.all([
-      supabase
-        .from('variables')
-        .select(FORM_VARIABLE_COLUMNS)
-        .eq('protocol_version_id', run.protocol_version_id)
-        .in('stage', ['setup', 'production'])
-        .order('sort_order'),
-      supabase
-        .from('measurements')
-        .select(
-          'id, variable_id, target_value, value_number, value_boolean, value_text, unit, note, outside_tolerance, out_of_expected_range',
-        )
-        .eq('run_id', id)
-        .is('observation_id', null),
-      supabase
-        .from('samples')
-        .select('id, code, status, storage_condition')
-        .eq('run_id', id)
-        .order('sample_number'),
-      supabase
-        .from('agreements')
-        .select('id, agreement_acceptances ( id )')
-        .eq('program_id', run.program_id)
-        .eq('organization_id', org ?? '')
-        .order('version', { ascending: false })
-        .limit(1)
-        .maybeSingle(),
-    ]);
+  const [
+    { data: variables },
+    { data: measurements },
+    { data: samples },
+    { data: agreement },
+    { data: incidents },
+    { data: members },
+  ] = await Promise.all([
+    supabase
+      .from('variables')
+      .select(FORM_VARIABLE_COLUMNS)
+      .eq('protocol_version_id', run.protocol_version_id)
+      .in('stage', ['setup', 'production'])
+      .order('sort_order'),
+    supabase
+      .from('measurements')
+      .select(
+        'id, variable_id, target_value, value_number, value_boolean, value_text, unit, note, outside_tolerance, out_of_expected_range',
+      )
+      .eq('run_id', id)
+      .is('observation_id', null),
+    supabase
+      .from('samples')
+      .select('id, code, status, storage_condition')
+      .eq('run_id', id)
+      .order('sample_number'),
+    supabase
+      .from('agreements')
+      .select('id, agreement_acceptances ( id )')
+      .eq('program_id', run.program_id)
+      .eq('organization_id', org ?? '')
+      .order('version', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    supabase
+      .from('incidents')
+      .select('id, what_happened, actions_taken, safety_stop, reported_at')
+      .eq('run_id', id)
+      .order('reported_at', { ascending: false }),
+    // People of this company who can be given the run (supervisors reassign it).
+    supabase
+      .from('memberships')
+      .select('user_id, status, profiles ( email, full_name ), membership_roles ( role )')
+      .eq('organization_id', org ?? '')
+      .eq('status', 'active'),
+  ]);
+  const assignable = (members ?? []).filter((m) =>
+    m.membership_roles.some((r) => ['operator', 'supervisor', 'company_owner'].includes(r.role)),
+  );
+  const assignee = assignable.find((m) => m.user_id === run.assigned_to);
+  const canRecord =
+    roles.includes('operator') || roles.includes('supervisor') || roles.includes('company_owner');
   const targets = (run.design_conditions?.targets ?? {}) as Record<string, number>;
   const formVariables: ProductionVariable[] = (variables ?? []).map((v) =>
     toFormVariable(v, targets),
@@ -231,6 +258,28 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
                   {t('scanLabels')}
                 </Link>
               </div>
+              {canCommit && (
+                <form
+                  method="get"
+                  action={`/runs/${run.id}/labels`}
+                  className="flex flex-wrap items-end gap-3"
+                >
+                  <label className="flex flex-col gap-1 text-dense font-medium">
+                    {t('reprintReason')}
+                    <input
+                      name="reason"
+                      required
+                      className="h-10 rounded-sm border border-rule-strong bg-surface px-3 text-body font-normal"
+                    />
+                  </label>
+                  <button
+                    type="submit"
+                    className="h-10 rounded-sm border border-rule-strong bg-surface px-4 text-dense font-medium"
+                  >
+                    {t('reprint')}
+                  </button>
+                </form>
+              )}
             </section>
 
             <section className="flex flex-col gap-3">
@@ -239,6 +288,76 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
               <OutcomeForm runId={run.id} current={run.proposed_outcome} />
             </section>
           </>
+        )}
+
+        {run.committed_at && (
+          <section aria-labelledby="incidents" className="flex flex-col gap-3">
+            <h2 id="incidents" className="text-title font-semibold">
+              {t('incident.title')}
+            </h2>
+            <p className="text-dense text-ink-muted">{t('incident.help')}</p>
+            {(incidents ?? []).length > 0 && (
+              <ul className="divide-y divide-rule rounded-md border border-rule bg-surface">
+                {(incidents ?? []).map((i) => (
+                  <li key={i.id} className="flex flex-col gap-1 px-4 py-3">
+                    <span className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-body">{i.what_happened}</span>
+                      {i.safety_stop && <Badge tone="bad">{t('incident.safetyBadge')}</Badge>}
+                    </span>
+                    {i.actions_taken && (
+                      <span className="text-dense text-ink-muted">{i.actions_taken}</span>
+                    )}
+                    <span className="text-dense text-ink-muted">
+                      {format.dateTime(new Date(i.reported_at), {
+                        dateStyle: 'medium',
+                        timeStyle: 'short',
+                      })}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {canRecord && (
+              <details className="rounded-md border border-rule bg-surface p-4">
+                <summary className="min-h-11 cursor-pointer text-body font-medium">
+                  {t('incident.open')}
+                </summary>
+                <div className="pt-3">
+                  <IncidentForm runId={run.id} />
+                </div>
+              </details>
+            )}
+          </section>
+        )}
+
+        {canCommit && (
+          <section aria-labelledby="assign" className="flex flex-col gap-3">
+            <h2 id="assign" className="text-title font-semibold">
+              {t('assign.title')}
+            </h2>
+            <p className="text-dense text-ink-muted">
+              {assignee
+                ? t('assign.current', {
+                    name: assignee.profiles?.full_name || assignee.profiles?.email || '',
+                  })
+                : t('assign.nobody')}
+            </p>
+            <ActionForm action={reassignRun} submitLabel={t('assign.button')}>
+              <Hidden values={{ runId: run.id }} />
+              <Select
+                label={t('assign.person')}
+                name="userId"
+                defaultValue={run.assigned_to ?? ''}
+                options={[
+                  { value: '', label: t('assign.none') },
+                  ...assignable.map((m) => ({
+                    value: m.user_id,
+                    label: m.profiles?.full_name || m.profiles?.email || m.user_id,
+                  })),
+                ]}
+              />
+            </ActionForm>
+          </section>
         )}
       </div>
     </>
