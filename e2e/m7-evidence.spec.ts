@@ -124,6 +124,9 @@ test('fallback camera, dropped upload, duplicates, AI unavailable, storage acces
 
   // QA-023 + QA-011: camera refused; the picked photo's upload drops once, then resumes by itself.
   const op = await deniedCameraPage(browser);
+  const consoleLines: string[] = [];
+  op.on('console', (m) => consoleLines.push(`${m.type()}: ${m.text()}`.slice(0, 300)));
+  op.on('pageerror', (err) => consoleLines.push(`pageerror: ${err.message}`.slice(0, 300)));
   await signInAs(op, a.operator.email, '/today');
   const photo = await testPhoto(op);
   let dropped = 0;
@@ -138,7 +141,17 @@ test('fallback camera, dropped upload, duplicates, AI unavailable, storage acces
   await observeWithPickedPhoto(op, a.sampleCode, photo);
   if (dropUpload) await expect(op.getByText('Saved on this device').first()).toBeVisible();
   const received = op.getByRole('status').filter({ hasText: 'It is safe to leave this screen.' });
-  await expect(received).toBeVisible({ timeout: 45_000 });
+  try {
+    await expect(received).toBeVisible({ timeout: 45_000 });
+  } catch (e) {
+    // Diagnostics for CI (artifacts aren't always reachable): what the screen and console said.
+    console.log(
+      'M7 DIAG screen:',
+      await op.getByRole('region', { name: 'Day 0 observation' }).innerText(),
+    );
+    console.log('M7 DIAG console:', consoleLines.join(' | '));
+    throw e;
+  }
   expect(dropped).toBe(dropUpload ? 1 : 0);
   await expectNoA11yViolations(op);
   const aEvidence = must(
