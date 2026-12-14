@@ -1,7 +1,7 @@
 'use client';
 
 import { useFormatter, useTranslations } from 'next-intl';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Camera } from '@/components/work/camera';
@@ -46,8 +46,11 @@ export function ObservationForm(props: {
   const [message, setMessage] = useState<string | null>(null);
   const [pendingItem, setPendingItem] = useState<OutboxItem | null>(null);
 
+  const inFlight = useRef(false);
   const attempt = useCallback(
     async (item: OutboxItem) => {
+      if (inFlight.current) return;
+      inFlight.current = true;
       setState('sending');
       setProgress(0);
       const r = await send(props.userId, item, setProgress);
@@ -61,10 +64,23 @@ export function ObservationForm(props: {
       } else {
         setState('saved_on_device');
         setMessage(r.retry ? t('willRetry') : r.message);
+        setRetryable(r.retry);
       }
+      inFlight.current = false;
     },
     [props.userId, t],
   );
+  const [retryable, setRetryable] = useState(true);
+
+  // A dropped upload resumes by itself every 15 seconds while online (QA-011); each step is
+  // idempotent, so a retry continues where the last attempt stopped and never duplicates.
+  useEffect(() => {
+    if (!pendingItem || state !== 'saved_on_device' || !retryable) return;
+    const timer = window.setInterval(() => {
+      if (navigator.onLine) void attempt(pendingItem);
+    }, 15_000);
+    return () => window.clearInterval(timer);
+  }, [pendingItem, state, retryable, attempt]);
 
   // Work left on this device for this observation (e.g. the connection dropped) resumes here.
   useEffect(() => {

@@ -13,8 +13,8 @@ needs every row passing.
 ## Summary
 
 - Defined: 69
-- Passing: 27
-- Not yet: 40
+- Passing: 32
+- Not yet: 35
 
 ## Acceptance tests
 
@@ -29,9 +29,9 @@ needs every row passing.
 | QA-007 | Out-of-range observation | Preserved with note and review | M6 | supabase/tests/database/060-work.test.sql | passing at database level (CI, Dec 11, 2026) |
 | QA-008 | Operator scans another run's sample | Mismatch caught before submission | M6 | e2e/m6-operator.spec.ts; supabase/tests/database/110-runs-operator.test.sql | passing (local, desktop-chromium and pixel-7, Dec 14, 2026) |
 | QA-009 | One batch split into several samples | Each keeps its own history | M6 | e2e/m6-operator.spec.ts; supabase/tests/database/110-runs-operator.test.sql | passing (local, desktop-chromium and pixel-7, Dec 14, 2026) |
-| QA-010 | Same photo on two runs | Duplicate flagged | M7 | — | not yet |
-| QA-011 | Connection drops during upload | Upload recovers; nothing lost | M7 | — | not yet |
-| QA-012 | AI provider down | Evidence kept; human review works | M7 | — | not yet |
+| QA-010 | Same photo on two runs | Duplicate flagged | M7 | e2e/m7-evidence.spec.ts; supabase/tests/database/120-evidence-capture.test.sql | passing (local, desktop-chromium and pixel-7, Dec 14, 2026) |
+| QA-011 | Connection drops during upload | Upload recovers; nothing lost | M7 | e2e/m7-evidence.spec.ts | passing (local, desktop-chromium and pixel-7, Dec 14, 2026) |
+| QA-012 | AI provider down | Evidence kept; human review works | M7 | e2e/m7-evidence.spec.ts; supabase/tests/database/120-evidence-capture.test.sql; apps/worker/src/jobs/ai-review.test.ts | passing (local, desktop-chromium and pixel-7, Dec 14, 2026) |
 | QA-013 | Observation window crosses DST or time zone | Correct window | M8 | — | not yet |
 | QA-014 | One observation missed | Recorded as missed; later ones valid | M8 | — | not yet |
 | QA-015 | Two reviewers approve at once | One approval, one earning | M10 | supabase/tests/database/070-review-money-releases.test.sql | passing at database level (CI, Dec 11, 2026) |
@@ -42,7 +42,7 @@ needs every row passing.
 | QA-020 | Incomplete run with useful observations | Exportable under the partial-data policy | M12 | — | not yet |
 | QA-021 | Drive copy fails | Original preserved | M13 | — | not yet |
 | QA-022 | Archive restore fails | Deletion prevented and reported | M13 | — | not yet |
-| QA-023 | Camera permission denied on iPhone | Usable fallback | M7 | — | not yet |
+| QA-023 | Camera permission denied on iPhone | Usable fallback | M7 | e2e/m7-evidence.spec.ts | passing (local, desktop-chromium and pixel-7, camera refused; Dec 14, 2026) |
 | QA-024 | Approved measurement corrected | Old, new, actor and reason traceable | M10 | — | not yet |
 | QA-025 | Agreement amended mid-program | Correct versions and continuation rules | M5 | supabase/tests/database/100-manufacturers-agreements.test.sql | passing at database level (local, Dec 11, 2026) |
 | QA-026 | Safety stop reached | Aborted for safety; verified incident earns the full rate | M11 | — | not yet |
@@ -63,7 +63,7 @@ needs every row passing.
 | QA-041 | Agreement rate changes after a run was produced | Original rate kept for that run | M11 | — | not yet |
 | QA-042 | Connection lost during submission | Data kept; status shows "Saved on this device," not "Received" | M6 | e2e/m6-operator.spec.ts | passing (local, desktop-chromium and pixel-7, Dec 14, 2026) |
 | QA-043 | Operator signs out of a shared device with drafts | Next user can't see or submit them | M6 | e2e/m6-operator.spec.ts | passing (local, desktop-chromium and pixel-7, Dec 14, 2026) |
-| QA-044 | Manufacturer requests another company's evidence by storage path | Access denied | M7 | — | not yet |
+| QA-044 | Manufacturer requests another company's evidence by storage path | Access denied | M7 | e2e/m7-evidence.spec.ts; supabase/tests/database/120-evidence-capture.test.sql | passing (local, desktop-chromium and pixel-7, Dec 14, 2026) |
 | QA-045 | Non-approver calls payment approval through the API | Denied | M11 | — | not yet |
 | QA-046 | Worker crashes after a job's side effects, before acknowledging | Retry doesn't repeat side effects | M1 | apps/worker/src/queue.integration.test.ts; apps/worker/src/runner.test.ts; supabase/tests/database/030-job-queue.test.sql | passing (CI on main, run 48652110763, Dec 10, 2026) |
 | QA-047 | Calibration expires during an active program | Affected measurements flagged; new runs paused | M9 | — | not yet |

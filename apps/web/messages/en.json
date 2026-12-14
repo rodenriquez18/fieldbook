@@ -588,7 +588,14 @@
         "photo_quality_override": "Photo quality override",
         "gallery_upload": "Photo not taken in the app",
         "duplicate_evidence": "Duplicate evidence",
-        "checksum_mismatch": "Checksum mismatch"
+        "checksum_mismatch": "Checksum mismatch",
+        "near_duplicate_evidence": "Almost identical photo on another run",
+        "ai_label_not_visible": "Claude could not see the label",
+        "ai_label_mismatch": "Claude read a different sample ID",
+        "ai_image_problem": "Claude noticed an image problem",
+        "sample_ended": "Sample ended",
+        "incident": "Incident reported",
+        "safety_stop": "Safety stop reported"
       },
       "annotations": "Expert annotations",
       "level": {
@@ -633,7 +640,17 @@
       "evidenceLabel": "Supporting evidence",
       "alternatives": "Alternative explanations",
       "limitations": "Limitations",
-      "saveAnnotation": "Save annotation"
+      "saveAnnotation": "Save annotation",
+      "ai": {
+        "title": "Claude’s notes ({model}). People decide.",
+        "pending": "Claude’s notes are not in yet; review the photo as usual.",
+        "unavailable": "No notes from Claude ({detail}). Review the photo as usual.",
+        "labelOk": "Label visible and matching.",
+        "labelHidden": "Label not visible.",
+        "labelMismatch": "Label shows a different sample ID.",
+        "changes": "Visible changes: {list}.",
+        "problems": "Image problems: {list}."
+      }
     },
     "release": {
       "title": "Program {program} · release {version}",
