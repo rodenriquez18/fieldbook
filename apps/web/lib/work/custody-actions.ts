@@ -100,6 +100,22 @@ export async function reportIncident(fd: FormData): Promise<ActionResult<string>
   );
 }
 
+/** Link a photo of the run to an incident (spec: Incidents and safety: photos). */
+export async function attachIncidentPhoto(
+  incidentId: string,
+  evidenceId: string,
+  runId: string,
+): Promise<ActionResult<null>> {
+  if (![incidentId, evidenceId, runId].every((v) => uuid.safeParse(v).success)) return invalid();
+  return done(
+    await call<null>('attach_incident_evidence', {
+      p_incident: incidentId,
+      p_evidence: evidenceId,
+    }),
+    `/runs/${runId}`,
+  );
+}
+
 export async function reassignRun(fd: FormData): Promise<ActionResult> {
   const run = text(fd, 'runId');
   const user = text(fd, 'userId');

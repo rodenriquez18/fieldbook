@@ -2352,6 +2352,40 @@ export type Database = {
           },
         ];
       };
+      incident_evidence: {
+        Row: {
+          created_at: string;
+          evidence_id: string;
+          incident_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          evidence_id: string;
+          incident_id: string;
+        };
+        Update: {
+          created_at?: string;
+          evidence_id?: string;
+          incident_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'incident_evidence_evidence_id_fkey';
+            columns: ['evidence_id'];
+            isOneToOne: true;
+            referencedRelation: 'evidence';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'incident_evidence_incident_id_fkey';
+            columns: ['incident_id'];
+            isOneToOne: false;
+            referencedRelation: 'incidents';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       incidents: {
         Row: {
           actions_taken: string;
@@ -5387,6 +5421,10 @@ export type Database = {
         }[];
       };
       assignment_outstanding: { Args: { p_assignment: string }; Returns: number };
+      attach_incident_evidence: {
+        Args: { p_evidence: string; p_incident: string };
+        Returns: undefined;
+      };
       balance_allocation: { Args: { p_version: string }; Returns: number };
       begin_archive: { Args: { p_copy: string }; Returns: boolean };
       claim_job: {
