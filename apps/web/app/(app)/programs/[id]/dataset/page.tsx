@@ -12,6 +12,7 @@ import {
   lockSplit,
   setSplitPolicy,
 } from '@/lib/releases/actions';
+import { RELEASE_PARTS } from '@fieldbook/domain';
 import { createClient } from '@/lib/supabase/server';
 import { canDesign, datafieldRoles } from '@/lib/work/staff';
 
@@ -173,6 +174,22 @@ export default async function DatasetStudioPage({ params }: { params: Promise<{ 
                   </div>
                 </fieldset>
               )}
+              <fieldset className="flex flex-col gap-1">
+                <legend className="text-dense font-medium">{t('contents')}</legend>
+                <input type="hidden" name="parts_chosen" value="true" />
+                <div className="flex flex-wrap gap-x-6">
+                  <Check label={t('part.outcome')} checked disabled readOnly />
+                  {RELEASE_PARTS.map((part) => (
+                    <Check
+                      key={part}
+                      name="parts"
+                      value={part}
+                      label={t(`part.${part}`)}
+                      defaultChecked
+                    />
+                  ))}
+                </div>
+              </fieldset>
               <div className="flex flex-wrap gap-x-6">
                 <Check name="include_partial" value="true" label={t('includePartial')} />
               </div>

@@ -1631,7 +1631,15 @@
     "acknowledged": "acknowledged {time}",
     "awaitingAck": "acknowledgement awaited",
     "recordAck": "Record acknowledgement",
-    "ackNote": "How {buyer} acknowledged"
+    "ackNote": "How {buyer} acknowledged",
+    "contents": "What goes in",
+    "part": {
+      "outcome": "Outcome dataset (always included)",
+      "evaluation_set": "Evaluation set (model predictions vs. outcomes)",
+      "expert_annotations": "Expert annotations",
+      "evidence_files": "Evidence files (photos)",
+      "instrument_series": "Instrument series and attachments"
+    }
   },
   "Storage": {
     "title": "Storage: Program {code}",

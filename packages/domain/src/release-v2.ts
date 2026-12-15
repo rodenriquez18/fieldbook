@@ -43,6 +43,11 @@ export interface ReleaseSnapshotV2 {
     readonly rulesVersion: string;
     readonly intendedUses: readonly string[];
     readonly compromisedLabel: boolean;
+    /**
+     * Parts the designer left out (spec: Dataset Studio step 3, "Choose what goes in"). The
+     * outcome dataset is always included. Absent means everything, as in earlier releases.
+     */
+    readonly leftOut?: readonly ReleasePart[];
   };
   readonly program: ReleaseSnapshot['program'];
   readonly protocols: readonly ProtocolV2[];
@@ -82,8 +87,19 @@ export interface ReleaseSnapshotV2 {
 
 const encoder = new TextEncoder();
 
+/** Optional parts of a release (the outcome dataset is always included). */
+export const RELEASE_PARTS = [
+  'evaluation_set',
+  'expert_annotations',
+  'evidence_files',
+  'instrument_series',
+] as const;
+export type ReleasePart = (typeof RELEASE_PARTS)[number];
+
 export async function buildReleaseV2(s: ReleaseSnapshotV2): Promise<BuiltRelease> {
   const synthetic = s.release.kind === 'synthetic_demo';
+  const leftOut = new Set<ReleasePart>(s.release.leftOut ?? []);
+  const has = (part: ReleasePart) => !leftOut.has(part);
   const banner = synthetic
     ? 'SYNTHETIC DEMO DATA. Not real experimental results. Never for sale, training or evaluation.'
     : '';
@@ -167,15 +183,35 @@ export async function buildReleaseV2(s: ReleaseSnapshotV2): Promise<BuiltRelease
       '- `experiments.csv`: one row per run: protocol version, outcome, data quality, target vs actual',
       '- `samples.csv`: every included sample with its training / held-out side',
       '- `observations.csv`: every observation value, with protocol version and split side',
-      '- `instrument_series.csv`: instrument and time-series summaries per run and variable',
-      '- `attachments/`: instrument exports as uploaded',
-      '- `evidence/`: metadata-scrubbed copies of the photos, named by sample and day',
-      '- `expert_annotations.csv`: graded expert annotations (level is exported)',
-      '- `model_predictions.json`: locked model predictions and the verified outcomes per condition',
+      ...(has('instrument_series')
+        ? [
+            '- `instrument_series.csv`: instrument and time-series summaries per run and variable',
+            '- `attachments/`: instrument exports as uploaded',
+          ]
+        : []),
+      ...(has('evidence_files')
+        ? ['- `evidence/`: metadata-scrubbed copies of the photos, named by sample and day']
+        : []),
+      ...(has('expert_annotations')
+        ? ['- `expert_annotations.csv`: graded expert annotations (level is exported)']
+        : []),
+      ...(has('evaluation_set')
+        ? [
+            '- `model_predictions.json`: locked model predictions and the verified outcomes per condition',
+          ]
+        : []),
       '- `data_dictionary.md`: every field per protocol version, with unit, method and allowed values',
       '- `quality_report.md`: included and excluded runs and samples with reasons',
       '- `manifest.json`: every file with its size and SHA-256',
       '',
+      ...(leftOut.size
+        ? [
+            `Left out of this release by choice: ${RELEASE_PARTS.filter((p) => leftOut.has(p))
+              .map((p) => p.replace('_', ' '))
+              .join(', ')}.`,
+            '',
+          ]
+        : []),
       'Outcome and data quality are independent: a Failed run with verified data is included.',
       'Each row carries its own protocol version and unit. Timestamps are ISO 8601 in UTC. Manufacturers appear only as codes.',
       '',
@@ -325,52 +361,53 @@ export async function buildReleaseV2(s: ReleaseSnapshotV2): Promise<BuiltRelease
     ),
   );
 
-  text(
-    'instrument_series.csv',
-    toCsv(
-      [
-        'run',
-        'variable',
-        'unit',
-        'readings',
-        'started_at',
-        'ended_at',
-        'min',
-        'max',
-        'mean',
-        'target',
-        'tolerance',
-        'seconds_outside_tolerance',
-        'synthetic',
-      ],
-      s.instrumentSeries
-        .filter((x) => included.has(x.runCode))
-        .sort(
-          byKeys(
-            (x) => x.runCode,
-            (x) => x.variableKey,
-            (x) => x.startedAt,
-          ),
-        )
-        .map((x) => [
-          x.runCode,
-          x.variableKey,
-          x.unit,
-          x.readingCount,
-          x.startedAt,
-          x.endedAt,
-          x.min,
-          x.max,
-          x.mean,
-          x.target,
-          x.tolerance,
-          x.secondsOutsideTolerance,
-          synthetic,
-        ]),
-    ),
-  );
+  if (has('instrument_series'))
+    text(
+      'instrument_series.csv',
+      toCsv(
+        [
+          'run',
+          'variable',
+          'unit',
+          'readings',
+          'started_at',
+          'ended_at',
+          'min',
+          'max',
+          'mean',
+          'target',
+          'tolerance',
+          'seconds_outside_tolerance',
+          'synthetic',
+        ],
+        s.instrumentSeries
+          .filter((x) => included.has(x.runCode))
+          .sort(
+            byKeys(
+              (x) => x.runCode,
+              (x) => x.variableKey,
+              (x) => x.startedAt,
+            ),
+          )
+          .map((x) => [
+            x.runCode,
+            x.variableKey,
+            x.unit,
+            x.readingCount,
+            x.startedAt,
+            x.endedAt,
+            x.min,
+            x.max,
+            x.mean,
+            x.target,
+            x.tolerance,
+            x.secondsOutsideTolerance,
+            synthetic,
+          ]),
+      ),
+    );
 
-  for (const a of [...s.attachments]
+  for (const a of [...(has('instrument_series') ? s.attachments : [])]
     .filter((x) => included.has(x.runCode))
     .sort(
       byKeys(
@@ -380,66 +417,69 @@ export async function buildReleaseV2(s: ReleaseSnapshotV2): Promise<BuiltRelease
     )) {
     files.push({ path: `attachments/${a.runCode}-${a.n}.csv`, bytes: a.bytes });
   }
-  for (const e of evidence) files.push({ path: evidenceNames.get(e.id) ?? '', bytes: e.bytes });
+  for (const e of has('evidence_files') ? evidence : [])
+    files.push({ path: evidenceNames.get(e.id) ?? '', bytes: e.bytes });
 
-  text(
-    'expert_annotations.csv',
-    toCsv(
-      [
-        'run',
-        'level',
-        'statement',
-        'confidence',
-        'evidence',
-        'alternatives',
-        'limitations',
-        'synthetic',
-      ],
-      s.annotations
-        .filter((a) => included.has(a.runCode))
-        .sort(
-          byKeys(
-            (a) => a.runCode,
-            (a) => a.level,
-            (a) => a.statement,
-          ),
-        )
-        .map((a) => [
-          a.runCode,
-          a.level,
-          a.statement,
-          a.confidence,
-          a.evidenceIds
-            .map((id) => evidenceNames.get(id))
-            .filter((x): x is string => Boolean(x))
-            .sort()
-            .join(' '),
-          a.alternatives,
-          a.limitations,
-          synthetic,
-        ]),
-    ),
-  );
+  if (has('expert_annotations'))
+    text(
+      'expert_annotations.csv',
+      toCsv(
+        [
+          'run',
+          'level',
+          'statement',
+          'confidence',
+          'evidence',
+          'alternatives',
+          'limitations',
+          'synthetic',
+        ],
+        s.annotations
+          .filter((a) => included.has(a.runCode))
+          .sort(
+            byKeys(
+              (a) => a.runCode,
+              (a) => a.level,
+              (a) => a.statement,
+            ),
+          )
+          .map((a) => [
+            a.runCode,
+            a.level,
+            a.statement,
+            a.confidence,
+            a.evidenceIds
+              .map((id) => evidenceNames.get(id))
+              .filter((x): x is string => Boolean(x))
+              .sort()
+              .join(' '),
+            a.alternatives,
+            a.limitations,
+            synthetic,
+          ]),
+      ),
+    );
 
   const outcomesByCondition: Record<string, string[]> = {};
   for (const r of includedRuns)
     (outcomesByCondition[r.conditionCode] ??= []).push(
       `${r.code}: ${r.outcome ?? 'not confirmed'}`,
     );
-  text(
-    'model_predictions.json',
-    stableJson({
-      synthetic,
-      compromised_evaluation: s.release.compromisedLabel,
-      predictions: [...s.predictions].sort(
-        byKeys(
-          (p) => p.predictedAt,
-          (p) => p.sha256 ?? '',
+  if (has('evaluation_set'))
+    text(
+      'model_predictions.json',
+      stableJson({
+        synthetic,
+        compromised_evaluation: s.release.compromisedLabel,
+        predictions: [...s.predictions].sort(
+          byKeys(
+            (p) => p.predictedAt,
+            (p) => p.sha256 ?? '',
+          ),
         ),
-      ),
-      verified_outcomes_by_condition: outcomesByCondition,
-    }),
-  );
+        verified_outcomes_by_condition: outcomesByCondition,
+      }),
+    );
 
   const unitChanges = variables.flatMap((v) => {
     const units = protocols.map(

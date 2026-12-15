@@ -226,6 +226,37 @@ describe('release generator v2', () => {
     );
   });
 
+  it('parts the designer leaves out are absent, named in the README, and the outcome dataset stays', async () => {
+    const full = await buildReleaseV2(fixture);
+    const lean = await buildReleaseV2({
+      ...fixture,
+      release: {
+        ...fixture.release,
+        leftOut: ['evaluation_set', 'expert_annotations', 'instrument_series'],
+      },
+    });
+    const paths = lean.files.map((f) => f.path);
+    expect(paths).not.toContain('model_predictions.json');
+    expect(paths).not.toContain('expert_annotations.csv');
+    expect(paths).not.toContain('instrument_series.csv');
+    expect(paths.some((p) => p.startsWith('attachments/'))).toBe(false);
+    for (const p of ['experiments.csv', 'samples.csv', 'observations.csv', 'quality_report.md'])
+      expect(paths).toContain(p);
+    const readme = new TextDecoder().decode(lean.files.find((f) => f.path === 'README.md')?.bytes);
+    expect(readme).toContain(
+      'Left out of this release by choice: evaluation set, expert annotations, instrument series.',
+    );
+    expect(readme).not.toContain('model_predictions.json');
+    expect(full.files.map((f) => f.path)).toContain('model_predictions.json');
+    expect(lean.manifestSha256).not.toBe(full.manifestSha256);
+  });
+
+  it('an empty left-out list builds exactly what an older release built (QA-036)', async () => {
+    const a = await buildReleaseV2(fixture);
+    const b = await buildReleaseV2({ ...fixture, release: { ...fixture.release, leftOut: [] } });
+    expect(b.manifestSha256).toBe(a.manifestSha256);
+  });
+
   it('QA-056: building twice gives byte-identical files; no build time in any data file', async () => {
     const a = await buildReleaseV2(fixture);
     const b = await buildReleaseV2({
