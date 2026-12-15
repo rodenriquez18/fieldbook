@@ -5,6 +5,7 @@ import { SyntheticMarker } from '@/components/ui/synthetic-marker';
 import { ProductionForm } from '../../../runs/[id]/production-form';
 import { ObservationForm } from '../../../samples/[id]/observation-form';
 import { requireActiveUser } from '@/lib/auth/session';
+import { loadIngredients } from '@/lib/work/batch';
 import { createClient } from '@/lib/supabase/server';
 import { GuidelineFiles } from '@/components/work/guideline-files';
 import { FORM_VARIABLE_COLUMNS, toFormVariable } from '@/lib/work/form-variables';
@@ -43,7 +44,7 @@ export default async function PreviewPage({ params }: { params: Promise<{ id: st
         .order('sort_order'),
       supabase
         .from('design_conditions')
-        .select('code, label, targets')
+        .select('code, label, targets, formula')
         .eq('protocol_version_id', version.id)
         .order('code')
         .limit(1),
@@ -65,6 +66,7 @@ export default async function PreviewPage({ params }: { params: Promise<{ id: st
         .order('sort_order'),
     ]);
   const condition = conds?.[0];
+  const ingredients = await loadIngredients(supabase, version.id, condition?.formula);
   const targets = (condition?.targets ?? {}) as Record<string, unknown>;
   const production = (vars ?? [])
     .filter((v) => v.stage !== 'observation')
@@ -103,7 +105,12 @@ export default async function PreviewPage({ params }: { params: Promise<{ id: st
               </div>
             </details>
           )}
-          <ProductionForm runId={program.id} variables={production} preview />
+          <ProductionForm
+            runId={program.id}
+            variables={production}
+            ingredients={ingredients}
+            preview
+          />
         </section>
         {(tmpls ?? []).map((o) => (
           <section

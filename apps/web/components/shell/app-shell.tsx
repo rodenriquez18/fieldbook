@@ -53,7 +53,7 @@ export async function AppShell({
         {/* Tablet rail (768–1279 px) */}
         <nav
           aria-label={t('navLabel')}
-          className="hidden border-r border-rule bg-surface md:block lg:hidden"
+          className="hidden border-r border-rule bg-surface md:block lg:hidden print:hidden!"
         >
           <CollapsibleRail collapseLabel={t('collapse')} expandLabel={t('expand')}>
             {nav.map((n) => (
@@ -64,7 +64,7 @@ export async function AppShell({
         {/* Desktop sidebar (1280 px +) */}
         <nav
           aria-label={t('navLabel')}
-          className="hidden w-60 shrink-0 flex-col gap-1 border-r border-rule bg-surface p-3 lg:flex"
+          className="hidden w-60 shrink-0 flex-col gap-1 border-r border-rule bg-surface p-3 lg:flex print:hidden!"
         >
           <p className="px-3 pt-1 pb-4 text-title font-semibold">Fieldbook</p>
           {nav.map((n) => (
@@ -78,7 +78,7 @@ export async function AppShell({
       {/* Phone bottom tab bar (< 768 px) */}
       <nav
         aria-label={t('navLabel')}
-        className="fixed inset-x-0 bottom-0 flex border-t border-rule bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed inset-x-0 bottom-0 flex border-t border-rule bg-surface pb-[env(safe-area-inset-bottom)] md:hidden print:hidden!"
       >
         {nav.map((n) => (
           <NavLink key={n.href} item={n.labelKey} label={n.label} layout="tab" />

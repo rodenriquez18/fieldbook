@@ -23,8 +23,22 @@ function must<T>(r: { data: T; error: { message: string } | null }, what: string
   return r.data as NonNullable<T>;
 }
 
+/** A batch sheet recipe for the copy (decision 0006), added before it is published. */
+export interface Recipe {
+  ingredients: {
+    key: string;
+    name: string;
+    unit: string;
+    quantity: number;
+    tolerance_pct?: number;
+  }[];
+  steps?: string[];
+  /** Own amounts per condition code, e.g. { C2: { resin: 12 } }. */
+  formula?: Record<string, Record<string, number>>;
+}
+
 export async function copyProgram000(
-  options: { real?: boolean; invoiceRequired?: boolean } = {},
+  options: { real?: boolean; invoiceRequired?: boolean; recipe?: Recipe } = {},
 ): Promise<SliceProgram> {
   const db = admin();
   const source = must(
@@ -101,6 +115,47 @@ export async function copyProgram000(
     await db.from('observation_templates').insert(strip(templates.data, version.id)).select('id'),
     'templates',
   );
+  if (options.recipe) {
+    const r = options.recipe;
+    must(
+      await db
+        .from('formula_ingredients')
+        .insert(
+          r.ingredients.map((i, n) => ({
+            ...i,
+            tolerance_pct: i.tolerance_pct ?? null,
+            protocol_version_id: version.id,
+            sort_order: n,
+          })),
+        )
+        .select('id'),
+      'ingredients',
+    );
+    if (r.steps?.length)
+      must(
+        await db
+          .from('process_steps')
+          .insert(
+            r.steps.map((instruction, n) => ({
+              protocol_version_id: version.id,
+              step_number: n + 1,
+              instruction,
+            })),
+          )
+          .select('id'),
+        'steps',
+      );
+    for (const [code, formula] of Object.entries(r.formula ?? {}))
+      must(
+        await db
+          .from('design_conditions')
+          .update({ formula })
+          .eq('protocol_version_id', version.id)
+          .eq('code', code)
+          .select('id'),
+        'formula',
+      );
+  }
   must(
     await db
       .from('protocol_versions')

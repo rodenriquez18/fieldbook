@@ -95,11 +95,47 @@ export async function commitRun(runId: string): Promise<ActionResult<string>> {
 
 const values = valuesSchema;
 
+/** One batch charge: the amount charged and a received lot (receipt) or another lot. */
+const chargeEntry = z.object({
+  quantity: z.number().positive(),
+  lot: z.string().max(120).optional(),
+  receipt_id: uuid.optional(),
+  note: z.string().max(1000).optional(),
+});
+export type ChargeEntry = z.infer<typeof chargeEntry>;
+
+/** Correct a batch charge after production, with a reason (the run goes back to review). */
+export async function correctBatchCharge(input: {
+  chargeId: string;
+  runId: string;
+  entry: ChargeEntry;
+  reason: string;
+}): Promise<ActionResult<string>> {
+  const parsed = z
+    .object({
+      chargeId: uuid,
+      runId: uuid,
+      entry: chargeEntry,
+      reason: z.string().min(1).max(1000),
+    })
+    .safeParse(input);
+  if (!parsed.success) return invalid();
+  const r = await rpc<string>('correct_batch_charge', {
+    p_charge: parsed.data.chargeId,
+    p_entry: parsed.data.entry,
+    p_reason: parsed.data.reason,
+  });
+  revalidatePath(`/runs/${parsed.data.runId}`);
+  revalidatePath(`/runs/${parsed.data.runId}/batch-sheet`);
+  return r;
+}
+
 export async function logProduction(input: {
   runId: string;
   requestId: string;
   producedAt: string;
   values: Record<string, { value: unknown; unit?: string; note?: string; equipment_id?: string }>;
+  charges?: Record<string, ChargeEntry>;
 }): Promise<ActionResult<string>> {
   const parsed = z
     .object({
@@ -107,6 +143,7 @@ export async function logProduction(input: {
       requestId: uuid,
       producedAt: z.string().datetime({ offset: true }),
       values,
+      charges: z.record(z.string(), chargeEntry).optional(),
     })
     .safeParse(input);
   if (!parsed.success) return invalid();
@@ -115,6 +152,7 @@ export async function logProduction(input: {
     p_request_id: parsed.data.requestId,
     p_produced_at: parsed.data.producedAt,
     p_values: parsed.data.values,
+    p_charges: parsed.data.charges ?? {},
   });
   revalidatePath(`/runs/${parsed.data.runId}`);
   return r;
