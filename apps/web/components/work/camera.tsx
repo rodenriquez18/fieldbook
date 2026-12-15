@@ -12,12 +12,32 @@ import { sha256, type OutboxPhoto } from '@/lib/work/outbox';
  * be kept only with a reason (flagged). If the camera is blocked, the phone's own camera opens
  * through a file picker, and that photo is flagged too (QA-023).
  */
+/** The phone's position, or null if it is refused, unavailable or slow (never blocks the photo). */
+function position(): Promise<NonNullable<OutboxPhoto['location']> | null> {
+  return new Promise((resolve) => {
+    if (!('geolocation' in navigator)) return resolve(null);
+    navigator.geolocation.getCurrentPosition(
+      (p) =>
+        resolve({
+          latitude: p.coords.latitude,
+          longitude: p.coords.longitude,
+          accuracy: Number.isFinite(p.coords.accuracy) ? p.coords.accuracy : null,
+        }),
+      () => resolve(null),
+      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 60_000 },
+    );
+  });
+}
+
 export function Camera({
   onPhoto,
   protocol,
+  withLocation = false,
 }: {
   onPhoto: (p: OutboxPhoto | null) => void;
   protocol: string;
+  /** The program requires photo location and the company consented (spec: Evidence capture). */
+  withLocation?: boolean;
 }) {
   const t = useTranslations('Work.camera');
   const video = useRef<HTMLVideoElement>(null);
@@ -95,6 +115,7 @@ export function Camera({
       capturedAt: new Date().toISOString(),
       captureSessionId: session,
       device: navigator.userAgent.slice(0, 200),
+      location: withLocation ? await position() : null,
       url: URL.createObjectURL(blob),
       problems,
     };
@@ -146,6 +167,7 @@ export function Camera({
   return (
     <div className="flex flex-col gap-3">
       <p className="rounded-sm bg-surface-sunken px-3 py-2 text-dense text-ink-muted">{protocol}</p>
+      {withLocation && <p className="text-dense text-ink-muted">{t('locationNotice')}</p>}
       {state === 'off' && !photo && (
         <>
           <p className="text-dense text-ink-muted">{t('explain')}</p>

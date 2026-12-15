@@ -6,7 +6,8 @@ import { Badge } from '@/components/ui/badge';
 import { SyntheticMarker } from '@/components/ui/synthetic-marker';
 import { BuildRelease, SimulateDays } from './controls';
 import { ActionForm } from '@/components/design/action-form';
-import { Hidden, TextInput } from '@/components/design/inputs';
+import { Check, Hidden, TextInput } from '@/components/design/inputs';
+import { setLocationRequirement } from '@/lib/design/actions';
 import { setRetainedSampleRate } from '@/lib/checklist/actions';
 import { requireActiveUser } from '@/lib/auth/session';
 import { OUTCOME_TONE, QUALITY_TONE } from '@/lib/status';
@@ -38,7 +39,7 @@ export default async function ProgramPage({
   const supabase = await createClient();
   const { data: program } = await supabase
     .from('programs')
-    .select('id, code, name, program_type, retained_sample_every')
+    .select('id, code, name, program_type, retained_sample_every, require_location')
     .eq('id', id)
     .maybeSingle();
   if (!program) notFound();
@@ -158,6 +159,27 @@ export default async function ProgramPage({
                 min={1}
                 max={1000}
                 defaultValue={program.retained_sample_every ?? ''}
+              />
+            </ActionForm>
+          )}
+        </section>
+
+        <section aria-labelledby="photo-location" className="flex flex-col gap-2">
+          <h2 id="photo-location" className="text-title font-semibold">
+            {t('location.title')}
+          </h2>
+          <p className="text-dense text-ink-muted">{t('location.help')}</p>
+          <p className="text-body" data-testid="location-state">
+            {program.require_location ? t('location.on') : t('location.off')}
+          </p>
+          {designer && (
+            <ActionForm action={setLocationRequirement} submitLabel={t('location.save')}>
+              <Hidden values={{ programId: program.id }} />
+              <Check
+                label={t('location.require')}
+                name="required"
+                value="true"
+                defaultChecked={program.require_location}
               />
             </ActionForm>
           )}

@@ -327,6 +327,8 @@ export type Database = {
           contract_value_minor: number;
           created_at: string;
           id: string;
+          location_consent_at: string | null;
+          location_consent_by: string | null;
           organization_id: string;
           program_id: string;
           protocol_version_id: string;
@@ -337,6 +339,8 @@ export type Database = {
           contract_value_minor: number;
           created_at?: string;
           id?: string;
+          location_consent_at?: string | null;
+          location_consent_by?: string | null;
           organization_id: string;
           program_id: string;
           protocol_version_id: string;
@@ -346,12 +350,21 @@ export type Database = {
           contract_value_minor?: number;
           created_at?: string;
           id?: string;
+          location_consent_at?: string | null;
+          location_consent_by?: string | null;
           organization_id?: string;
           program_id?: string;
           protocol_version_id?: string;
           qualification_id?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: 'assignments_location_consent_by_fkey';
+            columns: ['location_consent_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'assignments_organization_id_fkey';
             columns: ['organization_id'];
@@ -1678,6 +1691,39 @@ export type Database = {
             foreignKeyName: 'evidence_derivatives_evidence_id_fkey';
             columns: ['evidence_id'];
             isOneToOne: false;
+            referencedRelation: 'evidence';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      evidence_locations: {
+        Row: {
+          accuracy_m: number | null;
+          evidence_id: string;
+          latitude: number;
+          longitude: number;
+          recorded_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          accuracy_m?: number | null;
+          evidence_id: string;
+          latitude: number;
+          longitude: number;
+          recorded_at?: string;
+        };
+        Update: {
+          accuracy_m?: number | null;
+          evidence_id?: string;
+          latitude?: number;
+          longitude?: number;
+          recorded_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'evidence_locations_evidence_id_fkey';
+            columns: ['evidence_id'];
+            isOneToOne: true;
             referencedRelation: 'evidence';
             referencedColumns: ['id'];
           },
@@ -3867,6 +3913,7 @@ export type Database = {
           id: string;
           name: string;
           program_type: Database['public']['Enums']['program_type'];
+          require_location: boolean;
           required_data_uses: string[];
           retained_sample_every: number | null;
           status: Database['public']['Enums']['program_status'];
@@ -3880,6 +3927,7 @@ export type Database = {
           id?: string;
           name: string;
           program_type: Database['public']['Enums']['program_type'];
+          require_location?: boolean;
           required_data_uses?: string[];
           retained_sample_every?: number | null;
           status?: Database['public']['Enums']['program_status'];
@@ -3892,6 +3940,7 @@ export type Database = {
           id?: string;
           name?: string;
           program_type?: Database['public']['Enums']['program_type'];
+          require_location?: boolean;
           required_data_uses?: string[];
           retained_sample_every?: number | null;
           status?: Database['public']['Enums']['program_status'];
@@ -5646,6 +5695,10 @@ export type Database = {
         Args: { p_folder: string; p_ref: string; p_scope: string };
         Returns: string;
       };
+      record_evidence_location: {
+        Args: { p_accuracy_m: number; p_evidence: string; p_latitude: number; p_longitude: number };
+        Returns: undefined;
+      };
       record_evidence_phash: { Args: { p_evidence: string; p_phash: string }; Returns: number };
       record_evidence_processing: {
         Args: { p_derivatives: Json; p_evidence: string; p_server_quality: Json; p_sha256: string };
@@ -5885,6 +5938,7 @@ export type Database = {
       };
       revoke_invite: { Args: { p_invite: string }; Returns: undefined };
       revoke_release_download_link: { Args: { p_link: string }; Returns: undefined };
+      run_location_wanted: { Args: { p_run: string }; Returns: boolean };
       run_rate: {
         Args: { p_run: string };
         Returns: {
@@ -5917,6 +5971,14 @@ export type Database = {
       };
       second_approve_payment: { Args: { p_payment: string }; Returns: undefined };
       set_earnings_visibility: { Args: { p_org: string; p_visible: boolean }; Returns: undefined };
+      set_location_consent: {
+        Args: { p_assignment: string; p_consent: boolean };
+        Returns: undefined;
+      };
+      set_location_requirement: {
+        Args: { p_program: string; p_required: boolean };
+        Returns: undefined;
+      };
       set_required_data_uses: { Args: { p_program: string; p_uses: string[] }; Returns: undefined };
       set_retained_sample_rate: {
         Args: { p_every: number; p_program: string };

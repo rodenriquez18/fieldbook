@@ -421,7 +421,8 @@
         "blown_highlights": "Parts are washed out; avoid glare and flash.",
         "too_small": "The photo is too small; move closer or use a better camera.",
         "blurry": "The photo is blurry; hold still and tap to focus."
-      }
+      },
+      "locationNotice": "This program records where each photo is taken. Your company agreed to this; your phone may ask for permission."
     },
     "sample": {
       "run": "Run",
@@ -628,6 +629,14 @@
         "stage": "Stage",
         "quality": "Data quality",
         "outcome": "Outcome"
+      },
+      "location": {
+        "title": "Photo location",
+        "help": "Off by default. When required, each manufacturer's company owner must consent before any location is recorded; only Datafield staff can see it, and releases never include it.",
+        "on": "Required: recorded for manufacturers who consented",
+        "off": "Not recorded",
+        "require": "Require photo location (with each manufacturer's consent)",
+        "save": "Save location setting"
       }
     },
     "review": {
@@ -689,7 +698,8 @@
         "backdated_production": "Production logged long after it happened",
         "identical_values": "Same production values as another run",
         "round_values": "Every number is a round value",
-        "late_upload": "Photo reached Fieldbook long after it was taken"
+        "late_upload": "Photo reached Fieldbook long after it was taken",
+        "location_missing": "Photo without the required location"
       },
       "annotations": "Expert annotations",
       "level": {
@@ -1463,6 +1473,15 @@
         "accepted": "Accepted",
         "declined": "Declined"
       }
+    },
+    "location": {
+      "title": "Photo location",
+      "intro": "These programs ask to record where each photo is taken. Nothing is recorded unless you agree, and you can withdraw at any time. Only Datafield staff can see the location, and it is never included in datasets.",
+      "given": "Consent given",
+      "notGiven": "No consent",
+      "consent": "Allow photo location",
+      "withdraw": "Withdraw consent",
+      "ownerOnly": "Only the company owner can give or withdraw consent."
     }
   },
   "Payments": {

@@ -632,3 +632,19 @@ export async function removeGuidelineFile(fd: FormData): Promise<ActionResult> {
   refresh(text(fd, 'programId'));
   return { ok: true, data: undefined };
 }
+
+/** Photo location (spec: Evidence capture): off by default; collected only with consent. */
+export async function setLocationRequirement(fd: FormData): Promise<ActionResult> {
+  const programId = text(fd, 'programId');
+  if (!uuid.safeParse(programId).success)
+    return { ok: false, message: 'Some values are not valid.' };
+  const { error } = await (
+    await loose()
+  ).rpc('set_location_requirement', {
+    p_program: programId,
+    p_required: fd.get('required') === 'true',
+  });
+  if (error) return fail(error);
+  revalidatePath(`/programs/${programId}`);
+  return { ok: true, data: undefined };
+}

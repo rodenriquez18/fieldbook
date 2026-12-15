@@ -32,6 +32,8 @@ export function ObservationForm(props: {
   variables: ObservationVariable[];
   photoRequired: boolean;
   photoProtocol: string;
+  /** The program records photo location and the company consented. */
+  withLocation?: boolean;
   /** Designer preview: shown exactly as an operator sees it, never submitted. */
   preview?: boolean;
 }) {
@@ -197,7 +199,11 @@ export function ObservationForm(props: {
           {props.photoRequired && (
             <section className="flex flex-col gap-2">
               <h3 className="text-dense font-medium">{t('photo')}</h3>
-              <Camera onPhoto={setPhoto} protocol={props.photoProtocol} />
+              <Camera
+                onPhoto={setPhoto}
+                protocol={props.photoProtocol}
+                withLocation={props.withLocation ?? false}
+              />
               {errors.photo && <p className="text-dense text-bad">{errors.photo}</p>}
             </section>
           )}
