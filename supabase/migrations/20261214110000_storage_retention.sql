@@ -222,7 +222,9 @@ as $$
     'id', c.id, 'file_kind', c.file_kind, 'bucket', c.bucket, 'storage_path', c.storage_path,
     'byte_size', c.byte_size, 'sha256', c.sha256, 'drive_status', c.drive_status,
     'drive_file_id', c.drive_file_id, 'archived', c.archived_at is not null,
-    'file_name', coalesce(i.file_name, s.code || '-' || left(c.file_id::text, 8)
+    -- Evidence may have no sample (a run-level photo): name it after the run instead.
+    'file_name', coalesce(i.file_name,
+                          coalesce(s.code, 'FB-' || p.code || '-' || r.code) || '-' || left(c.file_id::text, 8)
                            || coalesce('.' || nullif(substring(c.storage_path from '\.([A-Za-z0-9]+)$'), ''), '')),
     'folders', jsonb_build_array(
       jsonb_build_object('scope', 'company', 'ref_id', coalesce(o.id, p.id),

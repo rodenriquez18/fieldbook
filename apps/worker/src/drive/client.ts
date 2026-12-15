@@ -142,7 +142,7 @@ export function googleDrive(config: DriveConfig, fetchImpl: Fetch = fetch): Driv
       const put = await call(session, {
         method: 'PUT',
         headers: { 'content-type': mimeType },
-        body: bytes,
+        body: new Uint8Array(bytes),
       });
       const { id } = (await put.json()) as { id: string };
       // Confirm what Drive actually stored: its size and checksum (spec check 3).

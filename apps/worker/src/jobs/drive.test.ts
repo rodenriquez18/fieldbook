@@ -240,6 +240,7 @@ describe('helpers', () => {
   it('names folders safely and guesses MIME types', () => {
     expect(folderName(' a/b\\c\n ')).toBe('a b c');
     expect(folderName('')).toBe('Unnamed');
+    expect(folderName(null)).toBe('Unnamed');
     expect(mimeFor('x.JPG')).toBe('image/jpeg');
     expect(mimeFor('x.csv')).toBe('text/csv');
     expect(mimeFor('x')).toBe('application/octet-stream');

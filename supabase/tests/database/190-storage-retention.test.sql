@@ -14,7 +14,7 @@ select pg_temp.slice_fixture('real', '971', 'MFR-971');
 insert into t values ('df_admin', pg_temp.create_user('df-admin-971@datafield.example.test'));
 select pg_temp.add_member(pg_temp.id('df_admin'), pg_temp.id('df'), '{admin}');
 
-select plan(42);
+select plan(43);
 
 -- An original being uploaded is not tracked yet; once received it is queued for a Drive copy.
 insert into public.evidence (run_id, kind, storage_path, mime_type, byte_size, sha256, capture_method, request_id,
@@ -33,6 +33,8 @@ select is((select bucket || '|' || byte_size || '|' || sha256 from public.file_c
   'evidence-originals|1000|' || repeat('a', 64), 'the record pins the original''s bucket, size and checksum');
 select is((select jsonb_agg(f ->> 'scope') from jsonb_array_elements(public.drive_copy_context(pg_temp.id('fc')) -> 'folders') f),
   '["company", "program", "run"]'::jsonb, 'the Drive folders are company, program, run (and sample when there is one)');
+select is(public.drive_copy_context(pg_temp.id('fc')) ->> 'file_name', 'FB-971-R001-' || left(pg_temp.id('ev')::text, 8) || '.jpg',
+  'a run-level photo (no sample) is named after the run');
 select is(public.record_drive_folder('program', pg_temp.id('971.program'), 'folderA'), 'folderA', 'a Drive folder is tracked by ID');
 select is(public.record_drive_folder('program', pg_temp.id('971.program'), 'folderB'), 'folderA',
   'and recording it twice keeps the first ID');

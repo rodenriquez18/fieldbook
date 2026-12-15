@@ -49,8 +49,8 @@ export const mimeFor = (name: string) =>
   MIME[name.split('.').pop()?.toLowerCase() ?? ''] ?? 'application/octet-stream';
 
 /** Drive names may not be empty; keep them readable and short. */
-export const folderName = (s: string) =>
-  [...s]
+export const folderName = (s: string | null | undefined) =>
+  [...String(s ?? '')]
     .map((ch) => (ch.charCodeAt(0) < 32 || ch === '/' || ch === '\\' ? ' ' : ch))
     .join('')
     .trim()
