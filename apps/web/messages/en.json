@@ -1487,15 +1487,6 @@
     "endDate": "End date",
     "schedule": "Payment schedule",
     "partial": "Partial-data terms",
-    "earlyClose": {
-      "title": "Close early",
-      "help": "Ends this manufacturer's part of the program now. Runs not yet produced are closed and earn nothing. Observations due after the close date no longer count against the manufacturer. Produced runs still go to review, and once they are all settled the earnings become payable, less the deposit.",
-      "date": "Close date",
-      "reason": "Reason (the manufacturer sees it)",
-      "confirm": "I understand this can't be undone.",
-      "submit": "Close early",
-      "closed": "Closed early on {date}: {reason}"
-    },
     "dueDays": "Payment due (days after verification)",
     "uses": "Permitted uses",
     "generateButton": "Generate version",
@@ -1521,7 +1512,17 @@
     },
     "materialsLink": "Materials and receipts",
     "milestonePct": "Production milestone (%)",
-    "milestonePctHelp": "Milestones only: share of the rate earned at production."
+    "milestonePctHelp": "Milestones only: share of the rate earned at production.",
+    "closeEarly": {
+      "title": "Close early",
+      "help": "Ends this manufacturer's part of the program now. Runs not yet produced are closed and earn nothing. Observations due after the close date no longer count against the manufacturer. Produced runs still go to review, and once they are all settled the earnings become payable, less the deposit.",
+      "date": "Close date",
+      "reason": "Reason (the manufacturer sees it)",
+      "confirm": "I understand this can't be undone.",
+      "submit": "Close early",
+      "closed": "Closed early on {date}: {reason}"
+    },
+    "earlyClose": "Early-close terms"
   },
   "Company": {
     "title": "Company profile",

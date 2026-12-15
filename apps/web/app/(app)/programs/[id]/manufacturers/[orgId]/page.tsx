@@ -459,7 +459,7 @@ export default async function QualificationPage({
 
         {assignment?.closed_early_on && (
           <p role="status" className="rounded-md border border-warn bg-warn-tint p-4 text-body">
-            {t('earlyClose.closed', {
+            {t('closeEarly.closed', {
               date: format.dateTime(new Date(`${assignment.closed_early_on}T12:00:00`), {
                 dateStyle: 'medium',
               }),
@@ -470,12 +470,12 @@ export default async function QualificationPage({
         {assignment && admin && !assignment.closed_early_on && (
           <section aria-labelledby="early-close" className="flex flex-col gap-3">
             <h2 id="early-close" className="text-title font-semibold">
-              {t('earlyClose.title')}
+              {t('closeEarly.title')}
             </h2>
-            <p className="text-dense text-ink-muted">{t('earlyClose.help')}</p>
+            <p className="text-dense text-ink-muted">{t('closeEarly.help')}</p>
             <ActionForm
               action={closeAssignmentEarly}
-              submitLabel={t('earlyClose.submit')}
+              submitLabel={t('closeEarly.submit')}
               variant="destructive"
             >
               <Hidden
@@ -483,16 +483,16 @@ export default async function QualificationPage({
               />
               <div className="grid gap-3 md:grid-cols-2">
                 <TextInput
-                  label={t('earlyClose.date')}
+                  label={t('closeEarly.date')}
                   name="closeOn"
                   type="date"
                   defaultValue={today}
                   max={today}
                   required
                 />
-                <TextInput label={t('earlyClose.reason')} name="reason" required />
+                <TextInput label={t('closeEarly.reason')} name="reason" required />
               </div>
-              <Check name="confirm" value="yes" label={t('earlyClose.confirm')} />
+              <Check name="confirm" value="yes" label={t('closeEarly.confirm')} />
             </ActionForm>
           </section>
         )}
