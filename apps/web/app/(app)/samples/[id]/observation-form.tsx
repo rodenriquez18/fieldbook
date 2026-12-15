@@ -13,6 +13,7 @@ import {
   type FormVariable,
 } from '@/components/work/field-input';
 import { SUBMISSION_TONE, type SubmissionState } from '@/lib/status';
+import { useDraft } from '@/lib/work/drafts';
 import { outbox, send, type OutboxItem, type OutboxPhoto } from '@/lib/work/outbox';
 
 export type ObservationVariable = FormVariable;
@@ -46,6 +47,13 @@ export function ObservationForm(props: {
   const [receivedAt, setReceivedAt] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [pendingItem, setPendingItem] = useState<OutboxItem | null>(null);
+  // EC-01: values typed so far save themselves every few seconds and come back on reopen.
+  const draft = useDraft(
+    props.preview ? null : props.userId,
+    `observation:${props.observationId ?? `unscheduled:${props.sampleId}`}`,
+    drafts,
+    setDrafts,
+  );
 
   const inFlight = useRef(false);
   const attempt = useCallback(
@@ -127,8 +135,9 @@ export function ObservationForm(props: {
       photo,
       savedAt: new Date().toISOString(),
     };
-    // Saved on the device first; only then sent.
+    // Saved on the device first; only then sent. The outbox now holds it, so the draft goes.
     await outbox.put(props.userId, item);
+    await draft.clear();
     setPendingItem(item);
     setState('saved_on_device');
     await attempt(item);
@@ -157,6 +166,11 @@ export function ObservationForm(props: {
       }}
     >
       {props.scanMethod === 'typed' && <p className="text-dense text-warn">{t('typedFlag')}</p>}
+      {draft.restoredAt && !pendingItem && (
+        <p role="status" className="text-dense text-ink-muted">
+          {t('draftRestored')}
+        </p>
+      )}
       {pendingItem && state !== 'sending' ? (
         <div className="flex flex-col gap-3 rounded-md border border-warn bg-warn-tint p-4">
           <Badge tone={SUBMISSION_TONE.saved_on_device}>{s('saved_on_device')}</Badge>
