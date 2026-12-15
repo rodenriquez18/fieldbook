@@ -15,6 +15,7 @@ import {
   signOffSafety,
 } from '@/lib/manufacturers/actions';
 import { calibrationState, ITEM_TONE, QUAL_TONE } from '@/lib/manufacturers/labels';
+import { CertificateUpload } from '@/components/work/certificate-upload';
 import { createClient } from '@/lib/supabase/server';
 
 /**
@@ -45,7 +46,7 @@ export default async function CompanyPage() {
     supabase
       .from('equipment')
       .select(
-        'id, name, model, capacity, precision, calibration_certificate, calibration_valid_until, calibrations ( id, calibrated_on, valid_until, certificate, created_at )',
+        'id, name, model, serial_number, capacity, precision, calibration_certificate, calibration_valid_until, calibrations ( id, calibrated_on, valid_until, certificate, certificate_file_name, certificate_received_at, created_at )',
       )
       .eq('organization_id', org)
       .is('retired_at', null)
@@ -216,6 +217,7 @@ export default async function CompanyPage() {
                       <span className="text-body">
                         {e.name}
                         {e.model && ` · ${e.model}`}
+                        {e.serial_number && ` · ${t('serialShort', { serial: e.serial_number })}`}
                         {e.precision && ` · ${e.precision}`}
                       </span>
                       <span
@@ -237,12 +239,31 @@ export default async function CompanyPage() {
                           .sort((a, b) => b.valid_until.localeCompare(a.valid_until))
                           .slice(0, 3)
                           .map((c) => (
-                            <li key={c.id}>
-                              {t('calibrationLine', {
-                                certificate: c.certificate,
-                                on: c.calibrated_on,
-                                until: c.valid_until,
-                              })}
+                            <li key={c.id} className="flex flex-col gap-1 py-1">
+                              <span>
+                                {t('calibrationLine', {
+                                  certificate: c.certificate,
+                                  on: c.calibrated_on,
+                                  until: c.valid_until,
+                                })}
+                                {c.certificate_received_at && (
+                                  <>
+                                    {' · '}
+                                    <a
+                                      href={`/calibrations/${c.id}/certificate`}
+                                      className="text-accent underline"
+                                    >
+                                      {c.certificate_file_name ?? t('certificateFile')}
+                                    </a>
+                                  </>
+                                )}
+                              </span>
+                              {!c.certificate_received_at && (
+                                <CertificateUpload
+                                  calibrationId={c.id}
+                                  label={t('certificateFileFor', { certificate: c.certificate })}
+                                />
+                              )}
                             </li>
                           ))}
                       </ul>
@@ -286,6 +307,7 @@ export default async function CompanyPage() {
             <div className="grid gap-3 md:grid-cols-3">
               <TextInput label={t('name')} name="name" required />
               <TextInput label={t('model')} name="model" />
+              <TextInput label={t('serialNumber')} name="serial_number" maxLength={100} />
               <TextInput label={t('capacity')} name="capacity" />
               <TextInput label={t('precision')} name="precision" />
               <TextInput label={t('certificate')} name="calibration_certificate" />

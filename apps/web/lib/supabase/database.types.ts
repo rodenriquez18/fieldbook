@@ -482,6 +482,11 @@ export type Database = {
         Row: {
           calibrated_on: string;
           certificate: string;
+          certificate_byte_size: number | null;
+          certificate_file_name: string | null;
+          certificate_path: string | null;
+          certificate_received_at: string | null;
+          certificate_sha256: string | null;
           created_at: string;
           equipment_id: string;
           id: string;
@@ -492,6 +497,11 @@ export type Database = {
         Insert: {
           calibrated_on: string;
           certificate: string;
+          certificate_byte_size?: number | null;
+          certificate_file_name?: string | null;
+          certificate_path?: string | null;
+          certificate_received_at?: string | null;
+          certificate_sha256?: string | null;
           created_at?: string;
           equipment_id: string;
           id?: string;
@@ -501,6 +511,11 @@ export type Database = {
         Update: {
           calibrated_on?: string;
           certificate?: string;
+          certificate_byte_size?: number | null;
+          certificate_file_name?: string | null;
+          certificate_path?: string | null;
+          certificate_received_at?: string | null;
+          certificate_sha256?: string | null;
           created_at?: string;
           equipment_id?: string;
           id?: string;
@@ -1356,6 +1371,7 @@ export type Database = {
           organization_id: string;
           precision: string;
           retired_at: string | null;
+          serial_number: string;
           updated_at: string;
         };
         ComputedFields: never;
@@ -1372,6 +1388,7 @@ export type Database = {
           organization_id: string;
           precision?: string;
           retired_at?: string | null;
+          serial_number?: string;
           updated_at?: string;
         };
         Update: {
@@ -1387,6 +1404,7 @@ export type Database = {
           organization_id?: string;
           precision?: string;
           retired_at?: string | null;
+          serial_number?: string;
           updated_at?: string;
         };
         Relationships: [
@@ -5047,6 +5065,7 @@ export type Database = {
       commit_run: { Args: { p_run: string }; Returns: string };
       complete_checklist_item: { Args: { p_item: string; p_note: string }; Returns: undefined };
       complete_job: { Args: { p_job: string; p_worker: string }; Returns: boolean };
+      confirm_calibration_certificate: { Args: { p_calibration: string }; Returns: string };
       confirm_checklist_proof: { Args: { p_item: string }; Returns: string };
       confirm_evidence: { Args: { p_evidence: string }; Returns: string };
       confirm_instrument_file: { Args: { p_file: string }; Returns: string };
@@ -5378,6 +5397,16 @@ export type Database = {
       refresh_qualification: {
         Args: { p_qualification: string };
         Returns: Database['public']['Enums']['qualification_status'];
+      };
+      register_calibration_certificate: {
+        Args: {
+          p_byte_size: number;
+          p_calibration: string;
+          p_file_name: string;
+          p_mime_type: string;
+          p_sha256: string;
+        };
+        Returns: string;
       };
       register_checklist_proof: {
         Args: {
