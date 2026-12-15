@@ -6355,6 +6355,46 @@ export type Database = {
           },
         ];
       };
+      view_as_events: {
+        Row: {
+          actor_id: string;
+          created_at: string;
+          id: string;
+          role: Database['public']['Enums']['app_role'];
+          target_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          actor_id: string;
+          created_at?: string;
+          id?: string;
+          role: Database['public']['Enums']['app_role'];
+          target_id: string;
+        };
+        Update: {
+          actor_id?: string;
+          created_at?: string;
+          id?: string;
+          role?: Database['public']['Enums']['app_role'];
+          target_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'view_as_events_actor_id_fkey';
+            columns: ['actor_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'view_as_events_target_id_fkey';
+            columns: ['target_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
     };
     Views: {
       earnings_by_organization: {

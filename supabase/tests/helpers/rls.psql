@@ -61,6 +61,7 @@ language plpgsql as $$
 begin
   -- Append-only and locked tables refuse deletes through their triggers; skip triggers here only.
   set local session_replication_role = replica;
+  delete from public.view_as_events;
   delete from public.batch_charges;
   delete from public.process_steps;
   delete from public.formula_ingredients;
