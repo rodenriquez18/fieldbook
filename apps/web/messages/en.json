@@ -635,7 +635,8 @@
         "help": "Off by default. When required, each manufacturer's company owner must consent before any location is recorded; only Datafield staff can see it, and releases never include it.",
         "on": "Required: recorded for manufacturers who consented",
         "off": "Not recorded",
-        "require": "Require photo location (with each manufacturer's consent)"
+        "require": "Require photo location (with each manufacturer's consent)",
+        "save": "Save location setting"
       }
     },
     "review": {

@@ -32,7 +32,7 @@ test('a program requires photo location and the company owner consents and withd
   const section = des.getByRole('region', { name: 'Photo location' });
   await expect(section.getByTestId('location-state')).toHaveText('Not recorded');
   await section.getByLabel("Require photo location (with each manufacturer's consent)").check();
-  await section.getByRole('button', { name: 'Save' }).click();
+  await section.getByRole('button', { name: 'Save location setting' }).click();
   await expect(section.getByTestId('location-state')).toHaveText(
     'Required: recorded for manufacturers who consented',
   );

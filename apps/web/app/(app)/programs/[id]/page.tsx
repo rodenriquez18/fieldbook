@@ -173,7 +173,7 @@ export default async function ProgramPage({
             {program.require_location ? t('location.on') : t('location.off')}
           </p>
           {designer && (
-            <ActionForm action={setLocationRequirement} submitLabel={c('retainedSave')}>
+            <ActionForm action={setLocationRequirement} submitLabel={t('location.save')}>
               <Hidden values={{ programId: program.id }} />
               <Check
                 label={t('location.require')}
