@@ -86,7 +86,13 @@
         "empty": "Profile and organization settings will be shown here."
       }
     },
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "pager": {
+      "label": "Pages",
+      "previous": "Previous page",
+      "next": "Next page",
+      "page": "Page {page}"
+    }
   },
   "SignIn": {
     "title": "Sign in",
@@ -846,7 +852,8 @@
       "none": "No run has been allocated yet.",
       "overall": "All check-ins",
       "datasetStudio": "Dataset Studio",
-      "storage": "Storage and retention"
+      "storage": "Storage and retention",
+      "sections": "Program sections"
     },
     "instruments": {
       "none": "No instrument files yet.",

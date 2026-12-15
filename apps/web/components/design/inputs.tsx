@@ -12,6 +12,7 @@ import { cn } from '@/lib/cn';
 /**
  * Labelled native controls for dense staff forms (design.md > Forms: label above, help below).
  * The label names the control exactly; help text is linked with aria-describedby.
+ * Inputs are 48 px on phones and tablets and 44 px on desktop (design.md > Forms).
  */
 const control =
   'rounded-sm border border-rule-strong bg-surface px-3 text-body text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
@@ -80,7 +81,7 @@ export function Select({
       <select
         id={id}
         aria-describedby={help ? `${id}-help` : undefined}
-        className={cn(control, props.multiple ? 'h-24 py-1' : 'h-10')}
+        className={cn(control, props.multiple ? 'h-24 py-1' : 'h-12 lg:h-11')}
         {...props}
       >
         {options.map((o) => (
@@ -105,7 +106,7 @@ export function TextInput({
       <input
         id={id}
         aria-describedby={help ? `${id}-help` : undefined}
-        className={cn(control, 'h-10')}
+        className={cn(control, 'h-12 lg:h-11')}
         {...props}
       />
     </Wrap>
@@ -118,7 +119,7 @@ export function Check({
   ...props
 }: { label: string } & InputHTMLAttributes<HTMLInputElement>) {
   return (
-    <label className={cn('flex min-h-10 items-center gap-2 text-dense text-ink', className)}>
+    <label className={cn('flex min-h-11 items-center gap-2 text-dense text-ink', className)}>
       <input type="checkbox" className="size-5 accent-accent" {...props} />
       {label}
     </label>

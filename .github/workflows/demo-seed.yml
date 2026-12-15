@@ -1,0 +1,40 @@
+# Demo seed (M14): runs one synthetic Program 000 experiment end to end on the DEMO database and
+# builds the labelled synthetic example release (apps/worker/src/demo-seed.ts). Started by hand only.
+# It is idempotent: if Program 000 already has release 1.0, nothing is changed.
+#
+# Needs three repository secrets (Settings → Secrets and variables → Actions), set in the dashboard
+# only, never pasted anywhere else:
+#   DEMO_SUPABASE_URL              the demo project's URL
+#   DEMO_SUPABASE_SECRET_KEY       the demo project's secret (service) key
+#   DEMO_SUPABASE_PUBLISHABLE_KEY  the demo project's publishable key
+name: Demo seed
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: demo-seed
+  cancel-in-progress: false
+
+jobs:
+  seed:
+    name: seed the demo database
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @fieldbook/worker... build
+      - run: pnpm --filter @fieldbook/worker demo:seed
+        env:
+          SUPABASE_URL: ${{ secrets.DEMO_SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.DEMO_SUPABASE_SECRET_KEY }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.DEMO_SUPABASE_PUBLISHABLE_KEY }}

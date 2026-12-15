@@ -12,10 +12,6 @@ import { captureReviewScreenshots } from './support/screenshots';
  */
 test.describe.configure({ mode: 'serial' });
 test.setTimeout(240_000);
-test.skip(
-  ({ browserName }) => browserName !== 'chromium',
-  'Staff designer flow: desktop Chromium and Pixel 7',
-);
 
 function details(page: Page, summary: string): Locator {
   return page.locator('details').filter({ has: page.locator('summary', { hasText: summary }) });

@@ -66,8 +66,13 @@ export async function createMember(
         .insert({ kind, code, name: organizationName })
         .select('id')
         .single();
-      if (org.error) throw org.error;
-      organizationId = org.data.id;
+      if (org.error?.code === '23505') {
+        // Another parallel worker created it first (fresh database): use theirs.
+        const theirs = await db.from('organizations').select('id').eq('code', code).single();
+        if (theirs.error) throw theirs.error;
+        organizationId = theirs.data.id;
+      } else if (org.error) throw org.error;
+      else organizationId = org.data.id;
     }
   } else {
     const org = await db

@@ -177,7 +177,7 @@ export function Camera({
             type="file"
             accept="image/*"
             capture="environment"
-            className="text-body"
+            className="min-h-12 text-body file:mr-3 file:min-h-12 file:rounded-sm file:border file:border-rule-strong file:bg-surface file:px-4 file:text-body"
             onChange={(e) => {
               const f = e.target.files?.[0];
               if (f) void picked(f);

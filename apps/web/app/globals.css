@@ -111,6 +111,19 @@
     outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
+  /* Phones and tablets: every standalone link and disclosure is a 44 px touch target
+     (design.md > Accessibility). Links inside running text are exempt (WCAG 2.5.8). */
+  @media (width < 64rem) {
+    a:not(p a) {
+      display: inline-flex;
+      align-items: center;
+      min-height: 2.75rem;
+    }
+    summary {
+      min-height: 2.75rem;
+      align-content: center;
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,

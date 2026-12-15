@@ -426,12 +426,12 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
                     <input
                       name="reason"
                       required
-                      className="h-10 rounded-sm border border-rule-strong bg-surface px-3 text-body font-normal"
+                      className="h-12 rounded-sm border border-rule-strong bg-surface px-3 text-body font-normal lg:h-11"
                     />
                   </label>
                   <button
                     type="submit"
-                    className="h-10 rounded-sm border border-rule-strong bg-surface px-4 text-dense font-medium"
+                    className="h-11 rounded-sm border border-rule-strong bg-surface px-4 text-dense font-medium lg:h-10"
                   >
                     {t('reprint')}
                   </button>

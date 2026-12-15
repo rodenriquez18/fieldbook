@@ -68,7 +68,7 @@ function FileField({
         id={id}
         type="file"
         accept="application/pdf,image/jpeg,image/png"
-        className="text-body file:mr-3 file:h-10 file:rounded-sm file:border file:border-rule-strong file:bg-surface file:px-4 file:text-dense"
+        className="min-h-11 text-body file:mr-3 file:h-11 file:rounded-sm file:border file:border-rule-strong file:bg-surface file:px-4 file:text-dense lg:min-h-10 lg:file:h-10"
         onChange={(e) => onFile(e.target.files?.[0] ?? null)}
       />
     </div>

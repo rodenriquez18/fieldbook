@@ -518,7 +518,13 @@ export default async function DesignPage({ params }: { params: Promise<{ id: str
         {/* 3. Variables */}
         <section className="flex flex-col gap-3">
           {step(3, 'variables')}
-          <div className="overflow-x-auto rounded-md border border-rule bg-surface">
+          {/* Focusable so keyboard users can scroll the table sideways (WCAG 2.1.1). */}
+          <div
+            className="overflow-x-auto rounded-md border border-rule bg-surface"
+            tabIndex={0}
+            role="region"
+            aria-labelledby="variables"
+          >
             <table className="w-full text-left text-dense">
               <thead className="border-b border-rule text-ink-muted">
                 <tr>
@@ -608,7 +614,12 @@ export default async function DesignPage({ params }: { params: Promise<{ id: str
             </ActionForm>
           )}
           {conditions.length > 0 && (
-            <div className="overflow-x-auto rounded-md border border-rule bg-surface">
+            <div
+              className="overflow-x-auto rounded-md border border-rule bg-surface"
+              tabIndex={0}
+              role="region"
+              aria-labelledby="design"
+            >
               <table className="w-full text-left text-dense">
                 <thead className="border-b border-rule text-ink-muted">
                   <tr>
