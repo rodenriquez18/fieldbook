@@ -86,7 +86,9 @@ export default async function CompanyPage() {
       .order('oldest_saved_at'),
     supabase
       .from('assignments')
-      .select('id, program_id, location_consent_at, programs ( code, name, require_location )')
+      .select(
+        'id, program_id, location_consent_at, closed_early_on, closed_early_reason, programs ( code, name, require_location )',
+      )
       .eq('organization_id', org),
     supabase
       .from('field_requests')
@@ -133,6 +135,24 @@ export default async function CompanyPage() {
         <p className="text-body text-ink-muted">
           {company.organizationName} · {t('intro')}
         </p>
+
+        {(assigned ?? [])
+          .filter((a) => a.closed_early_on)
+          .map((a) => (
+            <p
+              key={a.id}
+              role="status"
+              className="rounded-md border border-warn bg-warn-tint p-4 text-body"
+            >
+              {t('closedEarly', {
+                program: `${a.programs?.code ?? ''} · ${a.programs?.name ?? ''}`,
+                date: format.dateTime(new Date(`${a.closed_early_on}T12:00:00`), {
+                  dateStyle: 'medium',
+                }),
+                reason: a.closed_early_reason ?? '',
+              })}
+            </p>
+          ))}
 
         {(backlogs ?? []).length > 0 && (
           <section aria-labelledby="unsent" className="flex flex-col gap-3">

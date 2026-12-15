@@ -389,7 +389,8 @@
         "uploadFailed": "The photo didn't send. Check the connection and try again."
       },
       "batchSheet": "Batch sheet (work order)",
-      "productionVerified": "Production verified by Tenkara"
+      "productionVerified": "Production verified by Tenkara",
+      "closedEarly": "This run was closed early with its program. Nothing more is needed, and it earns nothing."
     },
     "production": {
       "producedAt": "Production date and time",
@@ -1486,7 +1487,15 @@
     "endDate": "End date",
     "schedule": "Payment schedule",
     "partial": "Partial-data terms",
-    "earlyClose": "Early-close terms",
+    "earlyClose": {
+      "title": "Close early",
+      "help": "Ends this manufacturer's part of the program now. Runs not yet produced are closed and earn nothing. Observations due after the close date no longer count against the manufacturer. Produced runs still go to review, and once they are all settled the earnings become payable, less the deposit.",
+      "date": "Close date",
+      "reason": "Reason (the manufacturer sees it)",
+      "confirm": "I understand this can't be undone.",
+      "submit": "Close early",
+      "closed": "Closed early on {date}: {reason}"
+    },
     "dueDays": "Payment due (days after verification)",
     "uses": "Permitted uses",
     "generateButton": "Generate version",
@@ -1605,7 +1614,8 @@
       "consent": "Allow photo location",
       "withdraw": "Withdraw consent",
       "ownerOnly": "Only the company owner can give or withdraw consent."
-    }
+    },
+    "closedEarly": "Tenkara closed {program} early on {date}: {reason}. Runs not yet produced are closed, and observations due after that date no longer count. Produced runs are still reviewed and paid."
   },
   "Payments": {
     "title": "Payments",
@@ -2051,7 +2061,8 @@
       "live_photo_requested": "Tenkara asks for a live photo on {ref}",
       "task_added": "New task: {ref}",
       "field_request_answered": "Tenkara answered your field request: {ref}",
-      "payment_released": "A payment was released"
+      "payment_released": "A payment was released",
+      "program_closed_early": "Tenkara closed this program early, as of {ref}"
     }
   },
   "Equipment": {

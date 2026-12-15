@@ -105,4 +105,11 @@ agreement**. Early close counts only observations due before the close date (B).
   of the rate is earned and payable at the production review; final verification earns the rest
   (an incomplete run earns its pro-rata amount in total, and any excess milestone is voided and
   reconciled). A run found invalid voids what it earned. Pay never depends on the outcome.
-- **6b. Early close** and **6c. SLA breaches with suggested deductions** follow.
+- **6b. Early close.** A Tenkara admin closes one manufacturer's assignment early, with a close
+  date (today or earlier) and a reason the manufacturer sees. Rule B: only observations due by the
+  end of the close date, in the company's time zone, count; later ones not submitted become not
+  applicable. Runs not produced are closed: they earn nothing, never start and no longer hold up
+  settlement. Produced runs are reviewed as usual; once every run is settled, the earnings become
+  payable less the rest of the deposit (a deposit above the earnings leaves a balance owed). A close
+  date that would change an already-settled run's pay is refused.
+- **6c. SLA breaches with suggested deductions** follows.
