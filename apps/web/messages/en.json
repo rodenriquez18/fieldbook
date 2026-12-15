@@ -231,7 +231,11 @@
       "awaitingReview": "Waiting for data review",
       "awaitingExpert": "Waiting for expert verification",
       "openReview": "Open the review queue",
-      "openPrograms": "Programs"
+      "openPrograms": "Programs",
+      "earningsTitle": "Earnings",
+      "earned": "Earned (verified runs)",
+      "payable": "Payable now",
+      "earningsLink": "Payments and earnings"
     },
     "agreement": {
       "title": "Agreement for program {program}, version {version}",

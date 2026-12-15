@@ -5,6 +5,7 @@ import { PageHeader } from '@/components/shell/page-header';
 import { Button } from '@/components/ui/button';
 import { TaskList } from '@/components/work/task-list';
 import { requireActiveUser } from '@/lib/auth/session';
+import { formatMoney } from '@/lib/payments/money';
 import { createClient } from '@/lib/supabase/server';
 import { isManufacturer, loadTasks } from '@/lib/work/tasks';
 
@@ -50,6 +51,14 @@ export default async function TodayPage() {
 
   const summary = await loadTasks(user);
   const shellT = await getTranslations('Shell');
+  // Earnings (spec: Home screen): company owners, and operators if the owner allows it. RLS on the
+  // ledger decides; real programs only (synthetic money is simulated and shown on its program).
+  const { data: earnings } = await createClient().then((c) =>
+    c.from('earnings_by_organization').select('currency, earned_minor, payable_minor'),
+  );
+  const shown = (earnings ?? []).filter(
+    (e) => (e.earned_minor ?? 0) !== 0 || (e.payable_minor ?? 0) !== 0,
+  );
   return (
     <>
       <PageHeader title={shell('title')} />
@@ -59,6 +68,37 @@ export default async function TodayPage() {
           <Count label={t('overdue')} value={summary.overdue} />
           <Count label={t('needsCorrection')} value={summary.needsCorrection} />
         </dl>
+        {shown.length > 0 && (
+          <section
+            aria-labelledby="earnings"
+            className="flex flex-col gap-2 rounded-md border border-rule bg-surface p-4"
+          >
+            <h2 id="earnings" className="text-title font-semibold">
+              {t('earningsTitle')}
+            </h2>
+            <dl className="grid grid-cols-2 gap-3">
+              {shown.map((e) => (
+                <div key={e.currency} className="contents">
+                  <div>
+                    <dt className="text-dense text-ink-muted">{t('earned')}</dt>
+                    <dd className="text-title font-semibold tabular-nums">
+                      {formatMoney(e.earned_minor ?? 0, e.currency ?? 'USD')}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-dense text-ink-muted">{t('payable')}</dt>
+                    <dd className="text-title font-semibold tabular-nums">
+                      {formatMoney(e.payable_minor ?? 0, e.currency ?? 'USD')}
+                    </dd>
+                  </div>
+                </div>
+              ))}
+            </dl>
+            <Link href="/company/payments" className="text-dense text-accent underline">
+              {t('earningsLink')}
+            </Link>
+          </section>
+        )}
         <Button asChild block>
           <Link href="/scan">
             <ScanLine aria-hidden className="size-5" strokeWidth={1.5} />

@@ -121,6 +121,8 @@ test('invoice, approval with a second approver, release with proof, confirmation
       'Only the company owner sees payments and earnings, unless the owner shares them with members.',
     ),
   ).toBeVisible();
+  await op.goto('/today');
+  await expect(op.getByRole('region', { name: 'Earnings' })).toHaveCount(0);
 
   // QA-069: the approver can't approve before the invoice arrives.
   const appr = await withTwoStep(browser, approver.email, `/payments/${assignment.id}`);
@@ -128,7 +130,10 @@ test('invoice, approval with a second approver, release with proof, confirmation
   await appr.getByRole('button', { name: 'Approve payment' }).click();
   await expect(appr.getByRole('alert').filter({ hasText: 'requires an invoice' })).toBeVisible();
 
-  const own = await signedIn(browser, owner.email, '/company/payments');
+  // Home shows the owner's earnings (spec: Home screen).
+  const own = await signedIn(browser, owner.email, '/today');
+  await expect(own.getByRole('region', { name: 'Earnings' })).toContainText('USD 1,000.00');
+  await own.goto('/company/payments');
   const section = own.getByRole('region', { name: `Program ${program.code}` });
   await expect(section.getByText('USD 1,000.00').first()).toBeVisible();
   await section.getByLabel('Invoice (PDF, JPEG or PNG)').setInputFiles({
