@@ -17,6 +17,10 @@ update public.organizations set time_zone = 'America/New_York' where id = pg_tem
 
 -- Accept, commit and produce: 981 eight days ago (Manila), 982 just before the US daylight-saving
 -- change (New York, Mar 8 2026), 983 at 00:30 Manila time (still the previous day in UTC).
+-- These fixtures log production weeks back and on fixed dates to test windows across daylight
+-- saving time and missed check-ins. Real logs may be at most 3 days back (EC-07, tested in
+-- 230-review-flags), so that check is switched off for this transaction only.
+alter table public.runs disable trigger runs_check_production_time;
 do $$
 declare p text;
 begin
@@ -34,6 +38,7 @@ begin
   end loop;
 end $$;
 reset role;
+alter table public.runs enable trigger runs_check_production_time;
 
 create function pg_temp.obs(p text, d integer) returns uuid language sql stable as $$
   select o.id from public.observations o where o.run_id = pg_temp.id(p || '.run') and o.day_offset = d and o.kind = 'scheduled';
