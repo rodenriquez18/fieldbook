@@ -524,6 +524,132 @@ export type Database = {
           },
         ];
       };
+      checklist_items: {
+        Row: {
+          assignment_id: string;
+          completed_at: string | null;
+          completed_by: string | null;
+          created_at: string;
+          created_by: string | null;
+          due_date: string | null;
+          id: string;
+          instructions: string;
+          kind: string;
+          note: string;
+          program_id: string;
+          proof_byte_size: number | null;
+          proof_file_name: string | null;
+          proof_path: string | null;
+          proof_received_at: string | null;
+          proof_sha256: string | null;
+          proof_uploaded_by: string | null;
+          requires_proof: boolean;
+          run_id: string | null;
+          sample_id: string | null;
+          status: Database['public']['Enums']['checklist_item_status'];
+          title: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          assignment_id: string;
+          completed_at?: string | null;
+          completed_by?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          due_date?: string | null;
+          id?: string;
+          instructions?: string;
+          kind?: string;
+          note?: string;
+          program_id: string;
+          proof_byte_size?: number | null;
+          proof_file_name?: string | null;
+          proof_path?: string | null;
+          proof_received_at?: string | null;
+          proof_sha256?: string | null;
+          proof_uploaded_by?: string | null;
+          requires_proof?: boolean;
+          run_id?: string | null;
+          sample_id?: string | null;
+          status?: Database['public']['Enums']['checklist_item_status'];
+          title: string;
+        };
+        Update: {
+          assignment_id?: string;
+          completed_at?: string | null;
+          completed_by?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          due_date?: string | null;
+          id?: string;
+          instructions?: string;
+          kind?: string;
+          note?: string;
+          program_id?: string;
+          proof_byte_size?: number | null;
+          proof_file_name?: string | null;
+          proof_path?: string | null;
+          proof_received_at?: string | null;
+          proof_sha256?: string | null;
+          proof_uploaded_by?: string | null;
+          requires_proof?: boolean;
+          run_id?: string | null;
+          sample_id?: string | null;
+          status?: Database['public']['Enums']['checklist_item_status'];
+          title?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'checklist_items_assignment_id_fkey';
+            columns: ['assignment_id'];
+            isOneToOne: false;
+            referencedRelation: 'assignments';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'checklist_items_completed_by_fkey';
+            columns: ['completed_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'checklist_items_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'checklist_items_program_id_fkey';
+            columns: ['program_id'];
+            isOneToOne: false;
+            referencedRelation: 'programs';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'checklist_items_proof_uploaded_by_fkey';
+            columns: ['proof_uploaded_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'checklist_items_run_id_fkey';
+            columns: ['run_id'];
+            isOneToOne: false;
+            referencedRelation: 'runs';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'checklist_items_sample_id_fkey';
+            columns: ['sample_id'];
+            isOneToOne: false;
+            referencedRelation: 'samples';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       compromised_evaluations: {
         Row: {
           buyer: string;
@@ -3526,6 +3652,7 @@ export type Database = {
           name: string;
           program_type: Database['public']['Enums']['program_type'];
           required_data_uses: string[];
+          retained_sample_every: number | null;
           status: Database['public']['Enums']['program_status'];
         };
         ComputedFields: never;
@@ -3538,6 +3665,7 @@ export type Database = {
           name: string;
           program_type: Database['public']['Enums']['program_type'];
           required_data_uses?: string[];
+          retained_sample_every?: number | null;
           status?: Database['public']['Enums']['program_status'];
         };
         Update: {
@@ -3549,6 +3677,7 @@ export type Database = {
           name?: string;
           program_type?: Database['public']['Enums']['program_type'];
           required_data_uses?: string[];
+          retained_sample_every?: number | null;
           status?: Database['public']['Enums']['program_status'];
         };
         Relationships: [];
@@ -4831,6 +4960,18 @@ export type Database = {
         Returns: undefined;
       };
       acknowledge_guidelines: { Args: { p_version: string }; Returns: string };
+      add_checklist_item: {
+        Args: {
+          p_assignment: string;
+          p_due_date: string;
+          p_instructions: string;
+          p_requires_proof: boolean;
+          p_run: string;
+          p_sample: string;
+          p_title: string;
+        };
+        Returns: string;
+      };
       add_expert_annotation: {
         Args: {
           p_alternatives?: string;
@@ -4904,7 +5045,9 @@ export type Database = {
       };
       close_program: { Args: { p_program: string }; Returns: undefined };
       commit_run: { Args: { p_run: string }; Returns: string };
+      complete_checklist_item: { Args: { p_item: string; p_note: string }; Returns: undefined };
       complete_job: { Args: { p_job: string; p_worker: string }; Returns: boolean };
+      confirm_checklist_proof: { Args: { p_item: string }; Returns: string };
       confirm_evidence: { Args: { p_evidence: string }; Returns: string };
       confirm_instrument_file: { Args: { p_file: string }; Returns: string };
       confirm_payment: {
@@ -5069,6 +5212,11 @@ export type Database = {
         Args: { p_produced_at: string; p_request_id: string; p_run: string; p_values: Json };
         Returns: string;
       };
+      manufacturer_performance: { Args: { p_org: string }; Returns: Json };
+      mark_checklist_item_not_applicable: {
+        Args: { p_item: string; p_reason: string };
+        Returns: undefined;
+      };
       mark_notice_read: { Args: { p_notice: string }; Returns: undefined };
       notice_to_email: { Args: { p_notice: string }; Returns: Json };
       notification_to_post: { Args: { p_notification: string }; Returns: Json };
@@ -5230,6 +5378,16 @@ export type Database = {
         Args: { p_qualification: string };
         Returns: Database['public']['Enums']['qualification_status'];
       };
+      register_checklist_proof: {
+        Args: {
+          p_byte_size: number;
+          p_file_name: string;
+          p_item: string;
+          p_mime_type: string;
+          p_sha256: string;
+        };
+        Returns: string;
+      };
       register_evidence: {
         Args: {
           p_byte_size: number;
@@ -5370,6 +5528,10 @@ export type Database = {
       second_approve_payment: { Args: { p_payment: string }; Returns: undefined };
       set_earnings_visibility: { Args: { p_org: string; p_visible: boolean }; Returns: undefined };
       set_required_data_uses: { Args: { p_program: string; p_uses: string[] }; Returns: undefined };
+      set_retained_sample_rate: {
+        Args: { p_every: number; p_program: string };
+        Returns: undefined;
+      };
       set_retention_policy: {
         Args: { p_archive_after_days: number; p_program: string };
         Returns: undefined;
@@ -5451,6 +5613,7 @@ export type Database = {
       audit_kind: 'video_call' | 'site_visit' | 'retained_sample' | 'document_check';
       audit_status: 'open' | 'passed' | 'failed';
       capture_method: 'in_app' | 'file_picker';
+      checklist_item_status: 'open' | 'done' | 'not_applicable';
       confidence_level: 'low' | 'medium' | 'high';
       correction_decision: 'supersede' | 'withdraw' | 'recall';
       custody_kind:
@@ -5674,6 +5837,7 @@ export const Constants = {
       audit_kind: ['video_call', 'site_visit', 'retained_sample', 'document_check'],
       audit_status: ['open', 'passed', 'failed'],
       capture_method: ['in_app', 'file_picker'],
+      checklist_item_status: ['open', 'done', 'not_applicable'],
       confidence_level: ['low', 'medium', 'high'],
       correction_decision: ['supersede', 'withdraw', 'recall'],
       custody_kind: [

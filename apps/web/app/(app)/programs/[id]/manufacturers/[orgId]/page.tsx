@@ -18,6 +18,7 @@ import {
   requestEscalation,
   withdrawAgreement,
 } from '@/lib/manufacturers/actions';
+import { addChecklistItem } from '@/lib/checklist/actions';
 import {
   AUTO_ITEMS,
   calibrationState,
@@ -45,6 +46,7 @@ export default async function QualificationPage({
   const expert = canVerifyAsExpert(roles);
   const admin = isDatafieldAdmin(user);
   const t = await getTranslations('Manufacturers');
+  const c = await getTranslations('Checklist');
   const s = await getTranslations('Status');
   const format = await getFormatter();
   const supabase = await createClient();
@@ -122,6 +124,28 @@ export default async function QualificationPage({
   // Rates come through a function that applies earnings visibility (QA-030).
   const { data: moneyRows } = assignment
     ? await supabase.rpc('assignment_money', { p_assignment: assignment.id })
+    : { data: [] };
+  // Performance history across the manufacturer's real programs (Datafield only).
+  const { data: perfRaw } = await supabase.rpc('manufacturer_performance', { p_org: orgId });
+  const perf = (perfRaw ?? null) as
+    | null
+    | (Record<string, number> & {
+        recent_audits: {
+          kind: string;
+          status: string;
+          reason: string;
+          result: string;
+          run: string;
+          program: string;
+        }[];
+      });
+  const pct = (n: number, d: number) => (d === 0 ? '—' : `${Math.round((n / d) * 100)}%`);
+  const { data: checklist } = assignment
+    ? await supabase
+        .from('checklist_items')
+        .select('id, title, status, runs ( code )')
+        .eq('assignment_id', assignment.id)
+        .order('created_at')
     : { data: [] };
   const rates = new Map(
     (moneyRows ?? []).flatMap((m) =>
@@ -424,6 +448,116 @@ export default async function QualificationPage({
                   />
                 </ActionForm>
               ))}
+          </section>
+        )}
+
+        {/* Checklist tasks (spec: Instructions and checklist: manual tasks with proof upload) */}
+        {assignment && (
+          <section aria-labelledby="checklist-tasks" className="flex flex-col gap-3">
+            <h2 id="checklist-tasks" className="text-title font-semibold">
+              {c('title')}
+            </h2>
+            {(checklist ?? []).length === 0 ? (
+              <p className="text-body text-ink-muted">{c('none')}</p>
+            ) : (
+              <ul className="divide-y divide-rule rounded-md border border-rule bg-surface">
+                {(checklist ?? []).map((item) => (
+                  <li key={item.id}>
+                    <Link
+                      href={`/checklist/${item.id}`}
+                      className="flex min-h-12 flex-wrap items-center justify-between gap-2 px-4 py-2 hover:bg-surface-sunken"
+                    >
+                      <span className="text-body">
+                        {item.title}
+                        {item.runs ? ` · ${item.runs.code}` : ''}
+                      </span>
+                      <Badge
+                        tone={
+                          item.status === 'open'
+                            ? 'info'
+                            : item.status === 'done'
+                              ? 'ok'
+                              : 'neutral'
+                        }
+                      >
+                        {c(`statuses.${item.status}`)}
+                      </Badge>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {designer && (
+              <ActionForm action={addChecklistItem} submitLabel={c('add')} reset>
+                <Hidden values={{ programId: id, orgId, assignmentId: assignment.id }} />
+                <div className="grid gap-3 md:grid-cols-2">
+                  <TextInput label={c('taskTitle')} name="title" required maxLength={200} />
+                  <Select
+                    label={c('run')}
+                    name="runId"
+                    options={[
+                      { value: '', label: c('wholeAssignment') },
+                      ...assignment.runs.map((r) => ({ value: r.id, label: r.code ?? '' })),
+                    ]}
+                  />
+                  <TextInput label={c('dueDate')} name="dueDate" type="date" />
+                </div>
+                <TextArea label={c('instructions')} name="instructions" maxLength={4000} />
+                <Check label={c('requiresProof')} name="requiresProof" />
+              </ActionForm>
+            )}
+          </section>
+        )}
+
+        {/* Performance history (spec: visible to Datafield only) */}
+        {perf && (
+          <section aria-labelledby="performance" className="flex flex-col gap-3">
+            <h2 id="performance" className="text-title font-semibold">
+              {c('perfTitle')}
+            </h2>
+            <p className="text-dense text-ink-muted">{c('perfHelp')}</p>
+            <dl className="grid grid-cols-2 gap-3 md:grid-cols-4" data-testid="performance">
+              {(
+                [
+                  [
+                    'perfVerified',
+                    pct(perf.runs_verified ?? 0, perf.runs_produced ?? 0),
+                    `${perf.runs_verified ?? 0} / ${perf.runs_produced ?? 0}`,
+                  ],
+                  [
+                    'perfCorrected',
+                    pct(perf.runs_corrected ?? 0, perf.runs_reviewed ?? 0),
+                    `${perf.runs_corrected ?? 0} / ${perf.runs_reviewed ?? 0}`,
+                  ],
+                  [
+                    'perfLateMissed',
+                    `${perf.observations_late ?? 0} · ${perf.observations_missed ?? 0}`,
+                    c('perfOf', { n: perf.observations_due ?? 0 }),
+                  ],
+                  [
+                    'perfAudits',
+                    `${perf.audits_open ?? 0} · ${perf.audits_closed ?? 0}`,
+                    c('perfOpenClosed'),
+                  ],
+                ] as const
+              ).map(([k, v, sub]) => (
+                <div key={k} className="rounded-md border border-rule bg-surface p-3">
+                  <dt className="text-dense text-ink-muted">{c(k)}</dt>
+                  <dd className="text-title font-semibold tabular-nums">{v}</dd>
+                  <dd className="text-caption text-ink-muted">{sub}</dd>
+                </div>
+              ))}
+            </dl>
+            {perf.recent_audits.length > 0 && (
+              <ul className="flex flex-col gap-1 text-dense" aria-label={c('perfRecent')}>
+                {perf.recent_audits.map((a, i) => (
+                  <li key={i}>
+                    {a.program} · {a.run} · {a.kind.replaceAll('_', ' ')} · {a.status}
+                    {a.result ? ` · ${a.result}` : ` · ${a.reason}`}
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
         )}
 

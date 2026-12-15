@@ -143,6 +143,7 @@ test('every main page passes WCAG 2.2 AA and the 44 px touch-target rule', async
     '/company',
     '/company/payments',
     '/account',
+    '/guide',
   ])
     await check(op, path, touch);
   if (testInfo.project.name === 'desktop-chromium') {
