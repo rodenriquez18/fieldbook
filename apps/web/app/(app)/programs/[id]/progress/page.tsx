@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { summariseObservations } from '@fieldbook/domain';
 import { PageHeader } from '@/components/shell/page-header';
+import { Badge } from '@/components/ui/badge';
 import { SyntheticMarker } from '@/components/ui/synthetic-marker';
 import { ProgressBar, RunProgress } from '@/components/work/run-progress';
 import { requireActiveUser } from '@/lib/auth/session';
@@ -32,6 +33,15 @@ export default async function ProgramProgressPage({ params }: { params: Promise<
     .eq('program_id', id)
     .not('assignment_id', 'is', null)
     .order('run_number');
+  // Assignment-level items (spec: Instructions and checklist > Assignment).
+  const { data: assignmentItems } = await supabase.rpc('assignment_checklist', { p_program: id });
+  const ITEMS = [
+    'agreement_signed',
+    'guidelines_acknowledged',
+    'equipment_calibrated',
+    'runs_verified',
+    'payment_released',
+  ] as const;
   const now = new Date();
   const all = (runs ?? []).flatMap((r) =>
     r.observations
@@ -58,6 +68,34 @@ export default async function ProgramProgressPage({ params }: { params: Promise<
           {program.code}
         </Link>
         <p className="text-body text-ink-muted">{t('programIntro')}</p>
+        {(assignmentItems ?? []).length > 0 && (
+          <section aria-labelledby="assignments" className="flex flex-col gap-3">
+            <h2 id="assignments" className="text-title font-semibold">
+              {t('assignmentsTitle')}
+            </h2>
+            <ul className="divide-y divide-rule rounded-md border border-rule bg-surface">
+              {(assignmentItems ?? []).map((a) => (
+                <li key={a.assignment_id} className="flex flex-col gap-2 px-4 py-3">
+                  <span className="text-body font-medium">{a.organization_code}</span>
+                  <ul
+                    className="flex flex-wrap gap-2"
+                    aria-label={t('assignmentItems', { code: a.organization_code })}
+                  >
+                    {ITEMS.map((k) => (
+                      <li key={k}>
+                        <Badge
+                          tone={a[k] === 'done' ? 'ok' : a[k] === 'missing' ? 'warn' : 'neutral'}
+                        >
+                          {t(`assignment.${k}`)}: {t(`assignmentStatus.${a[k]}`)}
+                        </Badge>
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         {(runs ?? []).length === 0 ? (
           <p className="text-body text-ink-muted">{t('none')}</p>
         ) : (
