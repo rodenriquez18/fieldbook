@@ -860,7 +860,21 @@
       "overall": "All check-ins",
       "datasetStudio": "Dataset Studio",
       "storage": "Storage and retention",
-      "sections": "Program sections"
+      "sections": "Program sections",
+      "assignmentsTitle": "Manufacturers",
+      "assignmentItems": "Checklist for {code}",
+      "assignment": {
+        "agreement_signed": "Agreement signed",
+        "guidelines_acknowledged": "Guidelines acknowledged",
+        "equipment_calibrated": "Equipment calibrated",
+        "runs_verified": "All runs verified",
+        "payment_released": "Payment released"
+      },
+      "assignmentStatus": {
+        "done": "done",
+        "missing": "missing",
+        "not_applicable": "not applicable"
+      }
     },
     "instruments": {
       "none": "No instrument files yet.",

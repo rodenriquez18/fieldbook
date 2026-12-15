@@ -125,6 +125,11 @@ test('missed check-in, later ones valid, unscheduled check, progress checklist',
   ).toBeVisible();
   await expect(des.getByText('Missed: 1').first()).toBeVisible();
   await expect(des.getByText('Due today: 1').first()).toBeVisible();
+  // Assignment-level items: the agreement is signed; the run isn't verified yet; synthetic: no payment.
+  const items = des.getByRole('list', { name: `Checklist for ${program.orgCode}` });
+  await expect(items).toContainText('Agreement signed: done');
+  await expect(items).toContainText('All runs verified: missing');
+  await expect(items).toContainText('Payment released: not applicable');
   await expectNoA11yViolations(des);
   if (testInfo.project.name === 'desktop-chromium')
     await captureReviewScreenshots(des, testInfo, 'm8-progress');
