@@ -257,6 +257,69 @@ describe('release generator v2', () => {
     expect(b.manifestSha256).toBe(a.manifestSha256);
   });
 
+  it('batch sheets (decision 0006): charges of included runs, the recipe of the versions used', async () => {
+    const charge = (runCode: string, key: string, quantity: string) => ({
+      runCode,
+      ingredientKey: key,
+      unit: 'kg',
+      formulaQuantity: '12',
+      quantity,
+      outsideTolerance: quantity !== '12',
+      note: quantity !== '12' ? 'extra to reach viscosity' : '',
+      lot: `L-${runCode}`,
+      lotSource: 'supplier' as const,
+      receivedOn: '2026-12-01',
+      certificateOfAnalysis: true,
+      corrected: false,
+    });
+    const [first] = fixture.runs;
+    if (!first) throw new Error('fixture has runs');
+    const withBatch: ReleaseSnapshotV2 = {
+      ...fixture,
+      runs: [...fixture.runs, { ...first, code: 'R009', included: false }],
+      batch: {
+        recipes: [
+          {
+            version: 2,
+            ingredients: [
+              {
+                key: 'resin',
+                name: 'Resin',
+                unit: 'kg',
+                quantity: '10',
+                tolerancePct: '2',
+                specification: '',
+                byCondition: { C2: '12' },
+              },
+            ],
+            steps: [{ n: 1, instruction: 'Mix 10 min', equipment: 'High-shear mixer HSM-20' }],
+          },
+          { version: 7, ingredients: [], steps: [] },
+        ],
+        charges: [charge('R002', 'resin', '13'), charge('R009', 'resin', '12')],
+      },
+    };
+    const csv = await read(withBatch, 'batch_sheets.csv');
+    expect(csv).toContain(
+      'R002,2,resin,kg,12,13,true,extra to reach viscosity,L-R002,supplier,2026-12-01,true,false',
+    );
+    expect(csv).not.toContain('R009');
+    const recipes = JSON.parse(await read(withBatch, 'batch_recipes.json')) as {
+      recipes: { protocol_version: number; process_steps: { equipment: string }[] }[];
+    };
+    expect(recipes.recipes.map((r) => r.protocol_version)).toEqual([2]);
+    expect(recipes.recipes[0]?.process_steps[0]?.equipment).toBe('High-shear mixer HSM-20');
+    expect(await read(withBatch, 'README.md')).toContain('batch_sheets.csv');
+    expect(await read(withBatch, 'data_dictionary.md')).toContain('## Batch sheets');
+  });
+
+  it('without charges nothing changes: same files, same manifest as before batch sheets (QA-036)', async () => {
+    const a = await buildReleaseV2(fixture);
+    const b = await buildReleaseV2({ ...fixture, batch: { recipes: [], charges: [] } });
+    expect(b.manifestSha256).toBe(a.manifestSha256);
+    expect(b.files.some((f) => f.path.startsWith('batch_'))).toBe(false);
+  });
+
   it('evaluation scores: a locked prediction is scored per condition against later verified runs', async () => {
     const prediction = {
       provider: 'synthetic',
