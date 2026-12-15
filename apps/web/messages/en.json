@@ -845,7 +845,8 @@
       "manufacturer": "Manufacturer",
       "none": "No run has been allocated yet.",
       "overall": "All check-ins",
-      "datasetStudio": "Dataset Studio"
+      "datasetStudio": "Dataset Studio",
+      "storage": "Storage and retention"
     },
     "instruments": {
       "none": "No instrument files yet.",
@@ -1498,5 +1499,65 @@
     "awaitingAck": "acknowledgement awaited",
     "recordAck": "Record acknowledgement",
     "ackNote": "How {buyer} acknowledged"
+  },
+  "Storage": {
+    "title": "Storage: Program {code}",
+    "intro": "Supabase keeps every original. Google Drive holds a browsable copy, checked by size and checksum. Originals leave Supabase only when all five checks pass; otherwise nothing is deleted. Thumbnails always stay.",
+    "back": "Back to Program {code}",
+    "copiesTitle": "Google Drive copies",
+    "summary": {
+      "files": "Originals",
+      "size": "Size",
+      "copied": "Copied and checked",
+      "pending": "Waiting",
+      "failed": "Copy failed",
+      "notConfigured": "Drive not set up",
+      "restoreFailed": "Restore test failed",
+      "archived": "Archived"
+    },
+    "notConfiguredHelp": "Google Drive is not set up for the worker yet, so no copies have been made. The originals are safe in Supabase.",
+    "problemsTitle": "Files needing attention",
+    "kinds": {
+      "evidence": "evidence",
+      "instrument": "instrument file"
+    },
+    "drive": {
+      "pending": "Waiting",
+      "copied": "Copied",
+      "failed": "Copy failed",
+      "not_configured": "Drive not set up"
+    },
+    "restoreFailed": "Restore test failed",
+    "originalKept": "The original is kept in Supabase.",
+    "retentionTitle": "Retention policy",
+    "retentionHelp": "How long after the program closes the originals may leave Supabase. Default: never. Archiving also needs every release delivered, a checked Drive copy and a passed restore test.",
+    "policyNever": "Never archive",
+    "policyDays": "Archive {days, plural, one {# day} other {# days}} after the program closes",
+    "closedOn": "Program closed on {date}",
+    "open": "Program open",
+    "days": "Days after closing",
+    "daysHelp": "Leave empty to never archive.",
+    "savePolicy": "Save policy",
+    "close": "Close program",
+    "closeHelp": "Closing is the first archive check. Nothing is deleted until the retention period has passed and every other check passes.",
+    "logTitle": "Archive log",
+    "logHelp": "Every archive decision, logged before anything is deleted.",
+    "noEvents": "No archive attempts yet.",
+    "outcomes": {
+      "approved": "Approved",
+      "deleted": "Deleted from Supabase",
+      "refused": "Refused, nothing deleted",
+      "delete_failed": "Deletion failed, original kept"
+    },
+    "reasons": {
+      "already_archived": "Already archived",
+      "program_not_closed": "Program not closed",
+      "releases_not_delivered": "A release is not delivered",
+      "retention_never": "Policy is never archive",
+      "retention_not_passed": "Retention period not passed",
+      "drive_copy_missing": "No checked Drive copy",
+      "restore_test_missing": "No restore test yet",
+      "restore_test_failed": "Restore test failed"
+    }
   }
 }

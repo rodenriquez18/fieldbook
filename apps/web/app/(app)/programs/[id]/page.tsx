@@ -90,6 +90,9 @@ export default async function ProgramPage({ params }: { params: Promise<{ id: st
         <Link href={`/programs/${id}/dataset`} className="text-dense text-accent underline">
           {p('datasetStudio')}
         </Link>
+        <Link href={`/storage/${id}`} className="text-dense text-accent underline">
+          {p('storage')}
+        </Link>
         <Link href={`/programs/${id}/progress`} className="text-dense text-accent underline">
           {p('link')}
         </Link>
