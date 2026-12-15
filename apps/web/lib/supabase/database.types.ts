@@ -276,6 +276,52 @@ export type Database = {
           },
         ];
       };
+      archive_events: {
+        Row: {
+          created_at: string;
+          detail: string;
+          file_copy_id: string;
+          id: string;
+          outcome: string;
+          program_id: string;
+          reasons: string[];
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          detail?: string;
+          file_copy_id: string;
+          id?: string;
+          outcome: string;
+          program_id: string;
+          reasons?: string[];
+        };
+        Update: {
+          created_at?: string;
+          detail?: string;
+          file_copy_id?: string;
+          id?: string;
+          outcome?: string;
+          program_id?: string;
+          reasons?: string[];
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'archive_events_file_copy_id_fkey';
+            columns: ['file_copy_id'];
+            isOneToOne: false;
+            referencedRelation: 'file_copies';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'archive_events_program_id_fkey';
+            columns: ['program_id'];
+            isOneToOne: false;
+            referencedRelation: 'programs';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       assignments: {
         Row: {
           contract_value_minor: number;
@@ -1148,6 +1194,28 @@ export type Database = {
           },
         ];
       };
+      drive_folders: {
+        Row: {
+          created_at: string;
+          drive_folder_id: string;
+          ref_id: string;
+          scope: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          drive_folder_id: string;
+          ref_id: string;
+          scope: string;
+        };
+        Update: {
+          created_at?: string;
+          drive_folder_id?: string;
+          ref_id?: string;
+          scope?: string;
+        };
+        Relationships: [];
+      };
       equipment: {
         Row: {
           calibration_certificate: string;
@@ -1664,6 +1732,107 @@ export type Database = {
             columns: ['user_id'];
             isOneToOne: true;
             referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      file_copies: {
+        Row: {
+          archived_at: string | null;
+          bucket: string;
+          byte_size: number;
+          copied_at: string | null;
+          copy_attempts: number;
+          created_at: string;
+          drive_error: string | null;
+          drive_file_id: string | null;
+          drive_sha256: string | null;
+          drive_size: number | null;
+          drive_status: Database['public']['Enums']['drive_copy_status'];
+          file_id: string;
+          file_kind: string;
+          id: string;
+          program_id: string;
+          restore_error: string | null;
+          restore_sha256: string | null;
+          restore_status: Database['public']['Enums']['restore_status'];
+          restored_at: string | null;
+          run_id: string;
+          sample_id: string | null;
+          sha256: string;
+          storage_path: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          bucket: string;
+          byte_size: number;
+          copied_at?: string | null;
+          copy_attempts?: number;
+          created_at?: string;
+          drive_error?: string | null;
+          drive_file_id?: string | null;
+          drive_sha256?: string | null;
+          drive_size?: number | null;
+          drive_status?: Database['public']['Enums']['drive_copy_status'];
+          file_id: string;
+          file_kind: string;
+          id?: string;
+          program_id: string;
+          restore_error?: string | null;
+          restore_sha256?: string | null;
+          restore_status?: Database['public']['Enums']['restore_status'];
+          restored_at?: string | null;
+          run_id: string;
+          sample_id?: string | null;
+          sha256: string;
+          storage_path: string;
+        };
+        Update: {
+          archived_at?: string | null;
+          bucket?: string;
+          byte_size?: number;
+          copied_at?: string | null;
+          copy_attempts?: number;
+          created_at?: string;
+          drive_error?: string | null;
+          drive_file_id?: string | null;
+          drive_sha256?: string | null;
+          drive_size?: number | null;
+          drive_status?: Database['public']['Enums']['drive_copy_status'];
+          file_id?: string;
+          file_kind?: string;
+          id?: string;
+          program_id?: string;
+          restore_error?: string | null;
+          restore_sha256?: string | null;
+          restore_status?: Database['public']['Enums']['restore_status'];
+          restored_at?: string | null;
+          run_id?: string;
+          sample_id?: string | null;
+          sha256?: string;
+          storage_path?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'file_copies_program_id_fkey';
+            columns: ['program_id'];
+            isOneToOne: false;
+            referencedRelation: 'programs';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'file_copies_run_id_fkey';
+            columns: ['run_id'];
+            isOneToOne: false;
+            referencedRelation: 'runs';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'file_copies_sample_id_fkey';
+            columns: ['sample_id'];
+            isOneToOne: false;
+            referencedRelation: 'samples';
             referencedColumns: ['id'];
           },
         ];
@@ -3349,6 +3518,7 @@ export type Database = {
       };
       programs: {
         Row: {
+          closed_at: string | null;
           code: string;
           created_at: string;
           expert_verification: boolean;
@@ -3360,6 +3530,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          closed_at?: string | null;
           code: string;
           created_at?: string;
           expert_verification?: boolean;
@@ -3370,6 +3541,7 @@ export type Database = {
           status?: Database['public']['Enums']['program_status'];
         };
         Update: {
+          closed_at?: string | null;
           code?: string;
           created_at?: string;
           expert_verification?: boolean;
@@ -3811,6 +3983,43 @@ export type Database = {
           {
             foreignKeyName: 'reminder_deliveries_user_id_fkey';
             columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      retention_policies: {
+        Row: {
+          archive_after_days: number | null;
+          program_id: string;
+          updated_at: string;
+          updated_by: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          archive_after_days?: number | null;
+          program_id: string;
+          updated_at?: string;
+          updated_by: string;
+        };
+        Update: {
+          archive_after_days?: number | null;
+          program_id?: string;
+          updated_at?: string;
+          updated_by?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'retention_policies_program_id_fkey';
+            columns: ['program_id'];
+            isOneToOne: true;
+            referencedRelation: 'programs';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'retention_policies_updated_by_fkey';
+            columns: ['updated_by'];
             isOneToOne: false;
             referencedRelation: 'profiles';
             referencedColumns: ['id'];
@@ -4662,6 +4871,7 @@ export type Database = {
         }[];
       };
       assignment_outstanding: { Args: { p_assignment: string }; Returns: number };
+      begin_archive: { Args: { p_copy: string }; Returns: boolean };
       claim_job: {
         Args: { p_types?: string[]; p_worker: string };
         Returns: {
@@ -4692,6 +4902,7 @@ export type Database = {
         Args: { p_audit: string; p_note: string; p_passed: boolean };
         Returns: undefined;
       };
+      close_program: { Args: { p_program: string }; Returns: undefined };
       commit_run: { Args: { p_run: string }; Returns: string };
       complete_job: { Args: { p_job: string; p_worker: string }; Returns: boolean };
       confirm_evidence: { Args: { p_evidence: string }; Returns: string };
@@ -4781,6 +4992,7 @@ export type Database = {
         }[];
       };
       dispute_payment: { Args: { p_payment: string; p_reason: string }; Returns: undefined };
+      drive_copy_context: { Args: { p_copy: string }; Returns: Json };
       due_reminders: {
         Args: { p_min_local_hour?: number };
         Returns: {
@@ -4799,6 +5011,7 @@ export type Database = {
         };
         Returns: number;
       };
+      enqueue_archive_jobs: { Args: { p_limit?: number }; Returns: number };
       enqueue_job: {
         Args: {
           p_idempotency_key: string;
@@ -4884,6 +5097,7 @@ export type Database = {
           program_id: string;
         }[];
       };
+      program_storage_summary: { Args: { p_program: string }; Returns: Json };
       propose_outcome: {
         Args: { p_outcome: Database['public']['Enums']['run_outcome']; p_run: string };
         Returns: undefined;
@@ -4904,6 +5118,10 @@ export type Database = {
         };
         Returns: string;
       };
+      record_archive: {
+        Args: { p_copy: string; p_deleted: boolean; p_detail: string };
+        Returns: undefined;
+      };
       record_calibration: {
         Args: {
           p_calibrated_on: string;
@@ -4923,6 +5141,21 @@ export type Database = {
         Returns: string;
       };
       record_device_check: { Args: { p: Json; p_org: string }; Returns: string };
+      record_drive_copy: {
+        Args: {
+          p_copy: string;
+          p_drive_file_id: string;
+          p_error: string;
+          p_sha256: string;
+          p_size: number;
+          p_status: Database['public']['Enums']['drive_copy_status'];
+        };
+        Returns: Database['public']['Enums']['drive_copy_status'];
+      };
+      record_drive_folder: {
+        Args: { p_folder: string; p_ref: string; p_scope: string };
+        Returns: string;
+      };
       record_evidence_phash: { Args: { p_evidence: string; p_phash: string }; Returns: number };
       record_evidence_processing: {
         Args: { p_derivatives: Json; p_evidence: string; p_server_quality: Json; p_sha256: string };
@@ -4978,6 +5211,10 @@ export type Database = {
           p_user: string;
         };
         Returns: undefined;
+      };
+      record_restore_test: {
+        Args: { p_copy: string; p_error: string; p_sha256: string };
+        Returns: Database['public']['Enums']['restore_status'];
       };
       record_unscheduled_observation: {
         Args: {
@@ -5078,6 +5315,7 @@ export type Database = {
         Returns: number;
       };
       request_release_rebuild: { Args: { p_release: string }; Returns: undefined };
+      requeue_drive_copies: { Args: { p_limit?: number }; Returns: number };
       resend_invite: { Args: { p_invite: string }; Returns: string };
       resolve_reconciliation: {
         Args: {
@@ -5132,6 +5370,10 @@ export type Database = {
       second_approve_payment: { Args: { p_payment: string }; Returns: undefined };
       set_earnings_visibility: { Args: { p_org: string; p_visible: boolean }; Returns: undefined };
       set_required_data_uses: { Args: { p_program: string; p_uses: string[] }; Returns: undefined };
+      set_retention_policy: {
+        Args: { p_archive_after_days: number; p_program: string };
+        Returns: undefined;
+      };
       set_second_approval_threshold: {
         Args: { p_currency: string; p_threshold_minor: number };
         Returns: undefined;
@@ -5228,6 +5470,7 @@ export type Database = {
       data_quality:
         'draft' | 'pending_review' | 'needs_correction' | 'verified' | 'incomplete' | 'invalid';
       dispute_status: 'open' | 'upheld' | 'rejected';
+      drive_copy_status: 'pending' | 'copied' | 'failed' | 'not_configured';
       escalation_status: 'pending' | 'approved' | 'rejected';
       evidence_kind: 'photo' | 'video';
       evidence_request_status: 'requested' | 'answered' | 'expired';
@@ -5269,6 +5512,7 @@ export type Database = {
       release_status:
         'draft' | 'building' | 'built' | 'released' | 'superseded' | 'withdrawn' | 'recalled';
       reminder_status: 'sent' | 'not_sent';
+      restore_status: 'untested' | 'passed' | 'failed';
       review_decision: 'verified' | 'needs_correction' | 'invalid';
       review_stage: 'data' | 'expert';
       run_outcome:
@@ -5456,6 +5700,7 @@ export const Constants = {
         'invalid',
       ],
       dispute_status: ['open', 'upheld', 'rejected'],
+      drive_copy_status: ['pending', 'copied', 'failed', 'not_configured'],
       escalation_status: ['pending', 'approved', 'rejected'],
       evidence_kind: ['photo', 'video'],
       evidence_request_status: ['requested', 'answered', 'expired'],
@@ -5510,6 +5755,7 @@ export const Constants = {
         'recalled',
       ],
       reminder_status: ['sent', 'not_sent'],
+      restore_status: ['untested', 'passed', 'failed'],
       review_decision: ['verified', 'needs_correction', 'invalid'],
       review_stage: ['data', 'expert'],
       run_outcome: [
