@@ -4,6 +4,9 @@ import { getFormatter, getTranslations } from 'next-intl/server';
 import { PageHeader } from '@/components/shell/page-header';
 import { SyntheticMarker } from '@/components/ui/synthetic-marker';
 import { AcceptAgreement } from './accept';
+import { ActionForm } from '@/components/design/action-form';
+import { Hidden, TextArea } from '@/components/design/inputs';
+import { declineAgreement } from '@/lib/manufacturers/actions';
 import { requireActiveUser } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
 
@@ -18,7 +21,7 @@ export default async function AgreementPage({ params }: { params: Promise<{ id: 
   const { data: a } = await supabase
     .from('agreements')
     .select(
-      'id, version, currency, rate_per_run_minor, payment_terms, terms_text, terms_sha256, permitted_uses, withdrawn_at, program_id, organization_id, programs ( code, name, program_type ), agreement_acceptances ( accepted_at, full_name, job_title )',
+      'id, version, currency, rate_per_run_minor, payment_terms, terms_text, terms_sha256, permitted_uses, withdrawn_at, program_id, organization_id, programs ( code, name, program_type ), agreement_acceptances ( accepted_at, full_name, job_title ), agreement_declines ( reason, declined_at )',
     )
     .eq('id', id)
     .maybeSingle();
@@ -118,6 +121,15 @@ export default async function AgreementPage({ params }: { params: Promise<{ id: 
               {t('downloadPdf')}
             </a>
           </div>
+        ) : a.agreement_declines ? (
+          <p role="status" className="rounded-md border border-warn bg-warn-tint p-4 text-body">
+            {t('declined', {
+              time: format.dateTime(new Date(a.agreement_declines.declined_at), {
+                dateStyle: 'medium',
+              }),
+              reason: a.agreement_declines.reason,
+            })}
+          </p>
         ) : a.withdrawn_at ? (
           <p className="text-body text-ink-muted">{t('withdrawn')}</p>
         ) : newer ? (
@@ -130,6 +142,20 @@ export default async function AgreementPage({ params }: { params: Promise<{ id: 
               </p>
             )}
             <AcceptAgreement agreementId={a.id} termsSha256={a.terms_sha256 ?? ''} />
+            <details className="rounded-md border border-rule bg-surface p-4">
+              <summary className="min-h-11 cursor-pointer text-body font-medium">
+                {t('decline')}
+              </summary>
+              <ActionForm
+                action={declineAgreement}
+                submitLabel={t('declineSubmit')}
+                variant="secondary"
+              >
+                <Hidden values={{ agreementId: a.id }} />
+                <p className="text-dense text-ink-muted">{t('declineHelp')}</p>
+                <TextArea label={t('declineReason')} name="reason" required maxLength={2000} />
+              </ActionForm>
+            </details>
           </div>
         ) : (
           <p className="text-body text-ink-muted">{t('ownerOnly')}</p>
