@@ -388,7 +388,8 @@
         "added": "Photo received by Tenkara.",
         "uploadFailed": "The photo didn't send. Check the connection and try again."
       },
-      "batchSheet": "Batch sheet (work order)"
+      "batchSheet": "Batch sheet (work order)",
+      "productionVerified": "Production verified by Tenkara"
     },
     "production": {
       "producedAt": "Production date and time",
@@ -842,7 +843,12 @@
       "markBreakingOpen": "Mark protocol-breaking",
       "markBreakingHelp": "This makes the run Invalid for this design. The data is kept.",
       "markBreakingReason": "Why it breaks the protocol",
-      "markBreaking": "Mark protocol-breaking"
+      "markBreaking": "Mark protocol-breaking",
+      "productionVerified": "Production verified",
+      "batchSheet": "Batch sheet",
+      "verifyProduction": "Verify production",
+      "verifyProductionHelp": "Milestone terms: verifying production now makes the production share of this run's rate payable. The observations continue, and the run still gets its final review.",
+      "productionNote": "Note (optional)"
     },
     "release": {
       "title": "Program {program} · release {version}",
@@ -1472,7 +1478,8 @@
     "paymentTerms": "Payment terms",
     "terms": {
       "at_completion": "One payment when every run is settled",
-      "per_verified_run": "Each run becomes payable once verified"
+      "per_verified_run": "Each run becomes payable once verified",
+      "milestones": "Milestones"
     },
     "runsAssigned": "Runs assigned",
     "startDate": "Start date",
@@ -1503,7 +1510,9 @@
       "none": "Not assigned",
       "save": "Save program manager"
     },
-    "materialsLink": "Materials and receipts"
+    "materialsLink": "Materials and receipts",
+    "milestonePct": "Production milestone (%)",
+    "milestonePctHelp": "Milestones only: share of the rate earned at production."
   },
   "Company": {
     "title": "Company profile",

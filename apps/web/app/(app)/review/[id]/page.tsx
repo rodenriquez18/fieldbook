@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ActionForm } from '@/components/design/action-form';
 import { Hidden, TextInput } from '@/components/design/inputs';
@@ -20,7 +21,7 @@ import { OUTCOME_TONE, QUALITY_TONE } from '@/lib/status';
 import { createClient } from '@/lib/supabase/server';
 import { evidenceUrls } from '@/lib/work/evidence-urls';
 import { canDesign, canReview, canVerifyAsExpert, datafieldRoles } from '@/lib/work/staff';
-import { markProtocolBreaking } from '@/lib/work/review-actions';
+import { markProtocolBreaking, reviewProduction } from '@/lib/work/review-actions';
 
 type Value = {
   value_number: number | null;
@@ -48,7 +49,7 @@ export default async function ReviewRunPage({ params }: { params: Promise<{ id: 
   const { data: run } = await supabase
     .from('runs')
     .select(
-      'id, code, stage, revision, program_id, quality_status, expert_status, outcome, proposed_outcome, produced_at, programs ( code, name, program_type ), design_conditions ( code, label ), assignments ( organizations ( code ) )',
+      'id, code, stage, revision, program_id, quality_status, expert_status, outcome, proposed_outcome, produced_at, payment_terms, production_verified_at, programs ( code, name, program_type ), design_conditions ( code, label ), assignments ( organizations ( code ) )',
     )
     .eq('id', id)
     .maybeSingle();
@@ -207,7 +208,13 @@ export default async function ReviewRunPage({ params }: { params: Promise<{ id: 
         </dl>
 
         <section className="flex flex-col gap-3">
-          <h2 className="text-title font-semibold">{t('production')}</h2>
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="text-title font-semibold">{t('production')}</h2>
+            {run.production_verified_at && <Badge tone="ok">{t('productionVerified')}</Badge>}
+            <Link className="text-dense text-accent underline" href={`/runs/${run.id}/batch-sheet`}>
+              {t('batchSheet')}
+            </Link>
+          </div>
           <ul className="divide-y divide-rule rounded-md border border-rule bg-surface">
             {production.map((m) => (
               <li
@@ -231,6 +238,17 @@ export default async function ReviewRunPage({ params }: { params: Promise<{ id: 
               </li>
             ))}
           </ul>
+          {dataStage &&
+            canReview(roles) &&
+            run.payment_terms === 'milestones' &&
+            run.stage === 'produced' &&
+            !run.production_verified_at && (
+              <ActionForm action={reviewProduction} submitLabel={t('verifyProduction')}>
+                <Hidden values={{ runId: run.id, revision: String(run.revision) }} />
+                <p className="text-dense text-ink-muted">{t('verifyProductionHelp')}</p>
+                <TextInput label={t('productionNote')} name="note" />
+              </ActionForm>
+            )}
         </section>
 
         <section className="flex flex-col gap-3">

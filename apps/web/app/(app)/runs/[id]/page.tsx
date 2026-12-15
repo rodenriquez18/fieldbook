@@ -37,7 +37,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
   const { data: run } = await supabase
     .from('runs')
     .select(
-      'id, code, stage, quality_status, expert_status, outcome, proposed_outcome, assigned_to, committed_at, currency, produced_at, protocol_version_id, program_id, assignments ( organization_id ), programs ( code, name, program_type ), design_conditions ( code, label, targets, formula )',
+      'id, code, stage, quality_status, expert_status, outcome, proposed_outcome, assigned_to, committed_at, currency, produced_at, production_verified_at, protocol_version_id, program_id, assignments ( organization_id ), programs ( code, name, program_type ), design_conditions ( code, label, targets, formula )',
     )
     .eq('id', id)
     .maybeSingle();
@@ -373,6 +373,11 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
           <>
             <section className="flex flex-col gap-3">
               <h2 className="text-title font-semibold">{t('productionHeading')}</h2>
+              {run.production_verified_at && (
+                <p>
+                  <Badge tone="ok">{t('productionVerified')}</Badge>
+                </p>
+              )}
               <p className="text-dense text-ink-muted">
                 {t('producedAt', {
                   time: format.dateTime(new Date(run.produced_at ?? ''), {

@@ -707,7 +707,14 @@ export default async function QualificationPage({
                     options={[
                       { value: 'at_completion', label: t('terms.at_completion') },
                       { value: 'per_verified_run', label: t('terms.per_verified_run') },
+                      { value: 'milestones', label: t('terms.milestones') },
                     ]}
+                  />
+                  <TextInput
+                    label={t('milestonePct')}
+                    name="production_milestone_pct"
+                    inputMode="decimal"
+                    help={t('milestonePctHelp')}
                   />
                   <TextInput label={t('runsAssigned')} name="runs_assigned" inputMode="numeric" />
                   <TextInput label={t('deposit')} name="deposit" inputMode="decimal" />
