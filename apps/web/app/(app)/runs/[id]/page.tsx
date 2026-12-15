@@ -14,6 +14,7 @@ import { RunProgress } from '@/components/work/run-progress';
 import { ActionForm } from '@/components/design/action-form';
 import { Hidden, Select, TextArea, TextInput } from '@/components/design/inputs';
 import { reassignRun } from '@/lib/work/custody-actions';
+import { EquipmentWarnings } from '@/components/work/equipment-warnings';
 import { loadChargeableLots, loadIngredients } from '@/lib/work/batch';
 import { ProductionForm, type Instrument, type ProductionVariable } from './production-form';
 import { InstrumentUpload } from './instrument-upload';
@@ -328,6 +329,8 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
             {synthetic && ` ${t('simulated')}`}
           </p>
         )}
+
+        {run.stage !== 'planned' && !run.closed_early_at && <EquipmentWarnings runId={run.id} />}
 
         {run.stage === 'committed' && !run.closed_early_at && (
           <section className="flex flex-col gap-3">

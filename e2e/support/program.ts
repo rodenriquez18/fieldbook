@@ -33,6 +33,8 @@ export interface Recipe {
     tolerance_pct?: number;
   }[];
   steps?: string[];
+  /** Approved equipment the first step runs on. */
+  stepEquipmentId?: string;
   /** Own amounts per condition code, e.g. { C2: { resin: 12 } }. */
   formula?: Record<string, Record<string, number>>;
 }
@@ -145,6 +147,7 @@ export async function copyProgram000(
               protocol_version_id: version.id,
               step_number: n + 1,
               instruction,
+              approved_equipment_id: n === 0 ? (r.stepEquipmentId ?? null) : null,
             })),
           )
           .select('id'),
