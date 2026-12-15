@@ -9,6 +9,7 @@ import { SyntheticMarker } from '@/components/ui/synthetic-marker';
 import { ActionButtonCommit } from './commit';
 import { OutcomeForm } from './outcome-form';
 import { IncidentForm } from './incident-form';
+import { RunPhotos } from './run-photos';
 import { RunProgress } from '@/components/work/run-progress';
 import { ActionForm } from '@/components/design/action-form';
 import { Hidden, Select, TextArea, TextInput } from '@/components/design/inputs';
@@ -40,6 +41,25 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
     .eq('id', id)
     .maybeSingle();
   if (!run) notFound();
+  // Run-level photos (production and incidents) and the photography protocol for the camera.
+  const [{ data: runPhotos }, { data: protocol }, { data: locationWanted }] = await Promise.all([
+    supabase
+      .from('evidence')
+      .select('id, incident_evidence ( incident_id )')
+      .eq('run_id', id)
+      .is('sample_id', null)
+      .is('observation_id', null)
+      .eq('status', 'received'),
+    supabase
+      .from('protocol_versions')
+      .select('photo_protocol')
+      .eq('id', run.protocol_version_id)
+      .maybeSingle(),
+    supabase.rpc('run_location_wanted', { p_run: id }),
+  ]);
+  const withLocation = locationWanted === true;
+  const productionPhotos = (runPhotos ?? []).filter((e) => e.incident_evidence === null).length;
+  const photoProtocol = protocol?.photo_protocol ?? '';
   const org = run.assignments?.organization_id;
   const roles = user.memberships.find((m) => m.organizationId === org)?.roles ?? [];
   const canCommit = roles.includes('company_owner') || roles.includes('supervisor');
@@ -91,7 +111,9 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
       .maybeSingle(),
     supabase
       .from('incidents')
-      .select('id, what_happened, actions_taken, safety_stop, reported_at')
+      .select(
+        'id, what_happened, actions_taken, safety_stop, reported_at, incident_evidence ( evidence_id )',
+      )
       .eq('run_id', id)
       .order('reported_at', { ascending: false }),
     // People of this company who can be given the run (supervisors reassign it).
@@ -558,6 +580,21 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
         )}
 
         {run.committed_at && (
+          <section aria-labelledby="production-photos" className="flex flex-col gap-3">
+            <h2 id="production-photos" className="text-title font-semibold">
+              {t('photos.title')}
+            </h2>
+            <p className="text-dense text-ink-muted">{t('photos.help')}</p>
+            <p className="text-body" data-testid="production-photo-count">
+              {t('photos.count', { count: productionPhotos })}
+            </p>
+            {canRecord && (run.stage === 'committed' || run.stage === 'produced') && (
+              <RunPhotos runId={run.id} photoProtocol={photoProtocol} withLocation={withLocation} />
+            )}
+          </section>
+        )}
+
+        {run.committed_at && (
           <section aria-labelledby="incidents" className="flex flex-col gap-3">
             <h2 id="incidents" className="text-title font-semibold">
               {t('incident.title')}
@@ -573,6 +610,11 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
                     </span>
                     {i.actions_taken && (
                       <span className="text-dense text-ink-muted">{i.actions_taken}</span>
+                    )}
+                    {i.incident_evidence.length > 0 && (
+                      <span className="text-dense">
+                        {t('incident.photos', { count: i.incident_evidence.length })}
+                      </span>
                     )}
                     <span className="text-dense text-ink-muted">
                       {format.dateTime(new Date(i.reported_at), {
@@ -590,7 +632,11 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
                   {t('incident.open')}
                 </summary>
                 <div className="pt-3">
-                  <IncidentForm runId={run.id} />
+                  <IncidentForm
+                    runId={run.id}
+                    photoProtocol={photoProtocol}
+                    withLocation={withLocation}
+                  />
                 </div>
               </details>
             )}

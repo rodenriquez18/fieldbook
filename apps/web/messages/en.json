@@ -326,7 +326,10 @@
         "report": "Report incident",
         "sending": "Reporting…",
         "reported": "Incident reported.",
-        "safetyBadge": "Safety stop"
+        "safetyBadge": "Safety stop",
+        "photo": "Photo (optional)",
+        "photoFailed": "The incident is reported, but the photo didn't send. Add it under Production photos, or try again.",
+        "photos": "{count, plural, one {# photo} other {# photos}}"
       },
       "assign": {
         "title": "Assigned to",
@@ -364,6 +367,15 @@
         "title": "Datafield asks for corrections",
         "at": "{field} ({sample}, day {day})",
         "production": "{field} (production)"
+      },
+      "photos": {
+        "title": "Production photos",
+        "help": "Photos of the production itself (setup, mixing, application). They attach to the run; no sample check-in is needed.",
+        "count": "{count, plural, =0 {No production photos yet} one {# production photo} other {# production photos}}",
+        "add": "Send photo",
+        "sending": "Sending…",
+        "added": "Photo received by Datafield.",
+        "uploadFailed": "The photo didn't send. Check the connection and try again."
       }
     },
     "production": {
