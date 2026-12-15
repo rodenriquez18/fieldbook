@@ -15,10 +15,22 @@ if (!url || !key)
   throw new Error('SUPABASE_URL and SUPABASE_SECRET_KEY are required for integration tests');
 const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 
-async function one<T>(q: PromiseLike<{ data: T | null; error: { message: string } | null }>) {
+type Row = { id: string; key?: string };
+
+async function one(
+  q: PromiseLike<{ data: unknown; error: { message: string } | null }>,
+): Promise<Row> {
   const { data, error } = await q;
   if (error || data === null) throw new Error(error?.message ?? 'no data');
-  return data;
+  return (Array.isArray(data) ? data[0] : data) as Row;
+}
+
+async function many(
+  q: PromiseLike<{ data: unknown; error: { message: string } | null }>,
+): Promise<Row[]> {
+  const { data, error } = await q;
+  if (error || data === null) throw new Error(error?.message ?? 'no data');
+  return data as Row[];
 }
 
 describe('release batch sheets against Supabase', () => {
@@ -56,7 +68,7 @@ describe('release batch sheets against Supabase', () => {
         .select('id')
         .single(),
     );
-    const [resin, water] = await one(
+    const [resin, water] = await many(
       db
         .from('formula_ingredients')
         .insert([
