@@ -1,4 +1,6 @@
 import { notFound } from 'next/navigation';
+import { ActionForm } from '@/components/design/action-form';
+import { Hidden, TextInput } from '@/components/design/inputs';
 import { getFormatter, getTranslations } from 'next-intl/server';
 import { PageHeader } from '@/components/shell/page-header';
 import { Badge } from '@/components/ui/badge';
@@ -17,7 +19,8 @@ import { requireActiveUser } from '@/lib/auth/session';
 import { OUTCOME_TONE, QUALITY_TONE } from '@/lib/status';
 import { createClient } from '@/lib/supabase/server';
 import { evidenceUrls } from '@/lib/work/evidence-urls';
-import { canReview, canVerifyAsExpert, datafieldRoles } from '@/lib/work/staff';
+import { canDesign, canReview, canVerifyAsExpert, datafieldRoles } from '@/lib/work/staff';
+import { markProtocolBreaking } from '@/lib/work/review-actions';
 
 type Value = {
   value_number: number | null;
@@ -64,6 +67,7 @@ export default async function ReviewRunPage({ params }: { params: Promise<{ id: 
     { data: audits },
     { data: disputes },
     { data: samples },
+    { data: deviations },
   ] = await Promise.all([
     supabase
       .from('measurements')
@@ -126,12 +130,31 @@ export default async function ReviewRunPage({ params }: { params: Promise<{ id: 
       .order('opened_at', { ascending: false })
       .limit(1),
     supabase.from('samples').select('id, code, status').eq('run_id', id).order('sample_number'),
+    supabase
+      .from('deviations')
+      .select(
+        'id, target_value, actual_value, tolerance, note, protocol_breaking, protocol_breaking_reason, variables ( name, unit )',
+      )
+      .eq('run_id', id)
+      .order('created_at'),
   ]);
   const openAudit = (audits ?? []).some((a) => a.status === 'open');
   const urls = await evidenceUrls(evidence ?? []);
   const production = (measurements ?? []).filter((m) => m.observation_id === null);
   const dataStage = run.quality_status === 'pending_review' && run.expert_status !== 'pending';
   const expertStage = run.expert_status === 'pending';
+  // Current values a reviewer can attach a correction instruction to.
+  const fieldChoices = (measurements ?? []).map((m) => {
+    const o = (observations ?? []).find((x) => x.id === m.observation_id);
+    const name = m.variables?.name ?? '';
+    return {
+      measurementId: m.id,
+      label: o
+        ? t('fieldAt', { field: name, sample: o.samples?.code ?? '', day: o.day_offset ?? 0 })
+        : t('fieldProduction', { field: name }),
+    };
+  });
+  const designer = canDesign(roles);
   const evidenceChoices = (evidence ?? []).map((e) => {
     const o = (observations ?? []).find((x) => x.id === e.observation_id);
     return { id: e.id, label: o ? t('photoOf', { day: o.day_offset ?? 0 }) : t('photo') };
@@ -307,6 +330,51 @@ export default async function ReviewRunPage({ params }: { params: Promise<{ id: 
           )}
         </section>
 
+        {(deviations ?? []).length > 0 && (
+          <section aria-labelledby="deviations" className="flex flex-col gap-3">
+            <h2 id="deviations" className="text-title font-semibold">
+              {t('deviationsTitle')}
+            </h2>
+            <p className="text-dense text-ink-muted">{t('deviationsHelp')}</p>
+            <ul className="divide-y divide-rule rounded-md border border-rule bg-surface">
+              {(deviations ?? []).map((d) => (
+                <li key={d.id} className="flex flex-col gap-2 px-4 py-3 text-body">
+                  <span className="flex flex-wrap items-center gap-2">
+                    {t('deviationLine', {
+                      name: d.variables?.name ?? '',
+                      actual: String(d.actual_value),
+                      target: String(d.target_value),
+                      tolerance: String(d.tolerance),
+                      unit: d.variables?.unit ?? '',
+                    })}
+                    {d.protocol_breaking && <Badge tone="bad">{t('protocolBreaking')}</Badge>}
+                  </span>
+                  <span className="text-dense text-ink-muted">{d.note}</span>
+                  {d.protocol_breaking_reason && (
+                    <span className="text-dense text-bad">{d.protocol_breaking_reason}</span>
+                  )}
+                  {designer && !d.protocol_breaking && (
+                    <details>
+                      <summary className="min-h-11 cursor-pointer py-2 text-dense font-medium text-accent">
+                        {t('markBreakingOpen')}
+                      </summary>
+                      <p className="text-dense text-ink-muted">{t('markBreakingHelp')}</p>
+                      <ActionForm
+                        action={markProtocolBreaking}
+                        submitLabel={t('markBreaking')}
+                        variant="destructive"
+                      >
+                        <Hidden values={{ deviationId: d.id, runId: run.id }} />
+                        <TextInput label={t('markBreakingReason')} name="reason" required />
+                      </ActionForm>
+                    </details>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         {(annotations ?? []).length > 0 && (
           <section className="flex flex-col gap-3">
             <h2 className="text-title font-semibold">{t('annotations')}</h2>
@@ -379,6 +447,7 @@ export default async function ReviewRunPage({ params }: { params: Promise<{ id: 
               revision={run.revision}
               stage="data"
               proposed={run.proposed_outcome}
+              fields={fieldChoices}
             />
           </section>
         )}

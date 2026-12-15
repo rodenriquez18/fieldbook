@@ -19,11 +19,14 @@ export function DecisionForm({
   revision,
   stage,
   proposed,
+  fields = [],
 }: {
   runId: string;
   revision: number;
   stage: 'data' | 'expert';
   proposed: string | null;
+  /** Current values a reviewer can attach a correction instruction to (data review only). */
+  fields?: { measurementId: string; label: string }[];
 }) {
   const t = useTranslations('Work.review');
   const s = useTranslations('Status.outcome');
@@ -31,6 +34,7 @@ export function DecisionForm({
   const [decision, setDecision] = useState<'verified' | 'needs_correction' | 'invalid'>('verified');
   const [outcome, setOutcome] = useState(proposed ?? '');
   const [note, setNote] = useState('');
+  const [instructions, setInstructions] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   return (
@@ -46,6 +50,12 @@ export function DecisionForm({
             decision,
             outcome: decision === 'verified' ? outcome || null : null,
             note,
+            fields:
+              decision === 'needs_correction'
+                ? Object.entries(instructions)
+                    .filter(([, v]) => v.trim())
+                    .map(([measurementId, instruction]) => ({ measurementId, instruction }))
+                : [],
           });
           if (r.ok) {
             setError(null);
@@ -91,6 +101,27 @@ export function DecisionForm({
         {decision === 'verified' ? t('noteOptional') : t('instructions')}
         <textarea className={textarea} value={note} onChange={(e) => setNote(e.target.value)} />
       </label>
+      {decision === 'needs_correction' && fields.length > 0 && (
+        <details className="rounded-sm border border-rule p-3">
+          <summary className="min-h-11 cursor-pointer py-2 text-dense font-medium text-accent">
+            {t('fieldInstructions')}
+          </summary>
+          <p className="text-dense text-ink-muted">{t('fieldInstructionsHelp')}</p>
+          <div className="mt-2 flex flex-col gap-3">
+            {fields.map((f) => (
+              <Field
+                key={f.measurementId}
+                label={t('fieldInstruction', { field: f.label })}
+                value={instructions[f.measurementId] ?? ''}
+                maxLength={500}
+                onChange={(e) =>
+                  setInstructions({ ...instructions, [f.measurementId]: e.target.value })
+                }
+              />
+            ))}
+          </div>
+        </details>
+      )}
       {error && (
         <p role="alert" className="text-dense text-bad">
           {error}
