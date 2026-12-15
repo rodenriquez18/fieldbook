@@ -66,3 +66,10 @@ export async function labelsPdf(labels: readonly Label[]): Promise<Uint8Array> {
   }
   return pdf.save({ useObjectStreams: false });
 }
+
+/** One sample's QR code as a PNG (Ben: "download barcodes for testing"); the file is named by its ID. */
+export async function labelPng(code: string): Promise<Uint8Array> {
+  return new Uint8Array(
+    await QRCode.toBuffer(code, { type: 'png', width: 600, margin: 4, errorCorrectionLevel: 'M' }),
+  );
+}
