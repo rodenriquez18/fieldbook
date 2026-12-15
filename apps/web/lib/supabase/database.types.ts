@@ -1806,6 +1806,7 @@ export type Database = {
           acknowledged_warnings: NonNullable<Json>;
           approved_at: string;
           expert_id: string;
+          expert_profile: NonNullable<Json>;
           id: string;
           limitations: string;
           protocol_version_id: string;
@@ -1818,6 +1819,7 @@ export type Database = {
           acknowledged_warnings?: NonNullable<Json>;
           approved_at?: string;
           expert_id: string;
+          expert_profile?: NonNullable<Json>;
           id?: string;
           limitations?: string;
           protocol_version_id: string;
@@ -1829,6 +1831,7 @@ export type Database = {
           acknowledged_warnings?: NonNullable<Json>;
           approved_at?: string;
           expert_id?: string;
+          expert_profile?: NonNullable<Json>;
           id?: string;
           limitations?: string;
           protocol_version_id?: string;
@@ -1855,29 +1858,47 @@ export type Database = {
       };
       expert_profiles: {
         Row: {
+          conflict_organizations: string[];
+          conflicts: string;
           created_at: string;
           created_by: string | null;
+          degree_or_role: string;
           fields: string;
+          program_types: Database['public']['Enums']['program_type'][];
           qualifications: string;
           synthetic: boolean;
+          updated_at: string;
           user_id: string;
+          years_experience: number | null;
         };
         ComputedFields: never;
         Insert: {
+          conflict_organizations?: string[];
+          conflicts?: string;
           created_at?: string;
           created_by?: string | null;
+          degree_or_role?: string;
           fields?: string;
+          program_types?: Database['public']['Enums']['program_type'][];
           qualifications: string;
           synthetic?: boolean;
+          updated_at?: string;
           user_id: string;
+          years_experience?: number | null;
         };
         Update: {
+          conflict_organizations?: string[];
+          conflicts?: string;
           created_at?: string;
           created_by?: string | null;
+          degree_or_role?: string;
           fields?: string;
+          program_types?: Database['public']['Enums']['program_type'][];
           qualifications?: string;
           synthetic?: boolean;
+          updated_at?: string;
           user_id?: string;
+          years_experience?: number | null;
         };
         Relationships: [
           {
@@ -4091,6 +4112,7 @@ export type Database = {
       };
       release_signoffs: {
         Row: {
+          expert_profile: NonNullable<Json>;
           kind: Database['public']['Enums']['signoff_kind'];
           note: string;
           release_id: string;
@@ -4099,6 +4121,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          expert_profile?: NonNullable<Json>;
           kind: Database['public']['Enums']['signoff_kind'];
           note: string;
           release_id: string;
@@ -4106,6 +4129,7 @@ export type Database = {
           signed_by: string;
         };
         Update: {
+          expert_profile?: NonNullable<Json>;
           kind?: Database['public']['Enums']['signoff_kind'];
           note?: string;
           release_id?: string;
@@ -5597,6 +5621,7 @@ export type Database = {
       save_agreement_template: { Args: { p_body: string; p_name: string }; Returns: string };
       save_capabilities: { Args: { p: Json; p_org: string }; Returns: string };
       save_equipment: { Args: { p: Json; p_id: string; p_org: string }; Returns: string };
+      save_expert_profile: { Args: { p: Json; p_user: string }; Returns: undefined };
       save_instrument_mapping: {
         Args: { p_columns: Json; p_equipment: string; p_program: string; p_time_column: string };
         Returns: string;

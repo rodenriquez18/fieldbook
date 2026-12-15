@@ -1175,11 +1175,21 @@
   "Experts": {
     "title": "Expert profiles",
     "empty": "No one has the expert reviewer role yet. Grant it on the People page.",
-    "intro": "Each approval records the expert's qualifications as written here. Who counts as qualified is Datafield's decision.",
+    "intro": "Each approval, verification and sign-off records the expert's profile as written here. Who counts as qualified is Datafield's decision.",
     "save": "Save",
     "qualifications": "Qualifications",
     "fields": "Fields of expertise",
-    "synthetic": "Synthetic test expert (demo only)"
+    "synthetic": "Synthetic test expert (demo only)",
+    "degreeOrRole": "Degree or role",
+    "years": "Years of relevant experience",
+    "conflicts": "Conflicts of interest",
+    "conflictCompanies": "Companies they must not review (codes, separated by commas)",
+    "programTypes": "Program types they may approve",
+    "type": {
+      "real": "Real experiment",
+      "synthetic": "Synthetic demo",
+      "internal_test": "Internal test"
+    }
   },
   "Manufacturers": {
     "title": "Manufacturers for {program}",
