@@ -106,7 +106,11 @@ export default async function QualificationPage({
       .eq('program_id', id)
       .eq('organization_id', orgId)
       .order('version'),
-    supabase.from('agreement_templates').select('id, name, version').order('name'),
+    supabase
+      .from('agreement_templates')
+      .select('id, name, version')
+      .order('name')
+      .order('version', { ascending: false }),
     supabase
       .from('runs')
       .select('id, code')

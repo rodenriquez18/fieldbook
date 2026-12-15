@@ -85,7 +85,7 @@ test('EC-29: a forwarded invite token does not work for another account', async 
   await expect(other.getByText('sent to a different email address')).toBeVisible();
 });
 
-test('a Datafield admin (with MFA) creates a manufacturer and invites its owner', async ({
+test('a Tenkara admin (with MFA) creates a manufacturer and invites its owner', async ({
   page,
   browser,
 }) => {
@@ -118,7 +118,7 @@ test('a Datafield admin (with MFA) creates a manufacturer and invites its owner'
 
 // Regression (demo, Dec 11): an admin's Cancel on /people?org=… worked in the database but the
 // page gave no sign of it. The row must turn "Cancelled" without a manual reload.
-test('a Datafield admin cancels an invite and sees it cancelled', async ({ page }) => {
+test('a Tenkara admin cancels an invite and sees it cancelled', async ({ page }) => {
   const mfr = await createMember(['operator']);
   const df = await createMember(['admin'], 'datafield');
   await signInAs(page, df.email);

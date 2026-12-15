@@ -13,7 +13,7 @@ export default async function DownloadPage({ params }: { params: Promise<{ token
   if (!d)
     return (
       <main className="mx-auto flex min-h-dvh max-w-[640px] flex-col justify-center gap-3 px-4 py-10">
-        <p className="text-dense font-medium text-ink-muted">Fieldbook · Datafield</p>
+        <p className="text-dense font-medium text-ink-muted">Fieldbook · Tenkara</p>
         <h1 className="text-page font-semibold">{t('goneTitle')}</h1>
         <p className="text-body">{t('gone')}</p>
       </main>
@@ -22,7 +22,7 @@ export default async function DownloadPage({ params }: { params: Promise<{ token
   return (
     <main className="mx-auto flex min-h-dvh max-w-[960px] flex-col gap-6 px-4 py-10 md:px-8">
       <div className="flex flex-col gap-1">
-        <p className="text-dense font-medium text-ink-muted">Fieldbook · Datafield</p>
+        <p className="text-dense font-medium text-ink-muted">Fieldbook · Tenkara</p>
         <h1 className="text-page font-semibold">
           {t('title', { program: d.program_code, version: d.version })}
         </h1>

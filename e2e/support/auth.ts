@@ -50,7 +50,7 @@ export async function createMember(
   const email = `e2e-${suffix().toLowerCase()}@${code.toLowerCase()}.example.test`;
 
   let organizationId: string;
-  let organizationName = kind === 'datafield' ? 'Datafield (synthetic)' : `Synthetic ${code}`;
+  let organizationName = kind === 'datafield' ? 'Tenkara (synthetic)' : `Synthetic ${code}`;
   if (kind === 'datafield') {
     const existing = await db
       .from('organizations')

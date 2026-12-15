@@ -1,6 +1,6 @@
 -- Photo location with consent (spec Evidence capture): off by default; a program can require it,
 -- and it is collected only once the manufacturer's company owner consents. Coordinates are visible
--- to Datafield staff only; a photo arriving without the required location is flagged.
+-- to Tenkara staff only; a photo arriving without the required location is flagged.
 begin;
 create extension if not exists pgtap with schema extensions;
 \ir ../helpers/rls.psql
@@ -43,7 +43,7 @@ reset role;
 -- ===================== Required, but no consent yet =====================
 select pg_temp.act_as(pg_temp.id('901.owner'));
 select throws_like($$ select public.set_location_requirement(pg_temp.id('901.program'), true) $$,
-  '%only Datafield designers%', 'a manufacturer can''t change what a program collects');
+  '%only Tenkara designers%', 'a manufacturer can''t change what a program collects');
 reset role;
 select pg_temp.act_as(pg_temp.id('df_designer'));
 select lives_ok($$ select public.set_location_requirement(pg_temp.id('901.program'), true) $$,
@@ -70,7 +70,7 @@ reset role;
 select pg_temp.act_as(pg_temp.id('df_reviewer'));
 select results_eq($$ select latitude, longitude, accuracy_m from public.evidence_locations where evidence_id = pg_temp.id('p2') $$,
   $$ values (14.599512::numeric(9,6), 120.984246::numeric(9,6), 12.3::numeric(10,1)) $$,
-  'Datafield staff read the stored location, rounded');
+  'Tenkara staff read the stored location, rounded');
 reset role;
 
 -- ===================== Missing location is flagged =====================

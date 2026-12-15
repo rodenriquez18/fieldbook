@@ -66,10 +66,10 @@ reset role;
 select pg_temp.act_as((select id from t where name = 'admin'));
 select lives_ok(
   format($$select * from public.create_invite(%L, 'operator@mfr-002.example.test', '{supervisor}')$$, (select id from t where name = 'a')),
-  'EC-30: a Datafield admin may decide to add someone from another organisation');
+  'EC-30: a Tenkara admin may decide to add someone from another organisation');
 select lives_ok(
   format($$select * from public.create_invite(%L, 'owner2@mfr-002.example.test', '{company_owner}')$$, (select id from t where name = 'b')),
-  'a Datafield admin can invite a company owner');
+  'a Tenkara admin can invite a company owner');
 select throws_ok(
   format($$select * from public.create_invite(%L, 'z@mfr-002.example.test', '{admin}')$$, (select id from t where name = 'b')),
   '23514', null, 'roles must still suit the organisation');

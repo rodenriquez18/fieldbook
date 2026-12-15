@@ -172,7 +172,7 @@ select results_eq($$ select status::text, status_detail from public.instrument_f
 select pg_temp.act_as(pg_temp.id('991.operator'));
 select throws_like($$ select public.save_instrument_mapping(pg_temp.id('991.program'), pg_temp.id('eq.Mixer logger'), 'Time',
                         '[{"column": "Temp (C)", "variable_key": "temp"}]') $$,
-  '%only Datafield designers%', 'an operator cannot map columns');
+  '%only Tenkara designers%', 'an operator cannot map columns');
 select pg_temp.act_as(pg_temp.id('df_designer'));
 select throws_like($$ select public.save_instrument_mapping(pg_temp.id('991.program'), pg_temp.id('eq.Mixer logger'), 'Time',
                         '[{"column": "Temp (C)", "variable_key": "blistering"}]') $$,

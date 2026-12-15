@@ -106,7 +106,7 @@
     "sentTitle": "Check your email",
     "sentBody": "If {email} has a Fieldbook account, a sign-in link is on its way. The link works once.",
     "reason": {
-      "disabled": "Your access has been turned off. Ask your company owner or Datafield to restore it.",
+      "disabled": "Your access has been turned off. Ask your company owner or Tenkara to restore it.",
       "link": "That sign-in link has expired or was already used. Request a new one below."
     }
   },
@@ -171,7 +171,7 @@
       "not-allowed": "You can’t invite someone with that role here.",
       "already-member": "{email} is already a member.",
       "already-invited": "{email} already has an open invite. Re-send it from the list above.",
-      "other-org": "{email} already belongs to another organization. Ask Datafield to add them.",
+      "other-org": "{email} already belongs to another organization. Ask Tenkara to add them.",
       "email-failed": "The invite was created, but the email could not be sent. Use Re-send to try again.",
       "error": "Something went wrong. Try again in a moment."
     },
@@ -186,7 +186,7 @@
       "created": "Created. Choose it above to invite its company owner.",
       "invalid": "Check the name, the code (capital letters, digits and hyphens) and the time zone.",
       "duplicate": "That code is already used.",
-      "not-allowed": "Only Datafield admins can create organizations.",
+      "not-allowed": "Only Tenkara admins can create organizations.",
       "error": "Something went wrong. Try again in a moment."
     },
     "expertProfiles": "Expert profiles",
@@ -205,7 +205,7 @@
       "invite_used": "This invite has already been used. Sign in instead.",
       "invite_expired": "This invite has expired (invites last 7 days). Ask for a new one.",
       "invite_wrong_account": "This invite was sent to a different email address. Sign in with the address it was sent to.",
-      "membership_disabled": "Your access to this organization was turned off. Ask Datafield to restore it."
+      "membership_disabled": "Your access to this organization was turned off. Ask Tenkara to restore it."
     }
   },
   "Work": {
@@ -266,7 +266,7 @@
       },
       "allowed": "Allowed",
       "notAllowed": "Not allowed",
-      "withdrawn": "This version was withdrawn by Datafield.",
+      "withdrawn": "This version was withdrawn by Tenkara.",
       "newer": "A newer version replaces this one.",
       "pending": "This amendment is waiting for your acceptance. Runs already committed keep their terms, and recording continues; new runs and earnings wait until it is accepted.",
       "downloadPdf": "Download signed PDF",
@@ -354,7 +354,7 @@
       },
       "dispute": {
         "title": "Dispute the rejection",
-        "help": "If Datafield's rejection is wrong, explain why. A second reviewer decides.",
+        "help": "If Tenkara's rejection is wrong, explain why. A second reviewer decides.",
         "reason": "Why the rejection is wrong",
         "submit": "Open a dispute",
         "status": {
@@ -364,7 +364,7 @@
         }
       },
       "correctField": {
-        "title": "Datafield asks for corrections",
+        "title": "Tenkara asks for corrections",
         "at": "{field} ({sample}, day {day})",
         "production": "{field} (production)"
       },
@@ -374,7 +374,7 @@
         "count": "{count, plural, =0 {No production photos yet} one {# production photo} other {# production photos}}",
         "add": "Send photo",
         "sending": "Sending…",
-        "added": "Photo received by Datafield.",
+        "added": "Photo received by Tenkara.",
         "uploadFailed": "The photo didn't send. Check the connection and try again."
       }
     },
@@ -522,7 +522,7 @@
       "unscheduledHelp": "Record what you see now, for example a change you noticed between check-ins. It keeps its real time, is reviewed like any check, and never replaces a missed check-in.",
       "nothingDue": "No check-in is due for this sample right now.",
       "livePhoto": {
-        "title": "Datafield asks for a live photo",
+        "title": "Tenkara asks for a live photo",
         "instructions": "Take a photo of this sample in the app, with its label and this code both in frame (write the code on paper or show it on another screen). Send it before {due}.",
         "codeLabel": "One-time code:",
         "takeFirst": "Take the photo first.",
@@ -558,11 +558,11 @@
       "photo": "Photo",
       "photoRequired": "Take the required photo.",
       "typedFlag": "This sample was opened by typing its ID; the observation is marked for review.",
-      "waitingToSend": "Your observation is saved on this device and has not reached Datafield yet. It sends automatically when you are online.",
+      "waitingToSend": "Your observation is saved on this device and has not reached Tenkara yet. It sends automatically when you are online.",
       "willRetry": "No connection. Fieldbook will try again when you are back online.",
       "sendNow": "Send now",
       "submit": "Submit observation",
-      "safeToLeave": "Datafield has every value and the photo. It is safe to leave this screen.",
+      "safeToLeave": "Tenkara has every value and the photo. It is safe to leave this screen.",
       "draftRestored": "Your unsent values were restored from this device."
     },
     "programs": {
@@ -644,7 +644,7 @@
       },
       "location": {
         "title": "Photo location",
-        "help": "Off by default. When required, each manufacturer's company owner must consent before any location is recorded; only Datafield staff can see it, and releases never include it.",
+        "help": "Off by default. When required, each manufacturer's company owner must consent before any location is recorded; only Tenkara staff can see it, and releases never include it.",
         "on": "Required: recorded for manufacturers who consented",
         "off": "Not recorded",
         "require": "Require photo location (with each manufacturer's consent)",
@@ -975,7 +975,7 @@
         "parsed": "Read",
         "failed": "Could not be read"
       },
-      "waitingForMapping": "Datafield maps this instrument's columns the first time it is used. The file is read as soon as that's done.",
+      "waitingForMapping": "Tenkara maps this instrument's columns the first time it is used. The file is read as soon as that's done.",
       "mapTitle": "Map the columns of {name}",
       "mapHelp": "Choose the time column and the variable each other column holds. The mapping is kept for this instrument's next files.",
       "timeColumn": "Time column",
@@ -1264,7 +1264,7 @@
   "Experts": {
     "title": "Expert profiles",
     "empty": "No one has the expert reviewer role yet. Grant it on the People page.",
-    "intro": "Each approval, verification and sign-off records the expert's profile as written here. Who counts as qualified is Datafield's decision.",
+    "intro": "Each approval, verification and sign-off records the expert's profile as written here. Who counts as qualified is Tenkara's decision.",
     "save": "Save",
     "qualifications": "Qualifications",
     "fields": "Fields of expertise",
@@ -1372,7 +1372,7 @@
     "withdraw": "Withdraw",
     "generate": "Generate a new version",
     "generateHelp": "Legal text stays as marked placeholders until legal provides it. A version after an accepted one is an amendment: runs already committed keep their terms, new runs wait until it's accepted.",
-    "adminOnly": "Only Datafield admins with two-step sign-in generate agreements.",
+    "adminOnly": "Only Tenkara admins with two-step sign-in generate agreements.",
     "template": "Template",
     "rate": "Rate per run",
     "deposit": "Deposit",
@@ -1405,7 +1405,7 @@
   },
   "Company": {
     "title": "Company profile",
-    "intro": "Keep this up to date: Datafield checks it against each program's requirements.",
+    "intro": "Keep this up to date: Tenkara checks it against each program's requirements.",
     "capabilities": "Capability profile",
     "categories": "Manufacturing categories",
     "sites": "Sites",
@@ -1459,7 +1459,7 @@
     "signOffHelp": "As the safety contact: confirm the program's hazards and stop conditions are covered.",
     "agreement": "Agreement",
     "unsent": "Unsent work on devices",
-    "unsentHelp": "These devices hold work that was saved but has not reached Datafield yet. Ask the person to open Fieldbook while online.",
+    "unsentHelp": "These devices hold work that was saved but has not reached Tenkara yet. Ask the person to open Fieldbook while online.",
     "unsentLine": "{name}: {count, plural, one {# record} other {# records}} waiting to send",
     "unsentSince": "Oldest saved {date}",
     "recordCalibration": "Record calibration",
@@ -1474,21 +1474,21 @@
     "certificateFileFor": "Certificate file for {certificate} (PDF, JPEG or PNG)",
     "requestField": {
       "title": "Request a field",
-      "intro": "Datafield designs every program so data from different factories can be combined. If you record something the protocol doesn't ask for, propose it here and a Datafield designer will answer.",
+      "intro": "Tenkara designs every program so data from different factories can be combined. If you record something the protocol doesn't ask for, propose it here and a Tenkara designer will answer.",
       "program": "Program",
       "fieldName": "Field you'd like to record",
       "reason": "Why it matters",
       "submit": "Send the request",
-      "response": "Datafield's answer",
+      "response": "Tenkara's answer",
       "status": {
-        "open": "Waiting for Datafield",
+        "open": "Waiting for Tenkara",
         "accepted": "Accepted",
         "declined": "Declined"
       }
     },
     "location": {
       "title": "Photo location",
-      "intro": "These programs ask to record where each photo is taken. Nothing is recorded unless you agree, and you can withdraw at any time. Only Datafield staff can see the location, and it is never included in datasets.",
+      "intro": "These programs ask to record where each photo is taken. Nothing is recorded unless you agree, and you can withdraw at any time. Only Tenkara staff can see the location, and it is never included in datasets.",
       "given": "Consent given",
       "notGiven": "No consent",
       "consent": "Allow photo location",
@@ -1569,7 +1569,7 @@
       "payment_released": "A payment of {amount} has been released. Confirm when it arrives."
     },
     "nothingYet": "No payments yet.",
-    "owed": "More has been paid than is due. Datafield will offset it against future payments or ask for a repayment, as the agreement allows.",
+    "owed": "More has been paid than is due. Tenkara will offset it against future payments or ask for a repayment, as the agreement allows.",
     "invoiceHelp": "Your agreement asks for an invoice before each payment is approved.",
     "releasedOn": "Released {date} · reference {reference}",
     "confirmReceipt": "Confirm receipt",
@@ -1800,12 +1800,12 @@
     "retainedTitle": "Retained samples",
     "retainedEvery": "1 in {every, plural, one {every run} other {# runs}} is picked at random for re-testing",
     "retainedOff": "Off: no runs are picked for re-testing",
-    "retainedHelp": "When production is logged, a run can be picked at random. Its first sample is to be shipped to Datafield, with proof of shipment, and a retained-sample audit is opened. Manufacturers can't know in advance which run is picked.",
+    "retainedHelp": "When production is logged, a run can be picked at random. Its first sample is to be shipped to Tenkara, with proof of shipment, and a retained-sample audit is opened. Manufacturers can't know in advance which run is picked.",
     "retainedLabel": "Pick 1 in how many runs",
     "retainedLabelHelp": "Leave empty to turn it off.",
     "retainedSave": "Save",
     "perfTitle": "Performance history",
-    "perfHelp": "Across this manufacturer's real programs; synthetic and test programs never count. Visible to Datafield only.",
+    "perfHelp": "Across this manufacturer's real programs; synthetic and test programs never count. Visible to Tenkara only.",
     "perfVerified": "Verified runs",
     "perfCorrected": "Runs sent back for correction",
     "perfLateMissed": "Late · missed observations",
@@ -1816,7 +1816,7 @@
   },
   "Guide": {
     "title": "How Fieldbook works",
-    "intro": "Fieldbook records experiments your company runs for Datafield: what you produced, the conditions it was made under, and how each sample changes over time, with photos as evidence. Pay depends on complete, honest records, not on whether the experiment succeeds. A properly recorded failure is valuable data and is paid in full.",
+    "intro": "Fieldbook records experiments your company runs for Tenkara: what you produced, the conditions it was made under, and how each sample changes over time, with photos as evidence. Pay depends on complete, honest records, not on whether the experiment succeeds. A properly recorded failure is valuable data and is paid in full.",
     "contents": "Contents",
     "start": {
       "title": "Before your first run",
@@ -1849,35 +1849,35 @@
       "s1": "When an observation is due (day 0, 7, 14, 30…), scan the sample and fill in each value.",
       "s2": "Select \"Open camera\" and take the photo with the label and the reference card in the frame. Keep people and unrelated products out of the picture.",
       "s3": "Fieldbook checks the photo straight away. If it is too dark, too bright, blurry or too small, retake it. If it really is right (for example the product is naturally very dark), keep it and say why; it is flagged for review.",
-      "s4": "Select \"Submit observation\". Wait until the screen says it is safe to leave: then Datafield has every value and the photo.",
+      "s4": "Select \"Submit observation\". Wait until the screen says it is safe to leave: then Tenkara has every value and the photo.",
       "s5": "Missed the window? The observation is marked missed. Use \"Record an unscheduled check\" for an extra check at any time; it never replaces a missed one."
     },
     "signal": {
       "title": "No signal",
       "s1": "You can keep working offline. The banner says your work is saved on this device and will send when you are back online.",
-      "s2": "\"Saved on this device\" means Datafield doesn't have it yet. Don't close the app or clear its data until it changes to received.",
+      "s2": "\"Saved on this device\" means Tenkara doesn't have it yet. Don't close the app or clear its data until it changes to received.",
       "s3": "Uploads resume by themselves when the connection returns."
     },
     "checks": {
-      "title": "Checks Datafield may ask for",
-      "s1": "Live photo: Datafield can ask for a photo of a specific sample within a time limit, showing a one-time code shown in the app. Select \"Send live photo\" on the sample and include the code.",
+      "title": "Checks Tenkara may ask for",
+      "s1": "Live photo: Tenkara can ask for a photo of a specific sample within a time limit, showing a one-time code shown in the app. Select \"Send live photo\" on the sample and include the code.",
       "s2": "Corrections: if a reviewer asks for a correction, it appears in your tasks with their note. Use \"Save correction\" and give the reason; the old value is kept in the history.",
-      "s3": "Checklist tasks: Datafield may add tasks, such as sending a document. Open the task, upload the proof if it asks for one, and select \"Mark as done\".",
-      "s4": "Retained samples: some runs are picked at random for re-testing. You'll get a task \"Ship retained sample … to Datafield\". Keep that sample as stored, ship it, and upload proof of shipment."
+      "s3": "Checklist tasks: Tenkara may add tasks, such as sending a document. Open the task, upload the proof if it asks for one, and select \"Mark as done\".",
+      "s4": "Retained samples: some runs are picked at random for re-testing. You'll get a task \"Ship retained sample … to Tenkara\". Keep that sample as stored, ship it, and upload proof of shipment."
     },
     "safety": {
       "title": "Safety and problems",
       "s1": "If the safety stop condition in the guidelines happens, stop. Your safety comes first, and a verified safety stop is paid.",
-      "s2": "Open the run and select \"Report an incident\". Describe what happened; Datafield is told straight away.",
+      "s2": "Open the run and select \"Report an incident\". Describe what happened; Tenkara is told straight away.",
       "s3": "When the run is finished, propose its outcome on the run (\"Propose this outcome\"). A reviewer confirms it."
     },
     "money": {
       "title": "Payments",
-      "s1": "Fieldbook records payments; it never moves money. Datafield pays outside the app and uploads proof of transfer.",
+      "s1": "Fieldbook records payments; it never moves money. Tenkara pays outside the app and uploads proof of transfer.",
       "s2": "If your agreement requires an invoice, the company owner uploads it under Company → Payments and earnings (\"Upload invoice\").",
       "s3": "When a payment is released you get an email and a notice in the app. Select \"Confirm receipt\", or dispute it if the amount is wrong."
     },
-    "help": "Questions about a program, a run or a payment? Ask your Datafield contact. Questions about the terms are answered by your agreement."
+    "help": "Questions about a program, a run or a payment? Ask your Tenkara contact. Questions about the terms are answered by your agreement."
   },
   "States": {
     "loading": "Loading…",
@@ -1921,12 +1921,12 @@
   },
   "Download": {
     "title": "Fieldbook dataset {program} version {version}",
-    "intro": "Prepared by Datafield for {recipient}. This link works until {date}. Each download is logged.",
+    "intro": "Prepared by Tenkara for {recipient}. This link works until {date}. Each download is logged.",
     "files": "Files",
     "file": "File",
     "size": "Size",
     "checksums": "Check each file against the SHA-256 checksums in manifest.json.",
     "goneTitle": "This download link doesn't work",
-    "gone": "It may have expired or been revoked, or the release was withdrawn. Ask your Datafield contact for a new link."
+    "gone": "It may have expired or been revoked, or the release was withdrawn. Ask your Tenkara contact for a new link."
   }
 }

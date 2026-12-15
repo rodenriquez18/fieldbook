@@ -116,7 +116,7 @@ test('protocol-breaking deviation, field-level correction, extended window', asy
 
   const op = await (await browser.newContext()).newPage();
   await signInAs(op, b.operator.email, `/runs/${b.program.runId}`);
-  const asked = op.getByRole('region', { name: 'Datafield asks for corrections' });
+  const asked = op.getByRole('region', { name: 'Tenkara asks for corrections' });
   await expect(asked).toContainText(
     'Coating thickness (production): Confirm with a second gauge reading',
   );

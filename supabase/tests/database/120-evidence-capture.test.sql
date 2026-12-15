@@ -90,7 +90,7 @@ select is_empty($$ select name from storage.objects where bucket_id = 'evidence-
   'QA-044: originals can''t be listed or read through the storage API');
 reset role;
 select pg_temp.act_as(pg_temp.id('df_reviewer'));
-select is((select count(*)::int from public.ai_reviews), 2, 'Datafield reviewers see the AI reviews');
+select is((select count(*)::int from public.ai_reviews), 2, 'Tenkara reviewers see the AI reviews');
 reset role;
 
 select * from finish();

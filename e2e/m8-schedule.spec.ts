@@ -9,7 +9,7 @@ import { captureReviewScreenshots } from './support/screenshots';
  * M8 observations and scheduling, through the screens (synthetic Program 000 copy). Eight days
  * after production (simulated), the worker's schedule sweep marks day 0 Missed (QA-014); day 7 is
  * still open and valid; a late check is recorded as an unscheduled observation and day 0 stays
- * Missed (QA-034); the progress checklist shows it all, for the factory and for Datafield.
+ * Missed (QA-034); the progress checklist shows it all, for the factory and for Tenkara.
  * QA-013 (daylight saving, time zones) is tested in the database (130-schedule).
  */
 test.describe.configure({ mode: 'serial' });
@@ -118,7 +118,7 @@ test('missed check-in, later ones valid, unscheduled check, progress checklist',
   await expect(progress.getByText('Check-ins done: 0 of 4')).toBeVisible();
   await expect(progress.getByText('Missed: 1')).toBeVisible();
 
-  // Datafield's program checklist, across manufacturers.
+  // Tenkara's program checklist, across manufacturers.
   const des = await signedIn(browser, designer.email, `/programs/${program.programId}/progress`);
   await expect(
     des.getByRole('heading', { level: 1, name: `Progress for ${program.code}` }),

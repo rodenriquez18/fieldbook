@@ -84,7 +84,7 @@ test('an operator sends a production photo and reports an incident with a photo'
   );
   await takePhoto(page, production, 1);
   await production.getByRole('button', { name: 'Send photo' }).click();
-  await expect(production.getByRole('status')).toHaveText('Photo received by Datafield.', {
+  await expect(production.getByRole('status')).toHaveText('Photo received by Tenkara.', {
     timeout: 30_000,
   });
   await expect(production.getByTestId('production-photo-count')).toHaveText('1 production photo');

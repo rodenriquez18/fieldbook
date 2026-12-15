@@ -5,7 +5,7 @@
 -- Creates a small published protocol (two variables at production, two at observation, day 0
 -- and day 7 with a required photo), a locked prediction, a qualified manufacturer with an
 -- agreement (not yet accepted) and an assignment, one planned run R001, and the people:
--- <prefix>_owner, <prefix>_operator (manufacturer) and shared Datafield staff.
+-- <prefix>_owner, <prefix>_operator (manufacturer) and shared Tenkara staff.
 -- Names in t are prefixed with the program code, e.g. '901.program', '901.run'.
 
 create function pg_temp.slice_fixture(p_type public.program_type, p_code text, p_org_code text,
@@ -70,7 +70,7 @@ begin
   insert into t values (k || 'operator', v_user);
 end $$;
 
--- Datafield staff, once per test: df_designer, df_reviewer, df_reviewer2, df_expert, df_approver.
+-- Tenkara staff, once per test: df_designer, df_reviewer, df_reviewer2, df_expert, df_approver.
 create function pg_temp.staff_fixture() returns void
 language plpgsql as $$
 declare

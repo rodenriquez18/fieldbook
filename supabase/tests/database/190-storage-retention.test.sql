@@ -75,12 +75,12 @@ select is(public.record_drive_copy(pg_temp.id('fc'), 'copied', 'drv1', 1000, rep
 -- Only an admin closes the program and sets the retention policy (default never).
 select pg_temp.act_as(pg_temp.id('df_designer'));
 select throws_ok($$select public.close_program(pg_temp.id('971.program'))$$, '42501',
-  'only a Datafield admin can close a program', 'a designer cannot close a program');
+  'only a Tenkara admin can close a program', 'a designer cannot close a program');
 select throws_ok($$select public.set_retention_policy(pg_temp.id('971.program'), 30)$$, '42501',
-  'only a Datafield admin can set the retention policy', 'a designer cannot set the retention policy');
+  'only a Tenkara admin can set the retention policy', 'a designer cannot set the retention policy');
 select pg_temp.act_as(pg_temp.id('df_admin'), 'aal1');
 select throws_ok($$select public.close_program(pg_temp.id('971.program'))$$, '42501',
-  'only a Datafield admin can close a program', 'an admin without two-step sign-in cannot either');
+  'only a Tenkara admin can close a program', 'an admin without two-step sign-in cannot either');
 select pg_temp.act_as(pg_temp.id('df_admin'));
 select lives_ok($$select public.close_program(pg_temp.id('971.program'))$$, 'an admin closes the program');
 select lives_ok($$select public.set_retention_policy(pg_temp.id('971.program'), 30)$$, 'and sets a 30-day policy');

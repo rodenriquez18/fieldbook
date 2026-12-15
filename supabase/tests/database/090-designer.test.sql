@@ -61,7 +61,7 @@ select throws_like($$ select * from private.parse_value(pg_temp.var('video'), '{
 
 -- ===================== Designing a program =====================
 select pg_temp.act_as(pg_temp.id('df_reviewer'));
-select throws_like($$ select public.create_program('Nope', 'real') $$, '%only Datafield designers%', 'only designers create programs');
+select throws_like($$ select public.create_program('Nope', 'real') $$, '%only Tenkara designers%', 'only designers create programs');
 reset role;
 select pg_temp.act_as(pg_temp.id('df_designer'));
 insert into t select 'real', public.create_program('Synthetic test of a real-type program', 'real');

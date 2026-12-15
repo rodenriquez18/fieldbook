@@ -4,7 +4,7 @@ import { copyProgram000, memberOf } from './support/program';
 
 /**
  * "Request a field" (spec Experiment designer, "Who designs"): a manufacturer proposes a field
- * from its company page; a Datafield designer answers it on the program's design page and the
+ * from its company page; a Tenkara designer answers it on the program's design page and the
  * manufacturer reads the answer. Another company never sees the request. SYNTHETIC data only.
  */
 test.skip(({ browserName }) => browserName !== 'chromium', 'Desktop Chromium and Pixel 7');
@@ -27,7 +27,7 @@ test('a manufacturer requests a field and a designer declines it with a reason',
     .fill('Our line logs it every hour and it may explain blistering.');
   await section.getByRole('button', { name: 'Send the request' }).click();
   const item = section.getByRole('listitem').filter({ hasText: 'Ambient humidity at application' });
-  await expect(item.getByText('Waiting for Datafield')).toBeVisible();
+  await expect(item.getByText('Waiting for Tenkara')).toBeVisible();
 
   const des = await (await browser.newContext()).newPage();
   await signInAs(des, designer.email, `/programs/${program.programId}/design`);

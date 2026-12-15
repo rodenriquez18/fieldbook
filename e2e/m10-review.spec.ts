@@ -144,7 +144,7 @@ test('corrections, live-photo requests, audits, disputes and Slack notifications
   );
 
   await op.goto(`/samples/${sample.id}`);
-  const ask = op.getByRole('region', { name: 'Datafield asks for a live photo' });
+  const ask = op.getByRole('region', { name: 'Tenkara asks for a live photo' });
   await expect(ask.getByText(request.code)).toBeVisible();
   await ask.getByRole('button', { name: 'Open camera' }).click();
   await ask.getByRole('button', { name: 'Take photo' }).click();

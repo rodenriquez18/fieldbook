@@ -64,7 +64,7 @@ select pg_temp.act_as(pg_temp.id('902.operator'));
 select is((select count(*)::int from public.incident_evidence), 0, 'another company sees none');
 reset role;
 select pg_temp.act_as(pg_temp.id('df_reviewer'));
-select is((select count(*)::int from public.incident_evidence), 1, 'Datafield reviewers see it');
+select is((select count(*)::int from public.incident_evidence), 1, 'Tenkara reviewers see it');
 reset role;
 
 select * from finish();

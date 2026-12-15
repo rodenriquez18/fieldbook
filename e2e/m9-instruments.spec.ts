@@ -11,7 +11,7 @@ import { captureReviewScreenshots } from './support/screenshots';
  * M9 measurements and instruments, through the screens (synthetic Program 000 copy). The company
  * owner records a calibration; the operator logs production naming the thermometer used, then
  * attaches an oven logger export with a temperature spike. The worker finds the instrument has no
- * column mapping yet; a Datafield designer maps it; the worker reads the file and the spike is shown
+ * column mapping yet; a Tenkara designer maps it; the worker reads the file and the spike is shown
  * and flagged as an excursion against the 25 °C target (QA-028). The thermometer's calibration then
  * expires: the worker's sweep flags the measurement taken with it and the qualification reopens
  * (QA-047; "new runs pause" is tested in the database, 140-measurements-instruments).
@@ -206,7 +206,7 @@ test('calibration, instrument file, column mapping, excursion and calibration ex
   await op.reload();
   await expect(files.getByText('Needs column mapping')).toBeVisible();
   await expect(files.getByText('Columns found: Time, Oven temp (C), Door')).toBeVisible();
-  await expect(files.getByText(/Datafield maps this instrument's columns/)).toBeVisible();
+  await expect(files.getByText(/Tenkara maps this instrument's columns/)).toBeVisible();
 
   const des = await signedIn(browser, designer.email, `/runs/${program.runId}`);
   const map = des.getByRole('region', { name: 'Map the columns of oven-ol7.csv' });

@@ -28,7 +28,7 @@ select plan(30);
 -- Manual tasks: only a designer adds them.
 select pg_temp.act_as(pg_temp.id('981.owner'));
 select throws_ok($$select public.add_checklist_item(pg_temp.id('981.assignment'), null, null, 'Send the safety data sheet', '', null, true)$$,
-  '42501', 'only Datafield designers add checklist tasks', 'a manufacturer cannot add checklist tasks');
+  '42501', 'only Tenkara designers add checklist tasks', 'a manufacturer cannot add checklist tasks');
 select pg_temp.act_as(pg_temp.id('df_designer'));
 select throws_ok($$select public.add_checklist_item(pg_temp.id('981.assignment'), pg_temp.id('982.run'), null, 'x', '', null, false)$$,
   '23514', 'the run is not part of this assignment', 'a task cannot point at another assignment''s run');
@@ -48,7 +48,7 @@ select is((select count(*)::int from public.checklist_items), 0, 'another manufa
 select throws_ok($$select public.complete_checklist_item(pg_temp.id('plain'), '')$$, 'P0002', 'task not found',
   'another manufacturer cannot complete them');
 select pg_temp.act_as(pg_temp.id('df_reviewer'));
-select is((select count(*)::int from public.checklist_items), 2, 'Datafield staff see every task');
+select is((select count(*)::int from public.checklist_items), 2, 'Tenkara staff see every task');
 
 -- Proof: required before completion, and only once the file has arrived.
 select pg_temp.act_as(pg_temp.id('981.operator'));
@@ -89,13 +89,13 @@ select is((select count(*)::int from public.checklist_items where kind = 'retain
   'no retained-sample share set: no run is picked');
 select pg_temp.act_as(pg_temp.id('981.owner'));
 select throws_ok($$select public.set_retained_sample_rate(pg_temp.id('982.program'), 1)$$, '42501',
-  'only Datafield designers set the retained-sample share', 'a manufacturer cannot set the share');
+  'only Tenkara designers set the retained-sample share', 'a manufacturer cannot set the share');
 select pg_temp.act_as(pg_temp.id('df_designer'));
 select lives_ok($$select public.set_retained_sample_rate(pg_temp.id('982.program'), 1)$$, 'a designer sets 1 in 1');
 reset role;
 select pg_temp.produce('982');
 select is((select title || ':' || requires_proof from public.checklist_items where kind = 'retained_sample'),
-  'Ship retained sample FB-982-R001-S01 to Datafield:true', 'the picked run gets a ship-the-sample task with proof');
+  'Ship retained sample FB-982-R001-S01 to Tenkara:true', 'the picked run gets a ship-the-sample task with proof');
 select is((select kind::text || ':' || status::text from public.audits where run_id = pg_temp.id('982.run')),
   'retained_sample:open', 'and an open retained-sample audit');
 select pg_temp.act_as(pg_temp.id('982.operator'));
@@ -103,7 +103,7 @@ select is((select count(*)::int from public.checklist_items where kind = 'retain
   'the manufacturer sees the shipping task');
 reset role;
 
--- Performance history: Datafield only, real programs only.
+-- Performance history: Tenkara only, real programs only.
 select pg_temp.act_as(pg_temp.id('df_reviewer'));
 select is((select public.manufacturer_performance(pg_temp.id('982.org')) ->> 'runs_produced'), '1',
   'performance history counts the manufacturer''s produced runs');
