@@ -205,12 +205,14 @@ test.describe('M3 vertical slice: synthetic Program 000', () => {
     ).toBeVisible();
 
     const exp = await as(browser, expert.email, `/review/${program.runId}`);
-    await exp.getByLabel('Statement').fill('Blistering at day 7');
+    // Typing before the page has hydrated is lost on slower WebKit runs: retype until the form
+    // has registered the statement (the button is enabled only then).
+    await statementUntilEnabled(exp, 'Blistering at day 7');
     await exp.getByLabel('Day 7 photo').check();
     await exp.getByRole('button', { name: 'Save annotation' }).click();
     await expect(exp.getByText('Blistering at day 7')).toBeVisible();
     await exp.getByLabel('Level of knowledge').selectOption('hypothesis');
-    await exp.getByLabel('Statement').fill('Moisture ingress at 90 % RH');
+    await statementUntilEnabled(exp, 'Moisture ingress at 90 % RH');
     await exp.getByRole('combobox', { name: /^Confidence/ }).selectOption('medium');
     await exp.getByRole('button', { name: 'Save annotation' }).click();
     await expect(exp.getByText('Moisture ingress at 90 % RH')).toBeVisible();
@@ -297,6 +299,16 @@ test.describe('M3 vertical slice: synthetic Program 000', () => {
     expect(denied.status()).toBe(404);
   });
 });
+
+/** Fill the annotation statement until the form has registered it (hydration-safe). */
+async function statementUntilEnabled(page: Page, text: string) {
+  await expect(async () => {
+    await page.getByLabel('Statement').fill(text);
+    await expect(page.getByRole('button', { name: 'Save annotation' })).toBeEnabled({
+      timeout: 1000,
+    });
+  }).toPass({ timeout: 30_000 });
+}
 
 /** Click a task row by its visible text. */
 async function page_click(page: Page, text: string) {
