@@ -11,11 +11,22 @@ import { setRetainedSampleRate } from '@/lib/checklist/actions';
 import { requireActiveUser } from '@/lib/auth/session';
 import { OUTCOME_TONE, QUALITY_TONE } from '@/lib/status';
 import { createClient } from '@/lib/supabase/server';
+import { sortFrom, sortRows } from '@/lib/sorting';
+import { SortHeader } from '@/components/shell/sort-header';
 import { canDesign, datafieldRoles } from '@/lib/work/staff';
 
 /** A program for Datafield staff: design, locked prediction, runs, simulated money and releases. */
-export default async function ProgramPage({ params }: { params: Promise<{ id: string }> }) {
+const RUN_SORT = ['run', 'condition', 'manufacturer', 'stage', 'quality', 'outcome'] as const;
+
+export default async function ProgramPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ sort?: string | string[] }>;
+}) {
   const { id } = await params;
+  const sort = sortFrom((await searchParams).sort, RUN_SORT, { key: 'run', desc: false });
   const user = await requireActiveUser();
   const designer = canDesign(datafieldRoles(user));
   const t = await getTranslations('Work.program');
@@ -81,6 +92,22 @@ export default async function ProgramPage({ params }: { params: Promise<{ id: st
   ]);
   const nextVersion = `1.${(releases ?? []).length}`;
 
+  const sortedRuns = sortRows(runs ?? [], sort, (r, k) => {
+    switch (k) {
+      case 'run':
+        return r.code;
+      case 'condition':
+        return r.design_conditions?.code;
+      case 'manufacturer':
+        return r.assignments?.organizations?.code;
+      case 'stage':
+        return t(`stages.${r.stage}`);
+      case 'quality':
+        return s(`quality.${r.quality_status}`);
+      case 'outcome':
+        return r.outcome ? s(`outcome.${r.outcome}`) : null;
+    }
+  });
   return (
     <>
       <PageHeader
@@ -233,14 +260,15 @@ export default async function ProgramPage({ params }: { params: Promise<{ id: st
 
         <section className="flex flex-col gap-3">
           <h2 className="text-title font-semibold">{t('runs')}</h2>
-          <ul className="divide-y divide-rule rounded-md border border-rule bg-surface">
-            {(runs ?? []).map((r) => (
+          {/* Phones and tablets: record rows. */}
+          <ul className="divide-y divide-rule rounded-md border border-rule bg-surface lg:hidden">
+            {sortedRuns.map((r) => (
               <li
                 key={r.id}
                 className="flex flex-wrap items-center justify-between gap-2 px-4 py-3"
               >
                 <span className="text-body">
-                  <Link className="text-accent underline" href={`/review/${r.id}`}>
+                  <Link className="font-mono text-accent underline" href={`/review/${r.id}`}>
                     {r.code}
                   </Link>{' '}
                   · {r.design_conditions?.code} ·{' '}
@@ -254,11 +282,66 @@ export default async function ProgramPage({ params }: { params: Promise<{ id: st
                   {r.outcome && (
                     <Badge tone={OUTCOME_TONE[r.outcome]}>{s(`outcome.${r.outcome}`)}</Badge>
                   )}
-                  {synthetic && designer && r.stage === 'produced' && <SimulateDays runId={r.id} />}
                 </span>
               </li>
             ))}
           </ul>
+          {/* Desktop: a full table, sortable from the header. */}
+          <div className="hidden max-h-[70vh] overflow-auto rounded-md border border-rule bg-surface lg:block">
+            <table aria-label={t('runs')} className="w-full text-left text-dense">
+              <thead className="sticky top-0 border-b border-rule-strong bg-surface-sunken">
+                <tr>
+                  {RUN_SORT.map((k) => (
+                    <SortHeader
+                      key={k}
+                      label={t(`runColumns.${k}`)}
+                      column={k}
+                      sort={sort}
+                      path={`/programs/${id}`}
+                    />
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-rule">
+                {sortedRuns.map((r) => (
+                  <tr key={r.id} className="h-10 hover:bg-accent-tint/40">
+                    <td className="px-3 py-1">
+                      <Link className="font-mono text-accent underline" href={`/review/${r.id}`}>
+                        {r.code}
+                      </Link>
+                    </td>
+                    <td className="px-3 py-1 font-mono">{r.design_conditions?.code}</td>
+                    <td className="px-3 py-1 font-mono">
+                      {r.assignments?.organizations?.code ?? t('unallocated')}
+                    </td>
+                    <td className="px-3 py-1">{t(`stages.${r.stage}`)}</td>
+                    <td className="px-3 py-1">
+                      <Badge tone={QUALITY_TONE[r.quality_status]}>
+                        {s(`quality.${r.quality_status}`)}
+                      </Badge>
+                    </td>
+                    <td className="px-3 py-1">
+                      {r.outcome && (
+                        <Badge tone={OUTCOME_TONE[r.outcome]}>{s(`outcome.${r.outcome}`)}</Badge>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {synthetic && designer && sortedRuns.some((r) => r.stage === 'produced') && (
+            <ul className="flex flex-col gap-2">
+              {sortedRuns
+                .filter((r) => r.stage === 'produced')
+                .map((r) => (
+                  <li key={r.id} className="flex flex-wrap items-center gap-3 text-dense">
+                    <span className="font-mono">{r.code}</span>
+                    <SimulateDays runId={r.id} />
+                  </li>
+                ))}
+            </ul>
+          )}
         </section>
 
         {synthetic && (
