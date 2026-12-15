@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { admin, apiAs, createMember, signInAs } from './support/auth';
@@ -70,6 +71,15 @@ async function smallTargets(page: Page): Promise<string[]> {
 
 const problems: string[] = [];
 
+/** "Namespace.key" for every top-level namespace in the English messages: a missing translation. */
+const UNTRANSLATED = new RegExp(
+  `\\b(?:${Object.keys(
+    JSON.parse(
+      readFileSync(new URL('../apps/web/messages/en.json', import.meta.url), 'utf8'),
+    ) as object,
+  ).join('|')})(?:\\.[a-z][A-Za-z0-9_]*)+\\b`,
+);
+
 /** Collects every problem on every page, so one run reports them all. */
 async function check(page: Page, path: string, touch: boolean) {
   const res = await page.goto(path);
@@ -86,6 +96,12 @@ async function check(page: Page, path: string, touch: boolean) {
         .slice(0, 200)})`,
     );
   if (touch) for (const t of await smallTargets(page)) problems.push(`${path}: ${t}`);
+  // A missing translation shows its key (e.g. "Company.serialNumber"): never ship one.
+  const keys = await page.evaluate(
+    (source) => Array.from(document.body.innerText.matchAll(new RegExp(source, 'g')), (m) => m[0]),
+    UNTRANSLATED.source,
+  );
+  for (const k of keys) problems.push(`${path}: untranslated key ${k}`);
 }
 
 test('every main page passes WCAG 2.2 AA and the 44 px touch-target rule', async ({

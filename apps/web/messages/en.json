@@ -1268,7 +1268,11 @@
       "publication": "Publication",
       "sublicensing": "Sublicensing"
     },
-    "invoiceRequired": "The manufacturer uploads an invoice before each payment"
+    "invoiceRequired": "The manufacturer uploads an invoice before each payment",
+    "attachCertificate": "Attach certificate file",
+    "chooseFile": "Choose a file first.",
+    "uploadFailed": "The file could not be uploaded. Check the connection and try again.",
+    "uploading": "Uploading…"
   },
   "Company": {
     "title": "Company profile",
@@ -1334,7 +1338,11 @@
     "dueOn": "Due again on",
     "calibrationHistory": "Calibrations of {name}",
     "calibrationLine": "{certificate}: calibrated {on}, due {until}",
-    "paymentsLink": "Payments and earnings"
+    "paymentsLink": "Payments and earnings",
+    "serialNumber": "Serial number",
+    "serialShort": "S/N {serial}",
+    "certificateFile": "Certificate file",
+    "certificateFileFor": "Certificate file for {certificate} (PDF, JPEG or PNG)"
   },
   "Payments": {
     "title": "Payments",

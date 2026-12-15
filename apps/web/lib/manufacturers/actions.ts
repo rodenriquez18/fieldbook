@@ -83,7 +83,14 @@ export async function saveEquipment(fd: FormData): Promise<ActionResult<string>>
   const id = text(fd, 'equipmentId');
   if (!uuid.safeParse(org).success || (id && !uuid.safeParse(id).success)) return invalid();
   const p: Record<string, unknown> = {};
-  for (const k of ['name', 'model', 'capacity', 'precision', 'calibration_certificate']) {
+  for (const k of [
+    'name',
+    'model',
+    'serial_number',
+    'capacity',
+    'precision',
+    'calibration_certificate',
+  ]) {
     if (fd.has(k)) p[k] = text(fd, k);
   }
   if (fd.has('calibration_valid_until'))
@@ -306,4 +313,52 @@ export async function withdrawAgreement(fd: FormData): Promise<ActionResult> {
   const a = text(fd, 'agreementId');
   if (!uuid.safeParse(a).success) return invalid();
   return done(await call('withdraw_agreement', { p_agreement: a }), qualPath(fd));
+}
+
+/**
+ * Attach a calibration certificate file (spec: Equipment register > calibration records with a
+ * certificate file). The database checks the company and role first; only then is the direct
+ * upload to private storage signed.
+ */
+export async function startCalibrationCertificate(input: {
+  calibrationId: string;
+  fileName: string;
+  mimeType: string;
+  byteSize: number;
+  sha256: string;
+}): Promise<ActionResult<{ signedUrl: string }>> {
+  const parsed = z
+    .object({
+      calibrationId: uuid,
+      fileName: z.string().min(1).max(200),
+      mimeType: z.enum(['application/pdf', 'image/jpeg', 'image/png']),
+      byteSize: z.number().int().min(1).max(20_971_520),
+      sha256: z.string().regex(/^[0-9a-f]{64}$/),
+    })
+    .safeParse(input);
+  if (!parsed.success) return invalid('Choose a PDF, JPEG or PNG file of up to 20 MB.');
+  const p = parsed.data;
+  const r = await call<string>('register_calibration_certificate', {
+    p_calibration: p.calibrationId,
+    p_file_name: p.fileName,
+    p_mime_type: p.mimeType,
+    p_byte_size: p.byteSize,
+    p_sha256: p.sha256,
+  });
+  if (!r.ok) return r;
+  const { createAdminClient } = await import('@/lib/supabase/admin');
+  const signed = await createAdminClient()
+    .storage.from('calibration-certificates')
+    .createSignedUploadUrl(r.data);
+  if (signed.error) return invalid('The upload could not be prepared. Try again.');
+  return { ok: true, data: { signedUrl: signed.data.signedUrl } };
+}
+
+export async function confirmCalibrationCertificate(
+  calibrationId: string,
+): Promise<ActionResult<string>> {
+  if (!uuid.safeParse(calibrationId).success) return invalid();
+  const r = await call<string>('confirm_calibration_certificate', { p_calibration: calibrationId });
+  if (r.ok) revalidatePath('/company');
+  return r;
 }

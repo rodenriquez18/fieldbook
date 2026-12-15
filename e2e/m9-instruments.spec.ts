@@ -152,6 +152,19 @@ test('calibration, instrument file, column mapping, excursion and calibration ex
   await loggerRow.getByRole('button', { name: 'Record calibration' }).click();
   await expect(loggerRow).toContainText(`Calibrated until ${day(365)}`);
   await expect(loggerRow).toContainText(`CAL-OL7-001: calibrated ${day(-1)}, due ${day(365)}`);
+  // The certificate file itself (spec: calibration records with a certificate file).
+  await loggerRow.getByLabel('Certificate file for CAL-OL7-001 (PDF, JPEG or PNG)').setInputFiles({
+    name: 'CAL-OL7-001.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4\n% synthetic calibration certificate\n%%EOF\n'),
+  });
+  await loggerRow.getByRole('button', { name: 'Attach certificate file' }).click();
+  const certLink = loggerRow.getByRole('link', { name: 'CAL-OL7-001.pdf' });
+  await expect(certLink).toBeVisible();
+  const opened = await own.request.get((await certLink.getAttribute('href')) ?? '', {
+    maxRedirects: 0,
+  });
+  expect(opened.status()).toBe(303);
   await expectNoA11yViolations(own);
   if (testInfo.project.name === 'desktop-chromium')
     await captureReviewScreenshots(own, testInfo, 'm9-company-equipment');
