@@ -13,6 +13,8 @@ import {
   deleteObservationTemplate,
   deleteSampleGroup,
   deleteVariable,
+  balanceAllocation,
+  deleteCondition,
   generateDesign,
   lockPrediction,
   newVersion,
@@ -20,6 +22,7 @@ import {
   saveAllocation,
   saveAsTemplate,
   saveCondition,
+  setRunOrder,
   saveGuideline,
   saveObjective,
   saveObservationTemplate,
@@ -94,7 +97,9 @@ export default async function DesignPage({ params }: { params: Promise<{ id: str
   if (!program) notFound();
   const { data: versions } = await supabase
     .from('protocol_versions')
-    .select('id, version, status, published_at, acceptance_criteria, safety_stop, photo_protocol')
+    .select(
+      'id, version, status, published_at, acceptance_criteria, safety_stop, photo_protocol, randomise_run_order',
+    )
     .eq('program_id', id)
     .order('version', { ascending: false });
   const current = versions?.[0];
@@ -637,6 +642,15 @@ export default async function DesignPage({ params }: { params: Promise<{ id: str
                     <tr key={c.id} className="align-top">
                       <td className="px-3 py-2">
                         <span className="font-mono">{c.code}</span> · {c.label}
+                        {editable && (
+                          <ActionForm
+                            action={deleteCondition}
+                            submitLabel={t('removeCondition', { code: c.code })}
+                            variant="tertiary"
+                          >
+                            <Hidden values={{ id: c.id, programId: id }} />
+                          </ActionForm>
+                        )}
                       </td>
                       <td className="px-3 py-2">
                         {editable ? (
@@ -666,6 +680,8 @@ export default async function DesignPage({ params }: { params: Promise<{ id: str
                                   values={{ ...hidden, conditionId: c.id, organizationId: o.id }}
                                 />
                                 <TextInput
+                                  // Keyed on the saved value, so a suggested allocation replaces it.
+                                  key={a?.runs ?? 0}
                                   label={t('runsAt', { code: o.code, condition: c.code })}
                                   name="runs"
                                   defaultValue={a?.runs ?? 0}
@@ -686,6 +702,38 @@ export default async function DesignPage({ params }: { params: Promise<{ id: str
             </div>
           )}
         </section>
+
+        {editable &&
+          (warnings.data ?? []).some(
+            (w) => w.kind === 'site_confounded' || w.kind === 'unbalanced_allocation',
+          ) && (
+            <ActionForm action={balanceAllocation} submitLabel={t('balance')}>
+              <Hidden values={hidden} />
+              <p className="text-dense text-ink-muted">{t('balanceHelp')}</p>
+            </ActionForm>
+          )}
+
+        {/* Run order: decided before publishing, when the planned runs are created. */}
+        {conditions.length > 0 && (
+          <section aria-labelledby="run-order" className="flex flex-col gap-2">
+            <h3 id="run-order" className="text-body font-semibold">
+              {t('runOrderTitle')}
+            </h3>
+            <p className="text-dense text-ink-muted">
+              {current.randomise_run_order ? t('runOrderRandom') : t('runOrderByCondition')}
+            </p>
+            {editable && (
+              <ActionForm action={setRunOrder} submitLabel={t('save')}>
+                <Hidden values={hidden} />
+                <Check
+                  label={t('randomiseRunOrder')}
+                  name="randomise"
+                  defaultChecked={current.randomise_run_order}
+                />
+              </ActionForm>
+            )}
+          </section>
+        )}
 
         {/* 5. Sampling plan */}
         <section className="flex flex-col gap-3">

@@ -1143,7 +1143,14 @@
     "previewTitle": "Preview · {code} · version {version}",
     "previewProduction": "Production log",
     "previewCondition": "Shown with condition {code}: {label}",
-    "previewObservation": "Day {day} observation"
+    "previewObservation": "Day {day} observation",
+    "removeCondition": "Remove {code}",
+    "runOrderTitle": "Run order",
+    "runOrderByCondition": "Runs are numbered by condition when this version is published.",
+    "runOrderRandom": "Runs are numbered in random order when this version is published.",
+    "randomiseRunOrder": "Randomise run order",
+    "balance": "Suggest a balanced allocation",
+    "balanceHelp": "Spreads every condition across the manufacturers you've already chosen, so a site difference can't look like a treatment effect. You can still adjust the numbers."
   },
   "Approvals": {
     "title": "Approvals",

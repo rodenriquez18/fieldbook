@@ -3741,6 +3741,7 @@ export type Database = {
           photo_protocol: string;
           program_id: string;
           published_at: string | null;
+          randomise_run_order: boolean;
           safety_stop: string;
           status: Database['public']['Enums']['protocol_status'];
           version: number;
@@ -3754,6 +3755,7 @@ export type Database = {
           photo_protocol?: string;
           program_id: string;
           published_at?: string | null;
+          randomise_run_order?: boolean;
           safety_stop?: string;
           status?: Database['public']['Enums']['protocol_status'];
           version: number;
@@ -3766,6 +3768,7 @@ export type Database = {
           photo_protocol?: string;
           program_id?: string;
           published_at?: string | null;
+          randomise_run_order?: boolean;
           safety_stop?: string;
           status?: Database['public']['Enums']['protocol_status'];
           version?: number;
@@ -5077,6 +5080,7 @@ export type Database = {
         }[];
       };
       assignment_outstanding: { Args: { p_assignment: string }; Returns: number };
+      balance_allocation: { Args: { p_version: string }; Returns: number };
       begin_archive: { Args: { p_copy: string }; Returns: boolean };
       claim_job: {
         Args: { p_types?: string[]; p_worker: string };
