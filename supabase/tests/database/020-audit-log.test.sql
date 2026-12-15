@@ -85,9 +85,9 @@ select throws_ok(
 
 -- ===================== Access through the API =====================
 select pg_temp.act_as((select id from t where name = 'df_admin'));
-select ok((select count(*) from public.audit_log) > 0, 'a Datafield admin can read the audit log');
+select ok((select count(*) from public.audit_log) > 0, 'a Tenkara admin can read the audit log');
 select throws_ok('delete from public.audit_log', '42501', null,
-  'a Datafield admin cannot delete audit history (QA-050)');
+  'a Tenkara admin cannot delete audit history (QA-050)');
 reset role;
 
 select pg_temp.act_as((select id from t where name = 'df_reviewer'));

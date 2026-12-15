@@ -1,6 +1,6 @@
 # 0006 Manufacturer portal: aligning Fieldbook with Ben's list
 
-- **Status:** Proposed. Rod confirms the open decisions (section 4); everything else is being built.
+- **Status:** Accepted (Rod, Dec 15, 2026). Answers recorded in section 5.
 - **Date:** Dec 15, 2026
 - **Sources:**
   - Ben's "7. Manufacturer Portal" list (Slack, Dec 15, 2026);
@@ -66,3 +66,9 @@ The archive buyers value is linked records: a formulation (wt% by stage, process
    - **A.** Both. (Recommended: the receipt record is the same.)
    - **B.** Datafield supplies only.
    - **C.** The manufacturer's own suppliers only.
+
+## 5. Rod's answers (Dec 15, 2026)
+
+1. **SLA deductions: A, and the app recommends the amount.** Fieldbook records the SLA and every breach. Each agreement can hold deduction rates set by Tenkara, and from them Fieldbook suggests a deduction. A payment approver decides and records any adjustment with a reason the manufacturer sees. Without rates there is no suggestion, so no amount is ever invented.
+2. **Name: Tenkara.** Everything people read says Tenkara. Internal identifiers (organisation kind `datafield`, code `DATAFIELD`, role and function names) stay, and agreements already generated keep their frozen text. The contracting entity stays a placeholder until the lawyer and Rod confirm it.
+3. **Supplies: both.** Tenkara ships kits and materials on request, and manufacturers also log receipts from their own suppliers. Both use the same receipt record.

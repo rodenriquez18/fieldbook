@@ -52,7 +52,7 @@ reset role;
 select pg_temp.act_as(pg_temp.id('901.operator'));
 select throws_like($$ select public.register_guideline_file(pg_temp.id('v2'), 'attachment', '', 'x.pdf',
                         'application/pdf', 1000, repeat('a', 64)) $$,
-  '%only Datafield designers%', 'an operator can''t add guideline files');
+  '%only Tenkara designers%', 'an operator can''t add guideline files');
 select is((select count(*)::int from public.guideline_files), 0, 'an operator doesn''t see files of a draft version');
 reset role;
 

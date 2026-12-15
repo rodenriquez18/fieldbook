@@ -153,7 +153,7 @@ export async function seedDemo(config: SeedConfig): Promise<SeedResult> {
     must(
       await db
         .from('organizations')
-        .insert({ kind: 'datafield', code: 'DATAFIELD', name: 'Datafield' })
+        .insert({ kind: 'datafield', code: 'DATAFIELD', name: 'Tenkara' })
         .select('id')
         .single(),
       'Datafield organisation',

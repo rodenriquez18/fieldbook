@@ -39,7 +39,7 @@ select is((select count(*)::int from public.protocol_versions), 1, 'draft protoc
 reset role;
 
 select pg_temp.act_as(pg_temp.id('df_reviewer'));
-select is((select count(*)::int from public.program_confidential), 2, 'Datafield staff read the confidential objective');
+select is((select count(*)::int from public.program_confidential), 2, 'Tenkara staff read the confidential objective');
 select throws_like($$ insert into public.programs (code, name, program_type) values ('903', 'x', 'synthetic') $$,
   '%row-level security%', 'a reviewer who is not a designer can''t create programs');
 reset role;

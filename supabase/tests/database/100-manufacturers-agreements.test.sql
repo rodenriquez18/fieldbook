@@ -65,7 +65,7 @@ select plan(85);
 -- ===================== Checklist and a locked assignment (QA-032) =====================
 select pg_temp.act_as(pg_temp.id('960.owner'));
 select throws_like($$ select public.generate_qualification(pg_temp.id('951.program'), pg_temp.id('960')) $$,
-  '%only Datafield designers%', 'a manufacturer can''t start its own qualification');
+  '%only Tenkara designers%', 'a manufacturer can''t start its own qualification');
 reset role;
 select pg_temp.act_as(pg_temp.id('df_designer'));
 select public.set_required_data_uses(pg_temp.id('951.program'), '{ai_training}');
@@ -163,8 +163,8 @@ select throws_like($$ select public.decide_escalation(pg_temp.id('esc_photo'), t
 reset role;
 select pg_temp.act_as(pg_temp.id('960.owner'));
 select throws_like($$ select public.decide_escalation(pg_temp.id('esc_photo'), true, 'fine') $$,
-  '%only Datafield designers or admins%', 'a manufacturer can''t approve an escalation');
-select is_empty($$ select id from public.escalations $$, 'manufacturers don''t see Datafield''s escalations');
+  '%only Tenkara designers or admins%', 'a manufacturer can''t approve an escalation');
+select is_empty($$ select id from public.escalations $$, 'manufacturers don''t see Tenkara''s escalations');
 reset role;
 select pg_temp.act_as(pg_temp.id('df_designer2'));
 select lives_ok($$ select public.decide_escalation(pg_temp.id('esc_photo'), true, 'agreed alternative location') $$,
@@ -178,20 +178,20 @@ reset role;
 select pg_temp.act_as(pg_temp.id('df_designer'));
 select throws_like($$ select public.generate_agreement(pg_temp.id('951.program'), pg_temp.id('960'),
                         (select id from public.agreement_templates limit 1), '{"currency": "USD", "rate_per_run_minor": 100000}') $$,
-  '%only Datafield admins%', 'a designer can''t generate an agreement');
+  '%only Tenkara admins%', 'a designer can''t generate an agreement');
 reset role;
 select pg_temp.act_as(pg_temp.id('df_admin'), 'aal1');
 select throws_like($$ select public.generate_agreement(pg_temp.id('951.program'), pg_temp.id('960'),
                         (select id from public.agreement_templates limit 1), '{"currency": "USD", "rate_per_run_minor": 100000}') $$,
-  '%only Datafield admins%', 'an admin without two-step sign-in can''t generate an agreement');
+  '%only Tenkara admins%', 'an admin without two-step sign-in can''t generate an agreement');
 reset role;
 select pg_temp.act_as(pg_temp.id('df_admin'));
 select lives_ok($$ insert into t select 'v1', public.generate_agreement(pg_temp.id('951.program'), pg_temp.id('960'),
-                     (select id from public.agreement_templates where name = 'Standard data production agreement'),
+                     (select id from public.agreement_templates where name = 'Standard data production agreement' order by version desc limit 1),
                      '{"currency": "USD", "rate_per_run_minor": 100000, "payment_terms": "per_verified_run", "runs_assigned": 5,
                        "permitted_uses": ["evaluation", "ai_training"], "payment_due_days": 30}') $$,
   'an admin generates version 1 from the template');
-select ok((select terms_text like 'SYNTHETIC DEMO AGREEMENT%' and terms_text like '%Datafield entity (to be confirmed)%'
+select ok((select terms_text like 'SYNTHETIC DEMO AGREEMENT%' and terms_text like '%Tenkara entity (to be confirmed)%'
                   and terms_text like '%Ai Training: allowed%' and terms_text like '%Sublicensing: not allowed%'
                   and terms_text like '%USD 1,000.00%' and terms_text like '%[TO BE PROVIDED BY LEGAL]%'
              from public.agreements where id = pg_temp.id('v1')),
@@ -243,7 +243,7 @@ reset role;
 update public.runs set stage = 'produced', produced_at = now(), quality_status = 'verified' where id = pg_temp.id('run2');
 select pg_temp.act_as(pg_temp.id('df_admin'));
 select lives_ok($$ insert into t select 'v2', public.generate_agreement(pg_temp.id('951.program'), pg_temp.id('960'),
-                     (select id from public.agreement_templates where name = 'Standard data production agreement'),
+                     (select id from public.agreement_templates where name = 'Standard data production agreement' order by version desc limit 1),
                      '{"currency": "USD", "rate_per_run_minor": 150000, "payment_terms": "per_verified_run",
                        "permitted_uses": ["evaluation", "ai_training"]}') $$, 'an admin generates version 2 (an amendment)');
 select is((select version from public.agreements where id = pg_temp.id('v2')), 2, 'the amendment is a new version');
@@ -303,7 +303,7 @@ reset role;
 -- ===================== Withdrawn versions =====================
 select pg_temp.act_as(pg_temp.id('df_admin'));
 select lives_ok($$ insert into t select 'v3', public.generate_agreement(pg_temp.id('951.program'), pg_temp.id('960'),
-                     (select id from public.agreement_templates where name = 'Standard data production agreement'),
+                     (select id from public.agreement_templates where name = 'Standard data production agreement' order by version desc limit 1),
                      '{"currency": "USD", "rate_per_run_minor": 1}');
                    select public.withdraw_agreement(pg_temp.id('v3')) $$, 'an admin withdraws an unaccepted version');
 select throws_like($$ select public.withdraw_agreement(pg_temp.id('v2')) $$,

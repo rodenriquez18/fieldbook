@@ -26,7 +26,7 @@ select throws_ok(
   '42501', null, 'an admin without MFA cannot grant roles');
 select is_empty('select 1 from public.audit_log', 'an admin without MFA cannot read the audit log');
 select ok((select count(*) from public.organizations) = 2,
-  'an admin without MFA still sees what any Datafield staff member sees');
+  'an admin without MFA still sees what any Tenkara staff member sees');
 reset role;
 
 -- The same admin after a TOTP challenge (aal2).

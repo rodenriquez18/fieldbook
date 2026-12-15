@@ -93,7 +93,7 @@ test('manual tasks with proof, and a randomly picked retained sample', async ({
   await op.goto('/tasks');
   await expect(op.getByRole('link', { name: /Send the coating safety data sheet/ })).toBeVisible();
   await expect(
-    op.getByRole('link', { name: new RegExp(`Ship retained sample ${sampleCode} to Datafield`) }),
+    op.getByRole('link', { name: new RegExp(`Ship retained sample ${sampleCode} to Tenkara`) }),
   ).toBeVisible();
 
   // The manual task: proof first, then done.

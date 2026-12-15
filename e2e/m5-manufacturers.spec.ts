@@ -107,7 +107,7 @@ test('qualify a manufacturer, escalate with two people, sign the agreement', asy
   await o.getByRole('link', { name: 'Agreement v1' }).click();
   await expect(o.getByText(/SYNTHETIC DEMO AGREEMENT/)).toBeVisible();
   await expect(
-    o.getByText('Datafield entity (to be confirmed)', { exact: false }).first(),
+    o.getByText('Tenkara entity (to be confirmed)', { exact: false }).first(),
   ).toBeVisible();
   await o.getByLabel('I have read the agreement and accept it for my company.').check();
   await o.getByLabel('Your full name').fill('Synthetic Owner');

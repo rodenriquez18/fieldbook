@@ -1,5 +1,5 @@
 -- "Request a field" (spec Experiment designer, "Who designs"): a manufacturer assigned to a program
--- proposes a field; a Datafield designer accepts or declines it with a reason. Other companies
+-- proposes a field; a Tenkara designer accepts or declines it with a reason. Other companies
 -- can't see or make requests for it, and a request is answered once.
 begin;
 create extension if not exists pgtap with schema extensions;
@@ -36,7 +36,7 @@ reset role;
 -- ===================== Answering =====================
 select pg_temp.act_as(pg_temp.id('901.owner'));
 select throws_like($$ select public.respond_field_request((select id from public.field_requests where field_name like 'Ambient%'), true, '') $$,
-  '%only Datafield designers%', 'a manufacturer can''t answer its own request');
+  '%only Tenkara designers%', 'a manufacturer can''t answer its own request');
 reset role;
 select pg_temp.act_as(pg_temp.id('df_designer'));
 select is((select count(*)::int from public.field_requests where status = 'open'), 2, 'the designer sees the open requests');

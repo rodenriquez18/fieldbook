@@ -57,17 +57,17 @@ select throws_ok(
   format($$insert into public.membership_roles (membership_id, role)
            select id, 'operator' from public.memberships where user_id = %L$$,
          (select id from t where name = 'df_reviewer')),
-  '23514', null, 'a manufacturer role cannot be granted in the Datafield organisation');
+  '23514', null, 'a manufacturer role cannot be granted in the Tenkara organisation');
 
 select throws_ok(
   format($$insert into public.membership_roles (membership_id, role)
            select id, 'payment_approver' from public.memberships where user_id = %L$$,
          (select id from t where name = 'a_operator')),
-  '23514', null, 'a Datafield role cannot be granted in a manufacturer');
+  '23514', null, 'a Tenkara role cannot be granted in a manufacturer');
 
 select throws_ok($$insert into public.organizations (kind, code, name)
                   values ('datafield', 'DATAFIELD-2', 'Second')$$,
-  '23505', null, 'there is only one Datafield organisation');
+  '23505', null, 'there is only one Tenkara organisation');
 
 select throws_ok($$insert into public.organizations (kind, code, name)
                   values ('manufacturer', 'mfr lower', 'Bad code')$$,
@@ -163,22 +163,22 @@ select pg_temp.act_as((select id from t where name = 'outsider'));
 select is_empty('select 1 from public.organizations', 'a user with no membership sees no organisation');
 reset role;
 
--- ===================== Datafield staff =====================
+-- ===================== Tenkara staff =====================
 select pg_temp.act_as((select id from t where name = 'df_reviewer'));
 select is((select count(*)::int from public.organizations), 3,
-  'Datafield staff see every organisation');
+  'Tenkara staff see every organisation');
 select throws_ok($$insert into public.organizations (kind, code, name) values ('manufacturer', 'MFR-003', 'X')$$,
-  '42501', null, 'a Datafield reviewer (not admin) cannot create organisations');
+  '42501', null, 'a Tenkara reviewer (not admin) cannot create organisations');
 reset role;
 
 select pg_temp.act_as((select id from t where name = 'df_admin'));
 select lives_ok($$insert into public.organizations (kind, code, name) values ('manufacturer', 'MFR-003', 'Synthetic MFR-003')$$,
-  'a Datafield admin can create a manufacturer');
+  'a Tenkara admin can create a manufacturer');
 select lives_ok(
   format($$insert into public.membership_roles (membership_id, role)
            select id, 'supervisor' from public.memberships where user_id = %L$$,
          (select id from t where name = 'a_operator')),
-  'a Datafield admin can grant roles');
+  'a Tenkara admin can grant roles');
 reset role;
 
 select * from finish();

@@ -165,13 +165,13 @@ select is((select count(*)::int from public.runs where program_id = pg_temp.id('
 select is((select count(*)::int from public.samples), 0, 'QA-001: no other company''s samples');
 select is((select count(*)::int from public.measurements) + (select count(*)::int from public.observations)
           + (select count(*)::int from public.evidence), 0, 'QA-001: no other company''s observations, measurements or evidence');
-select is((select count(*)::int from public.flags), 0, 'flags are for Datafield staff only');
+select is((select count(*)::int from public.flags), 0, 'flags are for Tenkara staff only');
 reset role;
 
 -- ===================== Synthetic time simulation =====================
 select pg_temp.act_as(pg_temp.id('901.operator'));
 select throws_like($$ select public.simulate_days_passing(pg_temp.id('901.run'), 7) $$,
-  '%only Datafield designers%', 'an operator can''t simulate time');
+  '%only Tenkara designers%', 'an operator can''t simulate time');
 reset role;
 select pg_temp.act_as(pg_temp.id('df_designer'));
 select throws_like($$ select public.simulate_days_passing(pg_temp.id('903.run'), 7) $$,

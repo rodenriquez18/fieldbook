@@ -99,7 +99,7 @@ reset role;
 
 select pg_temp.act_as((select id from t where name = 'df_admin'));
 select is(public.retry_dead_job((select id from t where name = 'j2')), true,
-  'a Datafield admin can retry a dead job');
+  'a Tenkara admin can retry a dead job');
 reset role;
 select ok((select status = 'queued' and attempts = 0 from public.jobs where id = (select id from t where name = 'j2'))
           and exists (select 1 from public.audit_log where action = 'jobs.retried'

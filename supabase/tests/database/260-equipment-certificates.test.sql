@@ -46,7 +46,7 @@ select throws_ok($$select public.register_calibration_certificate(pg_temp.id('ca
   'P0001', 'this calibration already has its certificate file', 'a confirmed certificate can''t be replaced');
 select pg_temp.act_as(pg_temp.id('df_reviewer'));
 select is((select certificate_file_name from public.calibrations where id = pg_temp.id('cal')), 'cal-2026-17.pdf',
-  'Datafield staff see the certificate record');
+  'Tenkara staff see the certificate record');
 reset role;
 select throws_ok($$update public.calibrations set valid_until = valid_until + 30 where id = pg_temp.id('cal')$$, 'P0001',
   'calibrations is append-only', 'the calibration record itself still can''t change');

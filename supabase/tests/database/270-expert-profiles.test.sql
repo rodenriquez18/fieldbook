@@ -71,7 +71,7 @@ reset role;
 -- ===================== Who records the profile =====================
 select pg_temp.act_as(pg_temp.id('df_expert'));
 select throws_like($$ select public.save_expert_profile(pg_temp.id('df_expert'), '{"qualifications": "Self-declared"}') $$,
-  '%only a Datafield admin%', 'an expert can''t write their own profile');
+  '%only a Tenkara admin%', 'an expert can''t write their own profile');
 reset role;
 select pg_temp.act_as(pg_temp.id('df_admin'));
 select throws_like($$ select public.save_expert_profile(pg_temp.id('df_expert'),

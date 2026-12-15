@@ -7,7 +7,7 @@ import { captureReviewScreenshots } from './support/screenshots';
 import { totp } from './support/totp';
 
 /**
- * M14 accessibility pass (spec: Interface design). Every main page, as Datafield staff and as a
+ * M14 accessibility pass (spec: Interface design). Every main page, as Tenkara staff and as a
  * manufacturer, on all four devices: an axe scan for WCAG 2.2 AA, and on phones and tablets the
  * factory-ready rule that every control is at least 44 px tall (inline links in running text are
  * exempt, as in WCAG 2.5.8). SYNTHETIC data only.
@@ -175,7 +175,7 @@ test('every main page passes WCAG 2.2 AA and the 44 px touch-target rule', async
     await captureReviewScreenshots(op, testInfo, 'm14-company');
   }
 
-  // Datafield staff pages.
+  // Tenkara staff pages.
   const st = await withTwoStep(browser, staff.email);
   const p = `/programs/${program.programId}`;
   for (const path of [

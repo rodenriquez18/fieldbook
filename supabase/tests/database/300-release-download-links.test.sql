@@ -43,7 +43,7 @@ select plan(15);
 -- ===================== Creating =====================
 select pg_temp.act_as(pg_temp.id('df_designer'));
 select throws_like($$ select public.create_release_download_link(pg_temp.id('rel'), 'Lab A', 7, repeat('c', 64)) $$,
-  '%only a Datafield admin%', 'a designer can''t create a buyer link');
+  '%only a Tenkara admin%', 'a designer can''t create a buyer link');
 reset role;
 select pg_temp.act_as(pg_temp.id('df_admin'));
 select throws_like($$ select public.create_release_download_link(pg_temp.id('draft'), 'Lab A', 7, repeat('c', 64)) $$,
