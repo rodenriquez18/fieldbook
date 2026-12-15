@@ -21,16 +21,18 @@ export async function TaskList({ tasks }: { tasks: readonly Task[] }) {
           >
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <span className="text-body text-ink">
-                {task.kind === 'observation'
-                  ? t('observation', { sample: task.sample, day: task.day })
-                  : task.kind === 'label_sample'
-                    ? t('label_sample', { sample: task.sample })
-                    : task.kind === 'accept_agreement'
-                      ? t('accept_agreement', { program: task.program })
-                      : t(task.kind, {
-                          run: task.run,
-                          program: 'program' in task ? task.program : '',
-                        })}
+                {task.kind === 'checklist'
+                  ? task.title
+                  : task.kind === 'observation'
+                    ? t('observation', { sample: task.sample, day: task.day })
+                    : task.kind === 'label_sample'
+                      ? t('label_sample', { sample: task.sample })
+                      : task.kind === 'accept_agreement'
+                        ? t('accept_agreement', { program: task.program })
+                        : t(task.kind, {
+                            run: task.run,
+                            program: 'program' in task ? task.program : '',
+                          })}
               </span>
               {task.kind === 'observation' && (
                 <span className="text-dense text-ink-muted">
@@ -42,11 +44,19 @@ export async function TaskList({ tasks }: { tasks: readonly Task[] }) {
                   })}
                 </span>
               )}
+              {task.kind === 'checklist' && task.dueDate && (
+                <span className="text-dense text-ink-muted">
+                  {t('dueOn', {
+                    date: format.dateTime(new Date(task.dueDate), { dateStyle: 'medium' }),
+                  })}
+                </span>
+              )}
               {task.kind === 'correction' && task.note && (
                 <span className="text-dense text-ink-muted">{task.note}</span>
               )}
             </div>
-            {task.kind === 'observation' && task.status === 'overdue' && (
+            {((task.kind === 'observation' && task.status === 'overdue') ||
+              (task.kind === 'checklist' && task.overdue)) && (
               <Badge tone="warn">{t('overdue')}</Badge>
             )}
             {task.synthetic && <SyntheticMarker label={s('synthetic')} />}

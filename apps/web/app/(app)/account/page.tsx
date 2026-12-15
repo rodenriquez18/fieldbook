@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { PageHeader } from '@/components/shell/page-header';
 import { SignOutButton } from '@/components/work/sign-out-button';
@@ -25,6 +26,9 @@ export default async function AccountPage() {
             ))}
           </div>
         </dl>
+        <Link href="/guide" className="text-body text-accent underline">
+          {s('guideLink')}
+        </Link>
         <SignOutButton userId={user.id} label={s('signOut')} />
       </div>
     </>

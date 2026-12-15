@@ -92,7 +92,8 @@
       "previous": "Previous page",
       "next": "Next page",
       "page": "Page {page}"
-    }
+    },
+    "guideLink": "How Fieldbook works"
   },
   "SignIn": {
     "title": "Sign in",
@@ -217,7 +218,8 @@
       "correction": "Correct run {run}",
       "dueBy": "Due by {time}",
       "lateBy": "Late; accepted until {time}",
-      "overdue": "Overdue"
+      "overdue": "Overdue",
+      "dueOn": "Due {date}"
     },
     "today": {
       "dueToday": "Due today",
@@ -1566,5 +1568,122 @@
       "restore_test_missing": "No restore test yet",
       "restore_test_failed": "Restore test failed"
     }
+  },
+  "Checklist": {
+    "title": "Checklist tasks",
+    "none": "No tasks added for this manufacturer.",
+    "add": "Add task",
+    "taskTitle": "Task",
+    "run": "Run",
+    "wholeAssignment": "Whole assignment",
+    "dueDate": "Due date (optional)",
+    "instructions": "Instructions",
+    "requiresProof": "Ask for proof (PDF, JPEG or PNG)",
+    "statuses": {
+      "open": "Open",
+      "done": "Done",
+      "not_applicable": "Not applicable"
+    },
+    "retainedSample": "Retained sample",
+    "program": "Program {code}",
+    "due": "Due",
+    "noDueDate": "No due date",
+    "proof": "Proof",
+    "noProofNeeded": "Not needed",
+    "proofMissing": "Not uploaded yet",
+    "closed": "Closed",
+    "doTitle": "Complete this task",
+    "proofFile": "Proof file (PDF, JPEG or PNG, up to 20 MB)",
+    "chooseFile": "Choose a file first.",
+    "uploadFailed": "The file could not be uploaded. Check the connection and try again.",
+    "proofUploaded": "Proof received.",
+    "uploading": "Uploading…",
+    "uploadProof": "Upload proof",
+    "markDone": "Mark as done",
+    "noteLabel": "Note (optional)",
+    "closeTitle": "Close as not applicable",
+    "markNotApplicable": "Close task",
+    "reason": "Reason",
+    "retainedTitle": "Retained samples",
+    "retainedEvery": "1 in {every, plural, one {every run} other {# runs}} is picked at random for re-testing",
+    "retainedOff": "Off: no runs are picked for re-testing",
+    "retainedHelp": "When production is logged, a run can be picked at random. Its first sample is to be shipped to Datafield, with proof of shipment, and a retained-sample audit is opened. Manufacturers can't know in advance which run is picked.",
+    "retainedLabel": "Pick 1 in how many runs",
+    "retainedLabelHelp": "Leave empty to turn it off.",
+    "retainedSave": "Save",
+    "perfTitle": "Performance history",
+    "perfHelp": "Across this manufacturer's real programs; synthetic and test programs never count. Visible to Datafield only.",
+    "perfVerified": "Verified runs",
+    "perfCorrected": "Runs sent back for correction",
+    "perfLateMissed": "Late · missed observations",
+    "perfOf": "of {n} due",
+    "perfAudits": "Audits open · closed",
+    "perfOpenClosed": "open · closed",
+    "perfRecent": "Recent audits"
+  },
+  "Guide": {
+    "title": "How Fieldbook works",
+    "intro": "Fieldbook records experiments your company runs for Datafield: what you produced, the conditions it was made under, and how each sample changes over time, with photos as evidence. Pay depends on complete, honest records, not on whether the experiment succeeds. A properly recorded failure is valuable data and is paid in full.",
+    "contents": "Contents",
+    "start": {
+      "title": "Before your first run",
+      "s1": "Sign in with the link Fieldbook emails you. There is no password to remember.",
+      "s2": "The company owner opens the agreement for each program, reads it, and selects \"Accept agreement\". Every version stays available, and both sides can download the signed PDF.",
+      "s3": "The company owner or a supervisor opens each run and selects \"Commit to run\". This locks the rate and payment terms in force that day to that run.",
+      "s4": "Before your first task, read the guidelines for the protocol and tick \"I have read the guidelines and will follow them\". A new protocol version asks again."
+    },
+    "daily": {
+      "title": "Your work each day",
+      "s1": "Open Home. \"Your tasks\" lists everything that needs you: production to log, labels to scan, observations that are due or overdue, corrections, and checklist tasks.",
+      "s2": "Each row opens the right screen. Work through them from the top; overdue items are marked.",
+      "s3": "Use \"Scan a sample\" any time you have a sample in front of you."
+    },
+    "production": {
+      "title": "Logging production",
+      "s1": "Open the run and fill in the production log. The target for each condition is shown above each field; enter what you actually achieved.",
+      "s2": "If a value is outside the tolerance, a note field appears: say what happened. A deviation honestly explained is fine; a missing explanation is not.",
+      "s3": "Values that are physically impossible are refused, so check the unit shown next to each field.",
+      "s4": "Select \"Submit production log\". Fieldbook creates the samples for the run."
+    },
+    "labels": {
+      "title": "Labels and scanning",
+      "s1": "Select \"Print labels (PDF)\" on the run and stick one label on each sample container.",
+      "s2": "Scan the label with the in-app scanner before every observation. If the camera can't read it, type the sample ID under \"Or type the sample ID\"; typed IDs are allowed but flagged for review.",
+      "s3": "If a label is damaged, use \"Reprint labels\" and give the reason."
+    },
+    "observations": {
+      "title": "Observations and photos",
+      "s1": "When an observation is due (day 0, 7, 14, 30…), scan the sample and fill in each value.",
+      "s2": "Select \"Open camera\" and take the photo with the label and the reference card in the frame. Keep people and unrelated products out of the picture.",
+      "s3": "Fieldbook checks the photo straight away. If it is too dark, too bright, blurry or too small, retake it. If it really is right (for example the product is naturally very dark), keep it and say why; it is flagged for review.",
+      "s4": "Select \"Submit observation\". Wait until the screen says it is safe to leave: then Datafield has every value and the photo.",
+      "s5": "Missed the window? The observation is marked missed. Use \"Record an unscheduled check\" for an extra check at any time; it never replaces a missed one."
+    },
+    "signal": {
+      "title": "No signal",
+      "s1": "You can keep working offline. The banner says your work is saved on this device and will send when you are back online.",
+      "s2": "\"Saved on this device\" means Datafield doesn't have it yet. Don't close the app or clear its data until it changes to received.",
+      "s3": "Uploads resume by themselves when the connection returns."
+    },
+    "checks": {
+      "title": "Checks Datafield may ask for",
+      "s1": "Live photo: Datafield can ask for a photo of a specific sample within a time limit, showing a one-time code shown in the app. Select \"Send live photo\" on the sample and include the code.",
+      "s2": "Corrections: if a reviewer asks for a correction, it appears in your tasks with their note. Use \"Save correction\" and give the reason; the old value is kept in the history.",
+      "s3": "Checklist tasks: Datafield may add tasks, such as sending a document. Open the task, upload the proof if it asks for one, and select \"Mark as done\".",
+      "s4": "Retained samples: some runs are picked at random for re-testing. You'll get a task \"Ship retained sample … to Datafield\". Keep that sample as stored, ship it, and upload proof of shipment."
+    },
+    "safety": {
+      "title": "Safety and problems",
+      "s1": "If the safety stop condition in the guidelines happens, stop. Your safety comes first, and a verified safety stop is paid.",
+      "s2": "Open the run and select \"Report an incident\". Describe what happened; Datafield is told straight away.",
+      "s3": "When the run is finished, propose its outcome on the run (\"Propose this outcome\"). A reviewer confirms it."
+    },
+    "money": {
+      "title": "Payments",
+      "s1": "Fieldbook records payments; it never moves money. Datafield pays outside the app and uploads proof of transfer.",
+      "s2": "If your agreement requires an invoice, the company owner uploads it under Company → Payments and earnings (\"Upload invoice\").",
+      "s3": "When a payment is released you get an email and a notice in the app. Select \"Confirm receipt\", or dispute it if the amount is wrong."
+    },
+    "help": "Questions about a program, a run or a payment? Ask your Datafield contact. Questions about the terms are answered by your agreement."
   }
 }

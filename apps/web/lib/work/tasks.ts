@@ -21,7 +21,15 @@ export type Task =
       dueBy: string;
       synthetic: boolean;
     }
-  | { kind: 'correction'; href: string; run: string; note: string; synthetic: boolean };
+  | { kind: 'correction'; href: string; run: string; note: string; synthetic: boolean }
+  | {
+      kind: 'checklist';
+      href: string;
+      title: string;
+      dueDate: string | null;
+      overdue: boolean;
+      synthetic: boolean;
+    };
 
 export interface TaskSummary {
   readonly tasks: readonly Task[];
@@ -49,33 +57,44 @@ export async function loadTasks(user: ActiveUser, now = new Date()): Promise<Tas
     (m) => m.roles.includes('company_owner') || m.roles.includes('supervisor'),
   );
 
-  const [{ data: agreements }, { data: runs }, { data: samples }, { data: observations }] =
-    await Promise.all([
-      supabase
-        .from('agreements')
-        .select('id, version, programs ( code, program_type ), agreement_acceptances ( id )')
-        .order('version', { ascending: false }),
-      supabase
-        .from('runs')
-        .select(
-          'id, code, stage, quality_status, programs ( code, program_type ), reviews ( decision, note, revision )',
-        )
-        .not('assignment_id', 'is', null)
-        .order('run_number'),
-      supabase
-        .from('samples')
-        .select('id, code, status, runs ( programs ( program_type ) )')
-        .eq('status', 'awaiting_label')
-        .order('code'),
-      supabase
-        .from('observations')
-        .select(
-          'id, sample_id, day_offset, status, window_start, window_end, late_until, samples ( code, runs ( programs ( program_type ) ) )',
-        )
-        .eq('kind', 'scheduled')
-        .in('status', ['scheduled', 'needs_correction'])
-        .order('window_start'),
-    ]);
+  const [
+    { data: agreements },
+    { data: runs },
+    { data: samples },
+    { data: observations },
+    { data: checklist },
+  ] = await Promise.all([
+    supabase
+      .from('agreements')
+      .select('id, version, programs ( code, program_type ), agreement_acceptances ( id )')
+      .order('version', { ascending: false }),
+    supabase
+      .from('runs')
+      .select(
+        'id, code, stage, quality_status, programs ( code, program_type ), reviews ( decision, note, revision )',
+      )
+      .not('assignment_id', 'is', null)
+      .order('run_number'),
+    supabase
+      .from('samples')
+      .select('id, code, status, runs ( programs ( program_type ) )')
+      .eq('status', 'awaiting_label')
+      .order('code'),
+    supabase
+      .from('observations')
+      .select(
+        'id, sample_id, day_offset, status, window_start, window_end, late_until, samples ( code, runs ( programs ( program_type ) ) )',
+      )
+      .eq('kind', 'scheduled')
+      .in('status', ['scheduled', 'needs_correction'])
+      .order('window_start'),
+    // Manual checklist tasks, including retained samples to ship (M15).
+    supabase
+      .from('checklist_items')
+      .select('id, title, due_date, programs ( program_type )')
+      .eq('status', 'open')
+      .order('due_date', { nullsFirst: false }),
+  ]);
 
   const tasks: Task[] = [];
   const seenPrograms = new Set<string>();
@@ -154,6 +173,20 @@ export async function loadTasks(user: ActiveUser, now = new Date()): Promise<Tas
       status,
       dueBy: (status === 'due' ? o.window_end : o.late_until) ?? '',
       synthetic: o.samples?.runs?.programs?.program_type !== 'real',
+    });
+  }
+  const today = now.toISOString().slice(0, 10);
+  for (const c of checklist ?? []) {
+    const late = c.due_date !== null && c.due_date < today;
+    if (c.due_date === today) dueToday++;
+    if (late) overdue++;
+    tasks.push({
+      kind: 'checklist',
+      href: `/checklist/${c.id}`,
+      title: c.title,
+      dueDate: c.due_date,
+      overdue: late,
+      synthetic: c.programs?.program_type !== 'real',
     });
   }
   return { tasks, dueToday, overdue, needsCorrection };

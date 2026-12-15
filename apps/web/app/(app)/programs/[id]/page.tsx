@@ -5,6 +5,9 @@ import { PageHeader } from '@/components/shell/page-header';
 import { Badge } from '@/components/ui/badge';
 import { SyntheticMarker } from '@/components/ui/synthetic-marker';
 import { BuildRelease, SimulateDays } from './controls';
+import { ActionForm } from '@/components/design/action-form';
+import { Hidden, TextInput } from '@/components/design/inputs';
+import { setRetainedSampleRate } from '@/lib/checklist/actions';
 import { requireActiveUser } from '@/lib/auth/session';
 import { OUTCOME_TONE, QUALITY_TONE } from '@/lib/status';
 import { createClient } from '@/lib/supabase/server';
@@ -16,6 +19,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ id: st
   const user = await requireActiveUser();
   const designer = canDesign(datafieldRoles(user));
   const t = await getTranslations('Work.program');
+  const c = await getTranslations('Checklist');
   const m = await getTranslations('Manufacturers');
   const p = await getTranslations('Work.progress');
   const s = await getTranslations('Status');
@@ -23,7 +27,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ id: st
   const supabase = await createClient();
   const { data: program } = await supabase
     .from('programs')
-    .select('id, code, name, program_type')
+    .select('id, code, name, program_type, retained_sample_every')
     .eq('id', id)
     .maybeSingle();
   if (!program) notFound();
@@ -103,6 +107,34 @@ export default async function ProgramPage({ params }: { params: Promise<{ id: st
             {t('syntheticNotice')}
           </p>
         )}
+
+        {/* Retained-sample re-testing (spec: Detection and audit controls): off unless set. */}
+        <section aria-labelledby="retained" className="flex flex-col gap-2">
+          <h2 id="retained" className="text-title font-semibold">
+            {c('retainedTitle')}
+          </h2>
+          <p className="text-body" data-testid="retained-share">
+            {program.retained_sample_every
+              ? c('retainedEvery', { every: program.retained_sample_every })
+              : c('retainedOff')}
+          </p>
+          <p className="text-dense text-ink-muted">{c('retainedHelp')}</p>
+          {designer && (
+            <ActionForm action={setRetainedSampleRate} submitLabel={c('retainedSave')}>
+              <Hidden values={{ programId: program.id }} />
+              <TextInput
+                label={c('retainedLabel')}
+                help={c('retainedLabelHelp')}
+                name="every"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={1000}
+                defaultValue={program.retained_sample_every ?? ''}
+              />
+            </ActionForm>
+          )}
+        </section>
 
         {confidential && (
           <section className="flex flex-col gap-2">

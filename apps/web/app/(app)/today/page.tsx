@@ -49,6 +49,7 @@ export default async function TodayPage() {
   }
 
   const summary = await loadTasks(user);
+  const shellT = await getTranslations('Shell');
   return (
     <>
       <PageHeader title={shell('title')} />
@@ -70,6 +71,9 @@ export default async function TodayPage() {
           </h2>
           <TaskList tasks={summary.tasks} />
         </section>
+        <Link href="/guide" className="text-dense text-accent underline">
+          {shellT('guideLink')}
+        </Link>
       </div>
     </>
   );
