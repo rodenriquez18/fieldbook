@@ -4,6 +4,10 @@ import { PageHeader } from '@/components/shell/page-header';
 import { Badge } from '@/components/ui/badge';
 import { SyntheticMarker } from '@/components/ui/synthetic-marker';
 import { PublishRelease } from './publish';
+import { DownloadLinkForm } from './download-link';
+import { ActionForm } from '@/components/design/action-form';
+import { Hidden } from '@/components/design/inputs';
+import { revokeDownloadLink } from '@/lib/releases/actions';
 import { ReleaseGovernance } from './governance';
 import { requireActiveUser } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
@@ -34,6 +38,18 @@ export default async function ReleasePage({ params }: { params: Promise<{ id: st
   const files = ((release.manifest as { files?: ManifestFile[] } | null)?.files ??
     []) as ManifestFile[];
   const synthetic = release.release_kind === 'synthetic_demo';
+  const isAdmin = datafieldRoles(user).includes('admin');
+  const deliverable =
+    release.release_kind === 'commercial' &&
+    (release.status === 'released' || release.status === 'superseded');
+  const { data: links } = deliverable
+    ? await supabase
+        .from('release_download_links')
+        .select('id, recipient, expires_at, revoked_at, created_at, release_downloads ( count )')
+        .eq('release_id', id)
+        .order('created_at', { ascending: false })
+    : { data: [] };
+  const now = Date.now();
   const items = [...release.release_items].sort((a, b) =>
     (a.runs?.code ?? '').localeCompare(b.runs?.code ?? ''),
   );
@@ -144,11 +160,62 @@ export default async function ReleasePage({ params }: { params: Promise<{ id: st
             </div>
           </section>
         )}
+        {deliverable && (
+          <section aria-labelledby="links" className="flex flex-col gap-3">
+            <h2 id="links" className="text-title font-semibold">
+              {t('links.title')}
+            </h2>
+            <p className="text-dense text-ink-muted">{t('links.help')}</p>
+            {(links ?? []).length > 0 && (
+              <ul className="divide-y divide-rule rounded-md border border-rule bg-surface">
+                {(links ?? []).map((l) => {
+                  const state = l.revoked_at
+                    ? 'revoked'
+                    : new Date(l.expires_at).getTime() <= now
+                      ? 'expired'
+                      : 'active';
+                  return (
+                    <li
+                      key={l.id}
+                      className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-dense"
+                    >
+                      <span>
+                        <span className="text-body font-medium">{l.recipient}</span> ·{' '}
+                        {t('links.until', {
+                          date: format.dateTime(new Date(l.expires_at), {
+                            dateStyle: 'medium',
+                            timeStyle: 'short',
+                          }),
+                        })}{' '}
+                        · {t('links.downloads', { count: l.release_downloads[0]?.count ?? 0 })}
+                      </span>
+                      <span className="flex items-center gap-2">
+                        <Badge tone={state === 'active' ? 'ok' : 'neutral'}>
+                          {t(`links.state.${state}`)}
+                        </Badge>
+                        {isAdmin && state === 'active' && (
+                          <ActionForm
+                            action={revokeDownloadLink}
+                            submitLabel={t('links.revoke')}
+                            variant="tertiary"
+                          >
+                            <Hidden values={{ linkId: l.id, releaseId: release.id }} />
+                          </ActionForm>
+                        )}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            {isAdmin && <DownloadLinkForm releaseId={release.id} />}
+          </section>
+        )}
         <ReleaseGovernance
           releaseId={release.id}
           canDesign={canDesign(datafieldRoles(user))}
           isExpert={user.memberships.some((m) => m.roles.includes('expert_reviewer'))}
-          isAdmin={datafieldRoles(user).includes('admin')}
+          isAdmin={isAdmin}
         />
         {release.status === 'built' && canDesign(datafieldRoles(user)) && (
           <PublishRelease releaseId={release.id} />

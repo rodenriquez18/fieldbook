@@ -23,6 +23,8 @@ export function isPublicPath(pathname: string): boolean {
     pathname.startsWith('/auth/') ||
     pathname === '/design-system' ||
     pathname === '/manifest.webmanifest' ||
-    pathname.startsWith('/icons/')
+    pathname.startsWith('/icons/') ||
+    // Buyer download links (spec: Delivery): buyers never sign in; the token is the check.
+    pathname.startsWith('/d/')
   );
 }

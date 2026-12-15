@@ -824,7 +824,23 @@
       "file": "File",
       "size": "Bytes",
       "lock": "Release and lock",
-      "locking": "Locking…"
+      "locking": "Locking…",
+      "links": {
+        "title": "Buyer download links",
+        "help": "A link lets one recipient download this release without signing in, until it expires (1 to 30 days). Every download is logged. Recalling the release stops every link.",
+        "recipient": "Recipient (buyer and person)",
+        "days": "Days it stays valid",
+        "create": "Create a download link",
+        "shownOnce": "Copy this link now. Fieldbook doesn't keep it and can't show it again.",
+        "until": "valid until {date}",
+        "downloads": "{count, plural, =0 {no downloads} one {# download} other {# downloads}}",
+        "revoke": "Revoke",
+        "state": {
+          "active": "Active",
+          "expired": "Expired",
+          "revoked": "Revoked"
+        }
+      }
     },
     "guidelines": {
       "title": "Guidelines for this protocol",
@@ -1849,5 +1865,15 @@
       "title": "Waiting too long",
       "help": "Queued more than 15 minutes ago and not started: check that the worker is running."
     }
+  },
+  "Download": {
+    "title": "Fieldbook dataset {program} version {version}",
+    "intro": "Prepared by Datafield for {recipient}. This link works until {date}. Each download is logged.",
+    "files": "Files",
+    "file": "File",
+    "size": "Size",
+    "checksums": "Check each file against the SHA-256 checksums in manifest.json.",
+    "goneTitle": "This download link doesn't work",
+    "gone": "It may have expired or been revoked, or the release was withdrawn. Ask your Datafield contact for a new link."
   }
 }

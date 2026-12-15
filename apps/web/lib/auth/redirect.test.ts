@@ -33,6 +33,7 @@ describe('isPublicPath', () => {
       '/manifest.webmanifest',
       '/icons/icon-192.png',
       '/design-system',
+      '/d/some-buyer-token',
     ]) {
       expect(isPublicPath(p)).toBe(true);
     }
@@ -47,6 +48,8 @@ describe('isPublicPath', () => {
       '/invite/accept',
       '/sign-in-x',
       '/authx',
+      '/download',
+      '/d',
     ]) {
       expect(isPublicPath(p)).toBe(false);
     }

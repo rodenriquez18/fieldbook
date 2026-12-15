@@ -4160,6 +4160,95 @@ export type Database = {
           },
         ];
       };
+      release_download_links: {
+        Row: {
+          created_at: string;
+          created_by: string;
+          expires_at: string;
+          id: string;
+          recipient: string;
+          release_id: string;
+          revoked_at: string | null;
+          revoked_by: string | null;
+          token_sha256: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by: string;
+          expires_at: string;
+          id?: string;
+          recipient: string;
+          release_id: string;
+          revoked_at?: string | null;
+          revoked_by?: string | null;
+          token_sha256: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string;
+          expires_at?: string;
+          id?: string;
+          recipient?: string;
+          release_id?: string;
+          revoked_at?: string | null;
+          revoked_by?: string | null;
+          token_sha256?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'release_download_links_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'release_download_links_release_id_fkey';
+            columns: ['release_id'];
+            isOneToOne: false;
+            referencedRelation: 'dataset_releases';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'release_download_links_revoked_by_fkey';
+            columns: ['revoked_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      release_downloads: {
+        Row: {
+          downloaded_at: string;
+          file: string;
+          id: number;
+          link_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          downloaded_at?: string;
+          file: string;
+          id?: never;
+          link_id: string;
+        };
+        Update: {
+          downloaded_at?: string;
+          file?: string;
+          id?: never;
+          link_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'release_downloads_link_id_fkey';
+            columns: ['link_id'];
+            isOneToOne: false;
+            referencedRelation: 'release_download_links';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       release_items: {
         Row: {
           included: boolean;
@@ -5332,6 +5421,10 @@ export type Database = {
         };
         Returns: string;
       };
+      create_release_download_link: {
+        Args: { p_days: number; p_recipient: string; p_release: string; p_token_sha256: string };
+        Returns: string;
+      };
       decide_correction_case: {
         Args: {
           p_case: string;
@@ -5585,6 +5678,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      record_release_download: { Args: { p_file: string; p_link: string }; Returns: undefined };
       record_release_rebuild: {
         Args: { p_manifest_sha256: string; p_release: string };
         Returns: boolean;
@@ -5750,6 +5844,19 @@ export type Database = {
         };
         Returns: undefined;
       };
+      resolve_release_download: {
+        Args: { p_token_sha256: string };
+        Returns: {
+          expires_at: string;
+          link_id: string;
+          manifest: Json;
+          program_code: string;
+          recipient: string;
+          release_id: string;
+          storage_prefix: string;
+          version: string;
+        }[];
+      };
       respond_field_request: {
         Args: { p_accept: boolean; p_request: string; p_response: string };
         Returns: undefined;
@@ -5768,6 +5875,7 @@ export type Database = {
         Returns: string;
       };
       revoke_invite: { Args: { p_invite: string }; Returns: undefined };
+      revoke_release_download_link: { Args: { p_link: string }; Returns: undefined };
       run_rate: {
         Args: { p_run: string };
         Returns: {
