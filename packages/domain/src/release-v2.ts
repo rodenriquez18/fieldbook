@@ -48,6 +48,11 @@ export interface ReleaseSnapshotV2 {
      * outcome dataset is always included. Absent means everything, as in earlier releases.
      */
     readonly leftOut?: readonly ReleasePart[];
+    /**
+     * Write `evaluation_scores.csv` (spec: Evaluation scoring). Set by the worker for new builds;
+     * absent in older pinned inputs, so their rebuilds stay byte-identical (QA-036).
+     */
+    readonly evaluationScores?: boolean;
   };
   readonly program: ReleaseSnapshot['program'];
   readonly protocols: readonly ProtocolV2[];
@@ -87,6 +92,101 @@ export interface ReleaseSnapshotV2 {
 
 const encoder = new TextEncoder();
 
+const OUTCOMES = new Set([
+  'successful',
+  'partially_successful',
+  'failed',
+  'aborted_for_safety',
+  'inconclusive',
+]);
+
+/**
+ * The evaluation score file (spec: Evaluation scoring: "prediction vs. verified outcome per
+ * condition, so a lab can measure model accuracy immediately"). One row per locked prediction and
+ * design condition. A condition is scored only where the structured prediction names an outcome
+ * (`{"C1": {"outcome": "failed"}}`); the score is exact matches over the verified, included runs
+ * produced after the prediction was locked (QA-038: a later prediction never scores runs already
+ * started). Anything else is listed as not scored, to be compared by hand in model_predictions.json.
+ */
+export function evaluationScores(
+  predictions: ReleaseSnapshotV2['predictions'],
+  runs: readonly {
+    code: string;
+    conditionCode: string;
+    included: boolean;
+    outcome: string | null;
+    producedAt: string | null;
+  }[],
+  synthetic: boolean,
+): string {
+  const conditions = [...new Set(runs.map((r) => r.conditionCode))].sort();
+  const rows: Cell[][] = [];
+  for (const p of [...predictions]
+    .filter((x) => x.lockedAt)
+    .sort(
+      byKeys(
+        (x) => x.lockedAt ?? '',
+        (x) => x.sha256 ?? '',
+      ),
+    )) {
+    const structured = (p.predictions ?? {}) as Record<string, unknown>;
+    for (const condition of conditions) {
+      const entry = structured[condition] as Record<string, unknown> | undefined;
+      const predicted =
+        typeof entry?.outcome === 'string' && OUTCOMES.has(entry.outcome) ? entry.outcome : null;
+      const scored = runs.filter(
+        (r) =>
+          r.included &&
+          r.conditionCode === condition &&
+          r.outcome !== null &&
+          r.producedAt !== null &&
+          Date.parse(r.producedAt) >= Date.parse(p.lockedAt ?? ''),
+      );
+      const outcomes = [...new Set(scored.map((r) => r.outcome ?? ''))]
+        .sort()
+        .map((o) => `${o}:${scored.filter((r) => r.outcome === o).length}`)
+        .join(' ');
+      const matching = predicted ? scored.filter((r) => r.outcome === predicted).length : null;
+      const note = !predicted
+        ? 'not scored: the prediction names no outcome for this condition; compare in model_predictions.json'
+        : scored.length === 0
+          ? 'not scored: no verified run produced after the prediction was locked'
+          : '';
+      rows.push([
+        p.provider,
+        p.modelId,
+        p.sha256 ?? '',
+        p.rubricVersion,
+        condition,
+        predicted ?? '',
+        predicted ? scored.length : '',
+        matching ?? '',
+        predicted && scored.length ? ((matching ?? 0) / scored.length).toFixed(3) : '',
+        outcomes,
+        note,
+        synthetic,
+      ]);
+    }
+  }
+  return toCsv(
+    [
+      'provider',
+      'model_id',
+      'prediction_sha256',
+      'rubric_version',
+      'condition',
+      'predicted_outcome',
+      'runs_scored',
+      'runs_matching',
+      'score',
+      'verified_outcomes',
+      'note',
+      'synthetic',
+    ],
+    rows,
+  );
+}
+
 /** Optional parts of a release (the outcome dataset is always included). */
 export const RELEASE_PARTS = [
   'evaluation_set',
@@ -100,6 +200,10 @@ export async function buildReleaseV2(s: ReleaseSnapshotV2): Promise<BuiltRelease
   const synthetic = s.release.kind === 'synthetic_demo';
   const leftOut = new Set<ReleasePart>(s.release.leftOut ?? []);
   const has = (part: ReleasePart) => !leftOut.has(part);
+  const scores =
+    s.release.evaluationScores === true &&
+    has('evaluation_set') &&
+    s.predictions.some((p) => p.lockedAt);
   const banner = synthetic
     ? 'SYNTHETIC DEMO DATA. Not real experimental results. Never for sale, training or evaluation.'
     : '';
@@ -198,6 +302,11 @@ export async function buildReleaseV2(s: ReleaseSnapshotV2): Promise<BuiltRelease
       ...(has('evaluation_set')
         ? [
             '- `model_predictions.json`: locked model predictions and the verified outcomes per condition',
+            ...(scores
+              ? [
+                  '- `evaluation_scores.csv`: each locked prediction against the verified outcomes per condition',
+                ]
+              : []),
           ]
         : []),
       '- `data_dictionary.md`: every field per protocol version, with unit, method and allowed values',
@@ -479,6 +588,21 @@ export async function buildReleaseV2(s: ReleaseSnapshotV2): Promise<BuiltRelease
         ),
         verified_outcomes_by_condition: outcomesByCondition,
       }),
+    );
+  if (scores)
+    text(
+      'evaluation_scores.csv',
+      evaluationScores(
+        s.predictions,
+        runs.map((r) => ({
+          code: r.code,
+          conditionCode: r.conditionCode,
+          included: r.included,
+          outcome: r.outcome,
+          producedAt: r.producedAt,
+        })),
+        synthetic,
+      ),
     );
 
   const unitChanges = variables.flatMap((v) => {
