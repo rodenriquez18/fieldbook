@@ -355,6 +355,11 @@
           "upheld": "Dispute upheld: the run is being reviewed again",
           "rejected": "Dispute rejected"
         }
+      },
+      "correctField": {
+        "title": "Datafield asks for corrections",
+        "at": "{field} ({sample}, day {day})",
+        "production": "{field} (production)"
       }
     },
     "production": {
@@ -508,7 +513,12 @@
         "sent": "Live photo sent. Thank you.",
         "sending": "Sending…",
         "send": "Send live photo"
-      }
+      },
+      "extended": "Window extended: {note}",
+      "extendOpen": "Extend the day {day} window",
+      "extendDays": "Extra days for day {day} (1 to 7)",
+      "extendNote": "Why day {day} needs more time (for example a public holiday)",
+      "extendSubmit": "Extend window"
     },
     "observation": {
       "choose": "Choose one.",
@@ -765,7 +775,20 @@
         "auditFindings": "What the audit found",
         "closeAudit": "Record the result",
         "auditBlocks": "This run has an open audit. Record its result before verifying."
-      }
+      },
+      "fieldInstructions": "Add instructions for specific fields (optional)",
+      "fieldInstructionsHelp": "Each instruction shows next to that field for the manufacturer.",
+      "fieldInstruction": "Instruction for {field}",
+      "fieldAt": "{field} ({sample}, day {day})",
+      "fieldProduction": "{field} (production)",
+      "deviationsTitle": "Deviations",
+      "deviationsHelp": "Values outside tolerance are kept as true data about what happened (off-design). A designer can mark one protocol-breaking, for example the wrong ingredient: the run becomes Invalid for this design.",
+      "deviationLine": "{name}: {actual} {unit} (target {target} ± {tolerance})",
+      "protocolBreaking": "Protocol-breaking",
+      "markBreakingOpen": "Mark protocol-breaking",
+      "markBreakingHelp": "This makes the run Invalid for this design. The data is kept.",
+      "markBreakingReason": "Why it breaks the protocol",
+      "markBreaking": "Mark protocol-breaking"
     },
     "release": {
       "title": "Program {program} · release {version}",

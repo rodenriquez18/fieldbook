@@ -10,7 +10,11 @@ import { ObservationForm, type ObservationVariable } from './observation-form';
 import { SampleActions } from './sample-actions';
 import { UnscheduledCheck } from './unscheduled-check';
 import { LivePhotoRequest } from './live-photo-request';
+import { ActionForm } from '@/components/design/action-form';
+import { Hidden, TextInput } from '@/components/design/inputs';
 import { requireActiveUser } from '@/lib/auth/session';
+import { isDatafieldAdmin } from '@/lib/auth/permissions';
+import { extendObservation } from '@/lib/work/review-actions';
 import type { Tone } from '@/lib/status';
 import { createClient } from '@/lib/supabase/server';
 import { FORM_VARIABLE_COLUMNS, toFormVariable } from '@/lib/work/form-variables';
@@ -53,6 +57,14 @@ export default async function SamplePage({
     .eq('id', id)
     .maybeSingle();
   if (!sample) notFound();
+  // EC-19: who may extend an observation (the database checks the company too).
+  const canExtend =
+    isDatafieldAdmin(user) ||
+    user.memberships.some(
+      (m) =>
+        m.organizationKind === 'manufacturer' &&
+        (m.roles.includes('supervisor') || m.roles.includes('company_owner')),
+    );
   const synthetic = sample.runs?.programs?.program_type !== 'real';
   const [
     { data: observations },
@@ -64,7 +76,7 @@ export default async function SamplePage({
     supabase
       .from('observations')
       .select(
-        'id, kind, day_offset, status, status_reason, window_start, window_end, late_until, submitted_at, received_at, late, observation_templates ( variable_keys, photo_required )',
+        'id, kind, day_offset, status, status_reason, window_start, window_end, late_until, submitted_at, received_at, late, extension_note, extended_at, observation_templates ( variable_keys, photo_required )',
       )
       .eq('sample_id', id)
       .order('day_offset', { nullsFirst: false })
@@ -345,6 +357,41 @@ export default async function SamplePage({
                   {o.status === 'not_applicable' && o.status_reason && (
                     <p className="w-full text-dense text-ink-muted">{o.status_reason}</p>
                   )}
+                  {o.extension_note && (
+                    <p className="w-full text-dense text-ink-muted">
+                      {t('extended', { note: o.extension_note })}
+                    </p>
+                  )}
+                  {canExtend &&
+                    o.kind === 'scheduled' &&
+                    o.status === 'scheduled' &&
+                    !o.extended_at && (
+                      <details className="w-full">
+                        <summary className="min-h-11 cursor-pointer py-2 text-dense font-medium text-accent">
+                          {t('extendOpen', { day: o.day_offset ?? 0 })}
+                        </summary>
+                        <ActionForm action={extendObservation} submitLabel={t('extendSubmit')}>
+                          <Hidden values={{ observationId: o.id, sampleId: sample.id }} />
+                          <div className="grid gap-3 md:grid-cols-2">
+                            <TextInput
+                              label={t('extendDays', { day: o.day_offset ?? 0 })}
+                              name="days"
+                              type="number"
+                              inputMode="numeric"
+                              min={1}
+                              max={7}
+                              defaultValue="1"
+                              required
+                            />
+                            <TextInput
+                              label={t('extendNote', { day: o.day_offset ?? 0 })}
+                              name="note"
+                              required
+                            />
+                          </div>
+                        </ActionForm>
+                      </details>
+                    )}
                 </li>
               );
             })}

@@ -60,7 +60,7 @@ select throws_like($$ select public.review_run(pg_temp.id('901.run'), 1, 'verifi
   '%record changed%', 'QA-015: a decision on an out-of-date revision is refused');
 select throws_like($$ select public.review_run(pg_temp.id('901.run'), (select revision from public.runs where id = pg_temp.id('901.run')),
                         'needs_correction', null, '') $$,
-  '%reviews_check%', 'asking for a correction needs instructions');
+  '%reviews_instructions%', 'asking for a correction needs instructions');
 select lives_ok($$ select public.review_run(pg_temp.id('901.run'), (select revision from public.runs where id = pg_temp.id('901.run')),
                      'verified', 'failed', '') $$, 'the data reviewer verifies the run');
 reset role;

@@ -143,3 +143,32 @@ export async function closeAudit(fd: FormData): Promise<ActionResult<null>> {
     `/review/${runId}`,
   );
 }
+
+/** EC-19: a supervisor, the company owner or a Datafield admin extends one open observation. */
+export async function extendObservation(fd: FormData): Promise<ActionResult<null>> {
+  const observationId = text(fd, 'observationId');
+  const sampleId = text(fd, 'sampleId');
+  const days = Number(text(fd, 'days'));
+  if (!uuid.safeParse(observationId).success || !uuid.safeParse(sampleId).success) return invalid();
+  if (!Number.isInteger(days) || days < 1 || days > 7) return invalid('Extend by 1 to 7 days.');
+  if (!text(fd, 'note')) return invalid('Say why (for example a public holiday).');
+  return call<null>(
+    'extend_observation',
+    { p_observation: observationId, p_days: days, p_note: text(fd, 'note') },
+    `/samples/${sampleId}`,
+  );
+}
+
+/** A designer marks a deviation protocol-breaking; the run becomes Invalid for its design. */
+export async function markProtocolBreaking(fd: FormData): Promise<ActionResult<null>> {
+  const deviationId = text(fd, 'deviationId');
+  const runId = text(fd, 'runId');
+  if (!uuid.safeParse(deviationId).success || !uuid.safeParse(runId).success) return invalid();
+  if (!text(fd, 'reason')) return invalid('Say why the deviation breaks the protocol.');
+  return call<null>(
+    'mark_deviation_protocol_breaking',
+    { p_deviation: deviationId, p_reason: text(fd, 'reason') },
+    `/review/${runId}`,
+    `/runs/${runId}`,
+  );
+}

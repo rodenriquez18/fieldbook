@@ -164,6 +164,43 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
   const rate = rateRows?.[0]?.rate_minor ?? null;
   const canCorrect =
     canRecord && ['pending_review', 'needs_correction', 'verified'].includes(run.quality_status);
+  // The reviewer's field-level instructions (spec: Needs correction with field-level instructions).
+  const { data: lastReview } =
+    run.quality_status === 'needs_correction'
+      ? await supabase
+          .from('reviews')
+          .select('note, field_instructions')
+          .eq('run_id', id)
+          .eq('decision', 'needs_correction')
+          .order('decided_at', { ascending: false })
+          .limit(1)
+          .maybeSingle()
+      : { data: null };
+  const instructions = (lastReview?.field_instructions ?? []) as {
+    measurement_id: string;
+    instruction: string;
+  }[];
+  const { data: instructed } =
+    instructions.length > 0
+      ? await supabase
+          .from('measurements')
+          .select('id, variables ( name ), observations ( day_offset, samples ( code ) )')
+          .in(
+            'id',
+            instructions.map((i) => i.measurement_id),
+          )
+      : { data: [] };
+  const fieldLabel = (measurementId: string) => {
+    const m = (instructed ?? []).find((x) => x.id === measurementId);
+    if (!m) return '';
+    return m.observations
+      ? t('correctField.at', {
+          field: m.variables?.name ?? '',
+          sample: m.observations.samples?.code ?? '',
+          day: m.observations.day_offset ?? 0,
+        })
+      : t('correctField.production', { field: m.variables?.name ?? '' });
+  };
   const dispute = (disputes ?? [])[0];
   const canDispute =
     roles.includes('company_owner') &&
@@ -264,6 +301,28 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
             <GuidelinesGate versionId={run.protocol_version_id} userId={user.id}>
               <ProductionForm runId={run.id} variables={formVariables} instruments={instruments} />
             </GuidelinesGate>
+          </section>
+        )}
+
+        {lastReview && (
+          <section
+            aria-labelledby="corrections-asked"
+            className="flex flex-col gap-2 rounded-md border border-warn bg-warn-tint p-4"
+          >
+            <h2 id="corrections-asked" className="text-title font-semibold">
+              {t('correctField.title')}
+            </h2>
+            {lastReview.note && <p className="text-body">{lastReview.note}</p>}
+            {instructions.length > 0 && (
+              <ul className="flex flex-col gap-1 text-body" aria-label={t('correctField.title')}>
+                {instructions.map((i) => (
+                  <li key={i.measurement_id}>
+                    <span className="font-medium">{fieldLabel(i.measurement_id)}:</span>{' '}
+                    {i.instruction}
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
         )}
 

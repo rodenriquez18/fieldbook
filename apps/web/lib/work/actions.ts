@@ -291,6 +291,7 @@ export async function reviewRun(input: {
   decision: string;
   outcome: string | null;
   note: string;
+  fields?: { measurementId: string; instruction: string }[];
 }): Promise<ActionResult<string>> {
   const parsed = z
     .object({
@@ -300,6 +301,10 @@ export async function reviewRun(input: {
       decision,
       outcome: outcome.nullable(),
       note: z.string().max(4000),
+      fields: z
+        .array(z.object({ measurementId: uuid, instruction: z.string().trim().min(1).max(500) }))
+        .max(50)
+        .default([]),
     })
     .safeParse(input);
   if (!parsed.success) return invalid();
@@ -310,6 +315,15 @@ export async function reviewRun(input: {
     p_decision: d.decision,
     p_outcome: d.outcome,
     p_note: d.note,
+    // Field-level instructions go with a data review's Needs correction (spec: Stage 2).
+    ...(d.stage === 'data'
+      ? {
+          p_fields: d.fields.map((f) => ({
+            measurement_id: f.measurementId,
+            instruction: f.instruction,
+          })),
+        }
+      : {}),
   });
   revalidatePath(`/review/${d.runId}`);
   return r;
