@@ -5568,6 +5568,102 @@ export type Database = {
           },
         ];
       };
+      shipment_samples: {
+        Row: {
+          sample_id: string;
+          shipment_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          sample_id: string;
+          shipment_id: string;
+        };
+        Update: {
+          sample_id?: string;
+          shipment_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'shipment_samples_sample_id_fkey';
+            columns: ['sample_id'];
+            isOneToOne: false;
+            referencedRelation: 'samples';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'shipment_samples_shipment_id_fkey';
+            columns: ['shipment_id'];
+            isOneToOne: false;
+            referencedRelation: 'shipments';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      shipments: {
+        Row: {
+          carrier: string;
+          created_at: string;
+          destination: string;
+          id: string;
+          note: string;
+          organization_id: string;
+          received_by: string | null;
+          received_on: string | null;
+          recorded_by: string;
+          shipped_on: string;
+          tracking_number: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          carrier: string;
+          created_at?: string;
+          destination: string;
+          id?: string;
+          note?: string;
+          organization_id: string;
+          received_by?: string | null;
+          received_on?: string | null;
+          recorded_by: string;
+          shipped_on: string;
+          tracking_number?: string;
+        };
+        Update: {
+          carrier?: string;
+          created_at?: string;
+          destination?: string;
+          id?: string;
+          note?: string;
+          organization_id?: string;
+          received_by?: string | null;
+          received_on?: string | null;
+          recorded_by?: string;
+          shipped_on?: string;
+          tracking_number?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'shipments_organization_id_fkey';
+            columns: ['organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'organizations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'shipments_received_by_fkey';
+            columns: ['received_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'shipments_recorded_by_fkey';
+            columns: ['recorded_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       simulation_ledger_entries: {
         Row: {
           amount_minor: number;
@@ -5861,6 +5957,96 @@ export type Database = {
           },
         ];
       };
+      supply_requests: {
+        Row: {
+          carrier: string | null;
+          created_at: string;
+          id: string;
+          item: string;
+          needed_by: string | null;
+          note: string;
+          organization_id: string;
+          program_id: string | null;
+          quantity: number;
+          receipt_id: string | null;
+          requested_by: string;
+          response: string | null;
+          shipped_on: string | null;
+          status: Database['public']['Enums']['supply_request_status'];
+          tracking_number: string | null;
+          unit: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          carrier?: string | null;
+          created_at?: string;
+          id?: string;
+          item: string;
+          needed_by?: string | null;
+          note?: string;
+          organization_id: string;
+          program_id?: string | null;
+          quantity: number;
+          receipt_id?: string | null;
+          requested_by: string;
+          response?: string | null;
+          shipped_on?: string | null;
+          status?: Database['public']['Enums']['supply_request_status'];
+          tracking_number?: string | null;
+          unit: string;
+          updated_at?: string;
+        };
+        Update: {
+          carrier?: string | null;
+          created_at?: string;
+          id?: string;
+          item?: string;
+          needed_by?: string | null;
+          note?: string;
+          organization_id?: string;
+          program_id?: string | null;
+          quantity?: number;
+          receipt_id?: string | null;
+          requested_by?: string;
+          response?: string | null;
+          shipped_on?: string | null;
+          status?: Database['public']['Enums']['supply_request_status'];
+          tracking_number?: string | null;
+          unit?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'supply_requests_organization_id_fkey';
+            columns: ['organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'organizations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'supply_requests_program_id_fkey';
+            columns: ['program_id'];
+            isOneToOne: false;
+            referencedRelation: 'programs';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'supply_requests_receipt_id_fkey';
+            columns: ['receipt_id'];
+            isOneToOne: false;
+            referencedRelation: 'material_receipts';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'supply_requests_requested_by_fkey';
+            columns: ['requested_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       units: {
         Row: {
           code: string;
@@ -6048,6 +6234,14 @@ export type Database = {
       };
       allocate_run: { Args: { p_assignment: string; p_run: string }; Returns: undefined };
       answer_evidence_request: { Args: { p_evidence: string; p_request: string }; Returns: string };
+      answer_supply_request: {
+        Args: {
+          p: Json;
+          p_request: string;
+          p_status: Database['public']['Enums']['supply_request_status'];
+        };
+        Returns: undefined;
+      };
       approve_payment: {
         Args: { p_assignment: string; p_idempotency_key: string };
         Returns: string;
@@ -6321,6 +6515,7 @@ export type Database = {
       };
       mark_inbox_read: { Args: { p_items?: string[] }; Returns: number };
       mark_notice_read: { Args: { p_notice: string }; Returns: undefined };
+      mark_supply_delivered: { Args: { p_receipt: string; p_request: string }; Returns: undefined };
       my_program_managers: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -6368,6 +6563,7 @@ export type Database = {
       publish_release: { Args: { p_release: string }; Returns: string };
       queue_daily_digest: { Args: Record<PropertyKey, never>; Returns: number };
       reassign_run: { Args: { p_run: string; p_user: string }; Returns: undefined };
+      receive_shipment: { Args: { p_received_on: string; p_shipment: string }; Returns: undefined };
       record_ai_review: {
         Args: {
           p_detail: string;
@@ -6485,6 +6681,7 @@ export type Database = {
         Args: { p_copy: string; p_error: string; p_sha256: string };
         Returns: Database['public']['Enums']['restore_status'];
       };
+      record_shipment: { Args: { p: Json; p_org: string; p_samples: string[] }; Returns: string };
       record_unscheduled_observation: {
         Args: {
           p_note?: string;
@@ -6669,6 +6866,7 @@ export type Database = {
         Returns: number;
       };
       request_release_rebuild: { Args: { p_release: string }; Returns: undefined };
+      request_supplies: { Args: { p: Json; p_org: string }; Returns: string };
       requeue_drive_copies: { Args: { p_limit?: number }; Returns: number };
       resend_invite: { Args: { p_invite: string }; Returns: string };
       resolve_non_conforming: {
@@ -6786,6 +6984,20 @@ export type Database = {
           p_rationale: string;
         };
         Returns: undefined;
+      };
+      shipping_receiving_log: {
+        Args: { p_month: string; p_org: string };
+        Returns: {
+          carrier: string;
+          condition: string;
+          counterpart: string;
+          direction: string;
+          happened_on: string;
+          lot_or_samples: string;
+          quantity: string;
+          tracking: string;
+          what: string;
+        }[];
       };
       sign_off_safety: { Args: { p_item: string; p_note: string }; Returns: string };
       sign_release: {
@@ -6938,6 +7150,7 @@ export type Database = {
       signoff_kind: 'scientific' | 'data_rights';
       split_level: 'sample' | 'run' | 'condition' | 'manufacturer' | 'program';
       split_side: 'training' | 'held_out';
+      supply_request_status: 'requested' | 'approved' | 'declined' | 'shipped' | 'delivered';
       variable_role: 'independent' | 'controlled' | 'dependent' | 'observed';
       variable_type:
         | 'number'
@@ -7195,6 +7408,7 @@ export const Constants = {
       signoff_kind: ['scientific', 'data_rights'],
       split_level: ['sample', 'run', 'condition', 'manufacturer', 'program'],
       split_side: ['training', 'held_out'],
+      supply_request_status: ['requested', 'approved', 'declined', 'shipped', 'delivered'],
       variable_role: ['independent', 'controlled', 'dependent', 'observed'],
       variable_type: [
         'number',
