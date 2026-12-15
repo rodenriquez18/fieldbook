@@ -64,6 +64,8 @@ begin
   delete from public.agreement_declines;
   delete from public.inbox_reads;
   delete from public.inbox_items;
+  delete from public.sop_acknowledgements;
+  delete from public.sops;
   delete from public.incident_evidence;
   delete from public.evidence_locations;
   delete from public.release_downloads;

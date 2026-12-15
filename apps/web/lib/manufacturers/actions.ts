@@ -597,3 +597,63 @@ export async function confirmCompanyDocument(documentId: string): Promise<Action
     '/today',
   );
 }
+
+// ---------------------------------------------------------------------------
+// SOP library (decision 0006): Tenkara publishes versioned SOPs; partners acknowledge the latest.
+// ---------------------------------------------------------------------------
+export async function startSop(input: {
+  code: string;
+  title: string;
+  summary: string;
+  effectiveOn: string;
+  fileName: string;
+  mimeType: string;
+  byteSize: number;
+  sha256: string;
+}): Promise<ActionResult<{ id: string; signedUrl: string }>> {
+  const parsed = z
+    .object({
+      code: z
+        .string()
+        .trim()
+        .regex(/^[A-Za-z0-9][A-Za-z0-9-]{1,19}$/),
+      title: z.string().trim().min(1).max(200),
+      summary: z.string().max(2000),
+      effectiveOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      fileName: z.string().min(1).max(200),
+      mimeType: z.literal('application/pdf'),
+      byteSize: z.number().int().min(1).max(52_428_800),
+      sha256: z.string().regex(/^[0-9a-f]{64}$/),
+    })
+    .safeParse(input);
+  if (!parsed.success)
+    return invalid(
+      'Give a code like SOP-001, a title, the date it takes effect and a PDF of up to 50 MB.',
+    );
+  const p = parsed.data;
+  const r = await call<{ id: string; path: string }>('register_sop', {
+    p_code: p.code,
+    p_title: p.title,
+    p_summary: p.summary,
+    p_effective_on: p.effectiveOn,
+    p_file_name: p.fileName,
+    p_byte_size: p.byteSize,
+    p_sha256: p.sha256,
+  });
+  if (!r.ok) return r;
+  const { createAdminClient } = await import('@/lib/supabase/admin');
+  const signed = await createAdminClient().storage.from('sops').createSignedUploadUrl(r.data.path);
+  if (signed.error) return invalid('The upload could not be prepared. Try again.');
+  return { ok: true, data: { id: r.data.id, signedUrl: signed.data.signedUrl } };
+}
+
+export async function confirmSop(sopId: string): Promise<ActionResult<string>> {
+  if (!uuid.safeParse(sopId).success) return invalid();
+  return done(await call<string>('confirm_sop', { p_sop: sopId }), '/sops');
+}
+
+export async function acknowledgeSop(fd: FormData): Promise<ActionResult<string>> {
+  const id = text(fd, 'sopId');
+  if (!uuid.safeParse(id).success) return invalid();
+  return done(await call<string>('acknowledge_sop', { p_sop: id }), '/sops', '/today');
+}
