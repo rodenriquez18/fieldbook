@@ -5015,6 +5015,7 @@ export type Database = {
         }[];
       };
       assignment_outstanding: { Args: { p_assignment: string }; Returns: number };
+      balance_allocation: { Args: { p_version: string }; Returns: number };
       begin_archive: { Args: { p_copy: string }; Returns: boolean };
       claim_job: {
         Args: { p_types?: string[]; p_worker: string };

@@ -306,6 +306,16 @@ export async function deleteCondition(fd: FormData) {
   return deleteFrom('design_conditions', fd);
 }
 
+/** Fieldbook's suggestion: every condition at every chosen site, spread evenly (QA-033). */
+export async function balanceAllocation(fd: FormData): Promise<ActionResult> {
+  const { error } = await (
+    await loose()
+  ).rpc('balance_allocation', { p_version: text(fd, 'versionId') });
+  if (error) return fail(error);
+  refresh(text(fd, 'programId'));
+  return { ok: true, data: undefined };
+}
+
 /** Run order: by condition (default) or randomised when the runs are created at publishing. */
 export async function setRunOrder(fd: FormData): Promise<ActionResult> {
   const { error } = await (

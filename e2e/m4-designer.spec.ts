@@ -169,6 +169,12 @@ test('a designer builds, an expert approves, and the design is published and ver
   await expectNoA11yViolations(page);
   if (testInfo.project.name === 'desktop-chromium')
     await captureReviewScreenshots(page, testInfo, 'm4-designer');
+  // Fieldbook's suggestion: every condition at both sites, 1 run each (2 replicates).
+  await page.getByRole('button', { name: 'Suggest a balanced allocation' }).click();
+  await expect(page.getByText('Site confounded with treatment')).toHaveCount(0);
+  for (const code of ['C1', 'C2', 'C3', 'C4'])
+    for (const org of [siteA, siteB])
+      await expect(page.getByLabel(`Runs of ${code} at ${org.organizationCode}`)).toHaveValue('1');
   await page.getByRole('button', { name: 'Publish version 1' }).click();
   await expect(
     page.getByRole('alert').filter({ hasText: 'acknowledge every design warning' }),
@@ -222,11 +228,10 @@ test('a designer builds, an expert approves, and the design is published and ver
   expect((planned.data ?? []).map((r) => r.run_number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
   expect((planned.data ?? []).every((r) => r.stage === 'planned')).toBe(true);
   const perCondition = new Map<string, number>();
-  for (const r of planned.data ?? [])
-    perCondition.set(
-      r.design_conditions?.code ?? '',
-      (perCondition.get(r.design_conditions?.code ?? '') ?? 0) + 1,
-    );
+  for (const r of planned.data ?? []) {
+    const code = (r.design_conditions as unknown as { code: string } | null)?.code ?? '';
+    perCondition.set(code, (perCondition.get(code) ?? 0) + 1);
+  }
   expect(Object.fromEntries(perCondition)).toEqual({ C1: 2, C2: 2, C3: 2, C4: 2 });
   await expect(page.getByRole('button', { name: 'Add a variable' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Start version 2' }).click();

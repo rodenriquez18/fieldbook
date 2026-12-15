@@ -13,6 +13,7 @@ import {
   deleteObservationTemplate,
   deleteSampleGroup,
   deleteVariable,
+  balanceAllocation,
   deleteCondition,
   generateDesign,
   lockPrediction,
@@ -679,6 +680,8 @@ export default async function DesignPage({ params }: { params: Promise<{ id: str
                                   values={{ ...hidden, conditionId: c.id, organizationId: o.id }}
                                 />
                                 <TextInput
+                                  // Keyed on the saved value, so a suggested allocation replaces it.
+                                  key={a?.runs ?? 0}
                                   label={t('runsAt', { code: o.code, condition: c.code })}
                                   name="runs"
                                   defaultValue={a?.runs ?? 0}
@@ -699,6 +702,16 @@ export default async function DesignPage({ params }: { params: Promise<{ id: str
             </div>
           )}
         </section>
+
+        {editable &&
+          (warnings.data ?? []).some(
+            (w) => w.kind === 'site_confounded' || w.kind === 'unbalanced_allocation',
+          ) && (
+            <ActionForm action={balanceAllocation} submitLabel={t('balance')}>
+              <Hidden values={hidden} />
+              <p className="text-dense text-ink-muted">{t('balanceHelp')}</p>
+            </ActionForm>
+          )}
 
         {/* Run order: decided before publishing, when the planned runs are created. */}
         {conditions.length > 0 && (

@@ -72,3 +72,53 @@ $$;
 
 revoke all on function public.publish_protocol_version(uuid) from public, anon;
 grant execute on function public.publish_protocol_version(uuid) to authenticated;
+
+-- Balanced allocation (spec: Design warnings > site confounded with treatment: "Fieldbook suggests
+-- a balanced allocation, with every condition at every site"). Over the sites the designer already
+-- chose (manufacturers with any allocation, at least two), each condition's replicates are spread
+-- evenly; the leftover runs rotate between sites so no site always gets the extra one.
+create function public.balance_allocation(p_version uuid) returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_sites uuid[];
+  n integer;
+  c record;
+  k integer := 0;
+  i integer;
+  v_runs integer;
+  v_rows integer := 0;
+begin
+  if not private.is_designer() then
+    raise exception 'only Datafield designers design programs' using errcode = 'insufficient_privilege';
+  end if;
+  if not exists (select 1 from public.protocol_versions where id = p_version and status = 'draft') then
+    raise exception 'only a draft version can be changed' using errcode = 'P0001';
+  end if;
+  select array_agg(o.id order by o.code) into v_sites
+    from public.organizations o
+   where o.id in (select organization_id from public.design_allocations where protocol_version_id = p_version);
+  n := coalesce(cardinality(v_sites), 0);
+  if n < 2 then
+    raise exception 'allocate runs to at least two manufacturers first' using errcode = 'P0001';
+  end if;
+  delete from public.design_allocations where protocol_version_id = p_version;
+  for c in select id, replicates from public.design_conditions where protocol_version_id = p_version order by is_control, code loop
+    for i in 1 .. n loop
+      v_runs := c.replicates / n + case when ((i - 1 + k) % n) < c.replicates % n then 1 else 0 end;
+      if v_runs > 0 then
+        insert into public.design_allocations (protocol_version_id, design_condition_id, organization_id, runs)
+        values (p_version, c.id, v_sites[i], v_runs);
+        v_rows := v_rows + 1;
+      end if;
+    end loop;
+    k := k + 1;
+  end loop;
+  return v_rows;
+end;
+$$;
+
+revoke all on function public.balance_allocation(uuid) from public, anon, authenticated;
+grant execute on function public.balance_allocation(uuid) to authenticated;
