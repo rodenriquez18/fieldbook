@@ -115,7 +115,8 @@
     "organizations": "Organizations",
     "roles": "Roles",
     "jobs": "Background jobs",
-    "approvedEquipment": "Approved equipment list"
+    "approvedEquipment": "Approved equipment list",
+    "sops": "Tenkara SOPs"
   },
   "Mfa": {
     "enrolTitle": "Set up two-step sign-in",
@@ -2055,6 +2056,29 @@
       "add": "Add document",
       "uploading": "Uploading…",
       "chooseFile": "Choose a file first.",
+      "uploadFailed": "The upload didn't finish. Check the connection and try again."
+    }
+  },
+  "Sops": {
+    "title": "Tenkara SOPs",
+    "intro": "Standard operating procedures from Tenkara. Open each one, read it, and acknowledge it. A new version asks again.",
+    "empty": "No SOPs published yet.",
+    "acks": "{count, plural, =0 {No acknowledgements} one {# acknowledgement} other {# acknowledgements}}",
+    "acknowledged": "Acknowledged",
+    "toRead": "To read",
+    "effective": "In effect from {date}",
+    "acknowledge": "I have read this SOP",
+    "homeToRead": "{count, plural, one {# Tenkara SOP to read} other {# Tenkara SOPs to read}}",
+    "publish": {
+      "title": "Publish an SOP",
+      "code": "Code (same code for a new version)",
+      "name": "Title",
+      "effectiveOn": "In effect from",
+      "summary": "Summary",
+      "file": "PDF (up to 50 MB)",
+      "submit": "Publish",
+      "uploading": "Uploading…",
+      "chooseFile": "Choose a PDF first.",
       "uploadFailed": "The upload didn't finish. Check the connection and try again."
     }
   }

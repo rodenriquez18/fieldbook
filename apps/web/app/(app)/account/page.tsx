@@ -38,6 +38,9 @@ export default async function AccountPage() {
             {t('approvedEquipment')}
           </Link>
         )}
+        <Link href="/sops" className="text-body text-accent underline">
+          {t('sops')}
+        </Link>
         <Link href="/guide" className="text-body text-accent underline">
           {s('guideLink')}
         </Link>

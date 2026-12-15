@@ -76,6 +76,17 @@ export default async function TodayPage() {
     (d) => !d.superseded && (d.status === 'expired' || d.status === 'expiring'),
   ).length;
   const comp = await getTranslations('Compliance');
+  // SOPs whose latest version this person hasn't acknowledged yet (decision 0006).
+  const [{ data: sops }, { data: sopAcks }] = await Promise.all([
+    supabase.from('sops').select('id, code, version').not('received_at', 'is', null),
+    supabase.from('sop_acknowledgements').select('sop_id').eq('user_id', user.id),
+  ]);
+  const newest = new Map<string, { id: string; version: number }>();
+  for (const s of sops ?? [])
+    if ((newest.get(s.code)?.version ?? 0) < s.version) newest.set(s.code, s);
+  const acked = new Set((sopAcks ?? []).map((a) => a.sop_id));
+  const sopsToRead = [...newest.values()].filter((s) => !acked.has(s.id)).length;
+  const sopT = await getTranslations('Sops');
   const shown = (earnings ?? []).filter(
     (e) => (e.earned_minor ?? 0) !== 0 || (e.payable_minor ?? 0) !== 0,
   );
@@ -102,6 +113,14 @@ export default async function TodayPage() {
             className="rounded-md border border-warn bg-warn-tint px-4 py-3 text-body font-medium text-warn underline"
           >
             {comp('homeWarning', { count: renew })}
+          </Link>
+        )}
+        {sopsToRead > 0 && (
+          <Link
+            href="/sops"
+            className="rounded-md border border-info bg-info-tint px-4 py-3 text-body font-medium text-accent underline"
+          >
+            {sopT('homeToRead', { count: sopsToRead })}
           </Link>
         )}
         <dl className="grid grid-cols-3 gap-3">

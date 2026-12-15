@@ -5452,6 +5452,97 @@ export type Database = {
           },
         ];
       };
+      sop_acknowledgements: {
+        Row: {
+          acknowledged_at: string;
+          sop_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          acknowledged_at?: string;
+          sop_id: string;
+          user_id: string;
+        };
+        Update: {
+          acknowledged_at?: string;
+          sop_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'sop_acknowledgements_sop_id_fkey';
+            columns: ['sop_id'];
+            isOneToOne: false;
+            referencedRelation: 'sops';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'sop_acknowledgements_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      sops: {
+        Row: {
+          byte_size: number;
+          code: string;
+          created_at: string;
+          created_by: string;
+          effective_on: string;
+          file_name: string;
+          id: string;
+          received_at: string | null;
+          sha256: string;
+          storage_path: string;
+          summary: string;
+          title: string;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          byte_size: number;
+          code: string;
+          created_at?: string;
+          created_by: string;
+          effective_on: string;
+          file_name: string;
+          id?: string;
+          received_at?: string | null;
+          sha256: string;
+          storage_path: string;
+          summary?: string;
+          title: string;
+          version: number;
+        };
+        Update: {
+          byte_size?: number;
+          code?: string;
+          created_at?: string;
+          created_by?: string;
+          effective_on?: string;
+          file_name?: string;
+          id?: string;
+          received_at?: string | null;
+          sha256?: string;
+          storage_path?: string;
+          summary?: string;
+          title?: string;
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'sops_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       split_assignments: {
         Row: {
           assigned_at: string;
@@ -5706,6 +5797,7 @@ export type Database = {
         Returns: undefined;
       };
       acknowledge_guidelines: { Args: { p_version: string }; Returns: string };
+      acknowledge_sop: { Args: { p_sop: string }; Returns: string };
       add_checklist_item: {
         Args: {
           p_assignment: string;
@@ -5831,6 +5923,7 @@ export type Database = {
         Returns: undefined;
       };
       confirm_payment_document: { Args: { p_document: string }; Returns: string };
+      confirm_sop: { Args: { p_sop: string }; Returns: string };
       correct_measurement: {
         Args: { p_entry: Json; p_measurement: string; p_reason: string };
         Returns: string;
@@ -6281,6 +6374,18 @@ export type Database = {
           id: string;
           storage_path: string;
         }[];
+      };
+      register_sop: {
+        Args: {
+          p_byte_size: number;
+          p_code: string;
+          p_effective_on: string;
+          p_file_name: string;
+          p_sha256: string;
+          p_summary: string;
+          p_title: string;
+        };
+        Returns: Json;
       };
       release_identifiers: { Args: { p_release: string }; Returns: string[] };
       release_payment: {
