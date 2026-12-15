@@ -117,6 +117,16 @@ export async function signInAs(page: Page, email: string, next = '/today'): Prom
   await page.goto(
     `/auth/confirm?token_hash=${token}&type=magiclink&next=${encodeURIComponent(next)}`,
   );
+  await hydrated(page);
+}
+
+/**
+ * Wait until the page is interactive (the app sets data-hydrated on <html>). Typing into a
+ * controlled field before hydration is lost on slower WebKit runs, so call this after a full
+ * navigation and before filling in a form.
+ */
+export async function hydrated(page: Page): Promise<void> {
+  await page.locator('html[data-hydrated="true"]').waitFor({ state: 'attached', timeout: 30_000 });
 }
 
 /** The newest email Mailpit received for an address, or null. */

@@ -146,6 +146,14 @@ test('every main page passes WCAG 2.2 AA and the 44 px touch-target rule', async
     '/guide',
   ])
     await check(op, path, touch);
+  // The designed not-found page: same answer for "missing" and "not yours" (QA-001).
+  const missing = await op.goto('/runs/00000000-0000-4000-8000-000000000000');
+  if (missing?.status() !== 404) problems.push(`not-found page: HTTP ${missing?.status()}`);
+  await expect(op.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+  const axe404 = await new AxeBuilder({ page: op })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  for (const v of axe404.violations) problems.push(`not-found page: axe ${v.id}`);
   if (testInfo.project.name === 'desktop-chromium') {
     await op.goto('/company');
     await captureReviewScreenshots(op, testInfo, 'm14-company');
