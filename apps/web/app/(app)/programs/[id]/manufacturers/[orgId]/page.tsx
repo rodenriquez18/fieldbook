@@ -47,6 +47,7 @@ export default async function QualificationPage({
   const expert = canVerifyAsExpert(roles);
   const admin = isDatafieldAdmin(user);
   const t = await getTranslations('Manufacturers');
+  const comp = await getTranslations('Compliance');
   const c = await getTranslations('Checklist');
   const s = await getTranslations('Status');
   const format = await getFormatter();
@@ -452,6 +453,13 @@ export default async function QualificationPage({
             </ActionForm>
           </section>
         )}
+
+        <Link
+          href={`/compliance?org=${orgId}`}
+          className="self-start text-body text-accent underline"
+        >
+          {comp('link')}
+        </Link>
 
         {/* Runs */}
         {assignment && (

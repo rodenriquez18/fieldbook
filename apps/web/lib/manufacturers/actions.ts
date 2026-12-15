@@ -525,5 +525,71 @@ export async function saveApprovedEquipment(fd: FormData): Promise<ActionResult<
         : { name: text(fd, 'name'), model: text(fd, 'model'), notes: text(fd, 'notes') },
     }),
     '/approved-equipment',
+// Compliance hub (decision 0006): registrations, permits, certificates, insurance with expiry.
+// ---------------------------------------------------------------------------
+export async function startCompanyDocument(input: {
+  organizationId: string;
+  kind: string;
+  title: string;
+  reference: string;
+  issuer: string;
+  jurisdiction: string;
+  issuedOn: string;
+  expiresOn: string;
+  fileName: string;
+  mimeType: string;
+  byteSize: number;
+  sha256: string;
+}): Promise<ActionResult<{ id: string; signedUrl: string }>> {
+  const date = z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/);
+  const parsed = z
+    .object({
+      organizationId: uuid,
+      kind: z.enum(['registration', 'permit', 'certificate', 'insurance', 'other']),
+      title: z.string().trim().min(1).max(200),
+      reference: z.string().max(120),
+      issuer: z.string().max(200),
+      jurisdiction: z.string().max(120),
+      issuedOn: date,
+      expiresOn: date,
+      fileName: z.string().min(1).max(200),
+      mimeType: z.enum(['application/pdf', 'image/jpeg', 'image/png']),
+      byteSize: z.number().int().min(1).max(52_428_800),
+      sha256: z.string().regex(/^[0-9a-f]{64}$/),
+    })
+    .safeParse(input);
+  if (!parsed.success) return invalid('Give a title and choose a PDF, JPEG or PNG of up to 50 MB.');
+  const p = parsed.data;
+  const r = await call<{ id: string; path: string }>('register_company_document', {
+    p_org: p.organizationId,
+    p: {
+      kind: p.kind,
+      title: p.title,
+      reference: p.reference,
+      issuer: p.issuer,
+      jurisdiction: p.jurisdiction,
+      issued_on: p.issuedOn,
+      expires_on: p.expiresOn,
+    },
+    p_file_name: p.fileName,
+    p_mime_type: p.mimeType,
+    p_byte_size: p.byteSize,
+    p_sha256: p.sha256,
+  });
+  if (!r.ok) return r;
+  const { createAdminClient } = await import('@/lib/supabase/admin');
+  const signed = await createAdminClient()
+    .storage.from('company-documents')
+    .createSignedUploadUrl(r.data.path);
+  if (signed.error) return invalid('The upload could not be prepared. Try again.');
+  return { ok: true, data: { id: r.data.id, signedUrl: signed.data.signedUrl } };
+}
+
+export async function confirmCompanyDocument(documentId: string): Promise<ActionResult<string>> {
+  if (!uuid.safeParse(documentId).success) return invalid();
+  return done(
+    await call<string>('confirm_company_document', { p_document: documentId }),
+    '/compliance',
+    '/today',
   );
 }

@@ -63,6 +63,19 @@ export default async function TodayPage() {
   ]);
   const inbox = await loadInbox(user.id, 5);
   const unread = inbox.filter((i) => i.unread);
+  // Compliance documents that need renewing (managers only; decision 0006).
+  const managed = user.memberships.find(
+    (m) =>
+      m.organizationKind === 'manufacturer' &&
+      (m.roles.includes('company_owner') || m.roles.includes('supervisor')),
+  );
+  const { data: docStatus } = managed
+    ? await supabase.rpc('company_document_status', { p_org: managed.organizationId })
+    : { data: [] };
+  const renew = (docStatus ?? []).filter(
+    (d) => !d.superseded && (d.status === 'expired' || d.status === 'expiring'),
+  ).length;
+  const comp = await getTranslations('Compliance');
   const shown = (earnings ?? []).filter(
     (e) => (e.earned_minor ?? 0) !== 0 || (e.payable_minor ?? 0) !== 0,
   );
@@ -82,6 +95,14 @@ export default async function TodayPage() {
             </div>
             <InboxList items={unread} />
           </section>
+        )}
+        {renew > 0 && (
+          <Link
+            href="/compliance"
+            className="rounded-md border border-warn bg-warn-tint px-4 py-3 text-body font-medium text-warn underline"
+          >
+            {comp('homeWarning', { count: renew })}
+          </Link>
         )}
         <dl className="grid grid-cols-3 gap-3">
           <Count label={t('dueToday')} value={summary.dueToday} />

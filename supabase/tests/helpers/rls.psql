@@ -144,6 +144,7 @@ begin
   delete from public.calibrations;
   delete from public.maintenance_logs;
   delete from public.equipment_constraints;
+  delete from public.company_documents;
   delete from public.equipment;
   delete from public.approved_equipment;
   delete from public.manufacturer_capabilities;

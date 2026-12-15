@@ -35,6 +35,7 @@ export default async function CompanyPage() {
   const t = await getTranslations('Company');
   const m = await getTranslations('Manufacturers');
   const eq = await getTranslations('Equipment');
+  const c = await getTranslations('Compliance');
   const format = await getFormatter();
   const supabase = await createClient();
   const today = new Date().toISOString().slice(0, 10);
@@ -125,6 +126,9 @@ export default async function CompanyPage() {
           className="self-start text-body font-medium text-accent underline"
         >
           {t('paymentsLink')}
+        </Link>
+        <Link href="/compliance" className="self-start text-body font-medium text-accent underline">
+          {c('link')}
         </Link>
         <p className="text-body text-ink-muted">
           {company.organizationName} · {t('intro')}
