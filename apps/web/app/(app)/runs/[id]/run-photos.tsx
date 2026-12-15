@@ -12,7 +12,15 @@ import { uploadPhotoNow } from '@/lib/work/upload-now';
  * Production photos (spec: Data model, "production media doesn't need a check-in"): a photo of the
  * production itself, attached to the run, sent straight away.
  */
-export function RunPhotos({ runId, photoProtocol }: { runId: string; photoProtocol: string }) {
+export function RunPhotos({
+  runId,
+  photoProtocol,
+  withLocation,
+}: {
+  runId: string;
+  photoProtocol: string;
+  withLocation: boolean;
+}) {
   const t = useTranslations('Work.run.photos');
   const router = useRouter();
   const [photo, setPhoto] = useState<OutboxPhoto | null>(null);
@@ -21,7 +29,7 @@ export function RunPhotos({ runId, photoProtocol }: { runId: string; photoProtoc
   const [pending, start] = useTransition();
   return (
     <div className="flex flex-col gap-3">
-      <Camera key={key} onPhoto={setPhoto} protocol={photoProtocol} />
+      <Camera key={key} onPhoto={setPhoto} protocol={photoProtocol} withLocation={withLocation} />
       <Button
         type="button"
         className="self-start"

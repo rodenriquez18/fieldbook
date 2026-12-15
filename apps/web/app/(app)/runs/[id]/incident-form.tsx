@@ -14,7 +14,15 @@ import { uploadPhotoNow } from '@/lib/work/upload-now';
  * Report an incident (spec: Incidents and safety). Each report carries its own request id, so a
  * double tap files it once. A safety stop proposes "Aborted for safety", which is paid once verified.
  */
-export function IncidentForm({ runId, photoProtocol }: { runId: string; photoProtocol: string }) {
+export function IncidentForm({
+  runId,
+  photoProtocol,
+  withLocation,
+}: {
+  runId: string;
+  photoProtocol: string;
+  withLocation: boolean;
+}) {
   const t = useTranslations('Work.run.incident');
   const router = useRouter();
   const form = useRef<HTMLFormElement>(null);
@@ -68,7 +76,12 @@ export function IncidentForm({ runId, photoProtocol }: { runId: string; photoPro
       <Check label={t('safetyStop')} name="safetyStop" />
       <fieldset className="flex flex-col gap-2">
         <legend className="text-dense font-medium">{t('photo')}</legend>
-        <Camera key={cameraKey} onPhoto={setPhoto} protocol={photoProtocol} />
+        <Camera
+          key={cameraKey}
+          onPhoto={setPhoto}
+          protocol={photoProtocol}
+          withLocation={withLocation}
+        />
       </fieldset>
       <Button type="submit" variant="destructive" disabled={pending} className="self-start">
         {pending ? t('sending') : t('report')}

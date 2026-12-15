@@ -1,6 +1,6 @@
 'use client';
 
-import { confirmEvidence, startEvidenceUpload } from './actions';
+import { confirmEvidence, recordEvidenceLocation, startEvidenceUpload } from './actions';
 import type { OutboxPhoto } from './outbox';
 
 /**
@@ -31,6 +31,8 @@ export async function uploadPhotoNow(
     device: photo.device,
   });
   if (!started.ok) return { ok: false, message: started.message };
+  // Only present when the program requires location and the company consented.
+  if (photo.location) await recordEvidenceLocation(started.data.evidenceId, photo.location);
   const put = await fetch(started.data.signedUrl, {
     method: 'PUT',
     headers: { 'content-type': photo.mimeType, 'x-upsert': 'false' },

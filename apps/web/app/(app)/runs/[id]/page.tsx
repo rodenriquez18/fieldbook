@@ -42,7 +42,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
     .maybeSingle();
   if (!run) notFound();
   // Run-level photos (production and incidents) and the photography protocol for the camera.
-  const [{ data: runPhotos }, { data: protocol }] = await Promise.all([
+  const [{ data: runPhotos }, { data: protocol }, { data: locationWanted }] = await Promise.all([
     supabase
       .from('evidence')
       .select('id, incident_evidence ( incident_id )')
@@ -55,7 +55,9 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
       .select('photo_protocol')
       .eq('id', run.protocol_version_id)
       .maybeSingle(),
+    supabase.rpc('run_location_wanted', { p_run: id }),
   ]);
+  const withLocation = locationWanted === true;
   const productionPhotos = (runPhotos ?? []).filter((e) => e.incident_evidence === null).length;
   const photoProtocol = protocol?.photo_protocol ?? '';
   const org = run.assignments?.organization_id;
@@ -587,7 +589,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
               {t('photos.count', { count: productionPhotos })}
             </p>
             {canRecord && (run.stage === 'committed' || run.stage === 'produced') && (
-              <RunPhotos runId={run.id} photoProtocol={photoProtocol} />
+              <RunPhotos runId={run.id} photoProtocol={photoProtocol} withLocation={withLocation} />
             )}
           </section>
         )}
@@ -630,7 +632,11 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
                   {t('incident.open')}
                 </summary>
                 <div className="pt-3">
-                  <IncidentForm runId={run.id} photoProtocol={photoProtocol} />
+                  <IncidentForm
+                    runId={run.id}
+                    photoProtocol={photoProtocol}
+                    withLocation={withLocation}
+                  />
                 </div>
               </details>
             )}
