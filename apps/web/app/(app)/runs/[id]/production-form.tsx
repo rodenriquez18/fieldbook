@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState, useTransition } from 'react';
+import { useDraft } from '@/lib/work/drafts';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import {
@@ -39,11 +40,14 @@ export function ProductionForm({
   variables,
   instruments = [],
   preview = false,
+  userId,
 }: {
   runId: string;
   variables: ProductionVariable[];
   instruments?: readonly Instrument[];
   preview?: boolean;
+  /** The signed-in user, for the draft saved on this device (none in the designer's preview). */
+  userId?: string;
 }) {
   const t = useTranslations('Work.production');
   const f = useTranslations('Work.fields');
@@ -59,6 +63,17 @@ export function ProductionForm({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  // EC-01: the draft saves itself every few seconds and comes back if the form is reopened.
+  const draft = useDraft(
+    preview ? null : userId,
+    `production:${runId}`,
+    { producedAt, drafts, used },
+    (d) => {
+      setProducedAt(d.producedAt);
+      setDrafts(d.drafts);
+      setUsed(d.used);
+    },
+  );
 
   function submit() {
     const nextErrors: Record<string, string> = {};
@@ -82,8 +97,10 @@ export function ProductionForm({
         producedAt: new Date(producedAt).toISOString(),
         values: payload,
       });
-      if (r.ok) router.refresh();
-      else setServerError(r.message);
+      if (r.ok) {
+        await draft.clear();
+        router.refresh();
+      } else setServerError(r.message);
     });
   }
 
@@ -96,6 +113,11 @@ export function ProductionForm({
       }}
       noValidate
     >
+      {draft.restoredAt && (
+        <p role="status" className="text-dense text-ink-muted">
+          {t('draftRestored')}
+        </p>
+      )}
       <Field
         label={t('producedAt')}
         type="datetime-local"

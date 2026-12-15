@@ -262,7 +262,12 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
               </p>
             )}
             <GuidelinesGate versionId={run.protocol_version_id} userId={user.id}>
-              <ProductionForm runId={run.id} variables={formVariables} instruments={instruments} />
+              <ProductionForm
+                runId={run.id}
+                variables={formVariables}
+                instruments={instruments}
+                userId={user.id}
+              />
             </GuidelinesGate>
           </section>
         )}

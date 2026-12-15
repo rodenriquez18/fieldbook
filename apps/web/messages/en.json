@@ -377,7 +377,8 @@
       "instrumentChoose": "Choose the instrument",
       "instrumentNone": "Not measured with a listed instrument",
       "instrumentExpired": "{name} (calibration expired)",
-      "instrumentRequired": "Choose the instrument this was measured with."
+      "instrumentRequired": "Choose the instrument this was measured with.",
+      "draftRestored": "Your unsent values were restored from this device."
     },
     "scan": {
       "title": "Scan a sample",
@@ -527,7 +528,8 @@
       "willRetry": "No connection. Fieldbook will try again when you are back online.",
       "sendNow": "Send now",
       "submit": "Submit observation",
-      "safeToLeave": "Datafield has every value and the photo. It is safe to leave this screen."
+      "safeToLeave": "Datafield has every value and the photo. It is safe to leave this screen.",
+      "draftRestored": "Your unsent values were restored from this device."
     },
     "programs": {
       "title": "Programs",
