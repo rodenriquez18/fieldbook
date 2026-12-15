@@ -807,3 +807,100 @@ export async function confirmReceiptFile(fileId: string): Promise<ActionResult<s
   if (!uuid.safeParse(fileId).success) return invalid();
   return done(await call<string>('confirm_receipt_file', { p_file: fileId }), '/materials');
 }
+
+// ---------------------------------------------------------------------------
+// Supply requests and outbound shipments (decision 0006).
+// ---------------------------------------------------------------------------
+export async function requestSupplies(fd: FormData): Promise<ActionResult<string>> {
+  const org = text(fd, 'organizationId');
+  const quantity = Number(text(fd, 'quantity').replace(',', '.'));
+  if (!uuid.safeParse(org).success) return invalid();
+  if (!text(fd, 'item') || !text(fd, 'unit')) return invalid('Say what you need and the unit.');
+  if (!Number.isFinite(quantity) || quantity <= 0)
+    return invalid('Give the quantity as a number above 0.');
+  return done(
+    await call<string>('request_supplies', {
+      p_org: org,
+      p: {
+        item: text(fd, 'item'),
+        quantity: String(quantity),
+        unit: text(fd, 'unit'),
+        needed_by: text(fd, 'needed_by'),
+        program_id: text(fd, 'programId'),
+        note: text(fd, 'note'),
+      },
+    }),
+    '/materials',
+  );
+}
+
+export async function answerSupplyRequest(fd: FormData): Promise<ActionResult> {
+  const id = text(fd, 'requestId');
+  const status = z.enum(['approved', 'declined', 'shipped']).safeParse(text(fd, 'status'));
+  if (!uuid.safeParse(id).success || !status.success) return invalid();
+  if (status.data === 'declined' && !text(fd, 'response'))
+    return invalid('Say why it is declined.');
+  if (status.data === 'shipped' && !text(fd, 'carrier')) return invalid('Name the carrier.');
+  return done(
+    await call('answer_supply_request', {
+      p_request: id,
+      p_status: status.data,
+      p: {
+        response: text(fd, 'response'),
+        carrier: text(fd, 'carrier'),
+        tracking_number: text(fd, 'tracking_number'),
+        shipped_on: text(fd, 'shipped_on'),
+      },
+    }),
+    '/materials',
+  );
+}
+
+export async function markSupplyDelivered(fd: FormData): Promise<ActionResult> {
+  const id = text(fd, 'requestId');
+  const receipt = text(fd, 'receiptId');
+  if (!uuid.safeParse(id).success) return invalid();
+  if (!uuid.safeParse(receipt).success) return invalid('Choose the receipt of what arrived.');
+  return done(
+    await call('mark_supply_delivered', { p_request: id, p_receipt: receipt }),
+    '/materials',
+  );
+}
+
+export async function recordShipment(fd: FormData): Promise<ActionResult<string>> {
+  const org = text(fd, 'organizationId');
+  const samples = fd
+    .getAll('samples')
+    .map(String)
+    .filter((s) => uuid.safeParse(s).success);
+  if (!uuid.safeParse(org).success) return invalid();
+  if (!text(fd, 'destination') || !text(fd, 'carrier'))
+    return invalid('Give the destination and the carrier.');
+  if (samples.length === 0) return invalid('Choose the samples in the shipment.');
+  return done(
+    await call<string>('record_shipment', {
+      p_org: org,
+      p: {
+        destination: text(fd, 'destination'),
+        carrier: text(fd, 'carrier'),
+        tracking_number: text(fd, 'tracking_number'),
+        shipped_on: text(fd, 'shipped_on'),
+        note: text(fd, 'note'),
+      },
+      p_samples: samples,
+    }),
+    '/materials',
+  );
+}
+
+export async function receiveShipment(fd: FormData): Promise<ActionResult> {
+  const id = text(fd, 'shipmentId');
+  if (!uuid.safeParse(id).success) return invalid();
+  return done(
+    await call('receive_shipment', {
+      p_shipment: id,
+      p_received_on: text(fd, 'received_on') || null,
+    }),
+    '/materials',
+  );
+}

@@ -2161,6 +2161,62 @@
       "chooseFile": "Choose a file first.",
       "uploadFailed": "The upload didn't finish. Try again.",
       "attachFor": "Attach a file to {material} lot {lot}"
+    },
+    "supplies": {
+      "title": "Supply requests to Tenkara",
+      "request": "Request supplies",
+      "item": "What you need",
+      "neededBy": "Needed by",
+      "note": "Note",
+      "by": "needed by {date}",
+      "status": {
+        "requested": "Requested",
+        "approved": "Approved",
+        "declined": "Declined",
+        "shipped": "Shipped",
+        "delivered": "Delivered"
+      },
+      "shippedOn": "shipped {date}",
+      "answer": "Answer",
+      "decision": "Decision",
+      "carrier": "Carrier",
+      "tracking": "Tracking number",
+      "response": "Note to the company (needed to decline)",
+      "delivered": "Mark delivered",
+      "receipt": "Receipt of what arrived",
+      "chooseReceipt": "Choose the receipt"
+    },
+    "shipments": {
+      "title": "Outbound sample shipments",
+      "save": "Record shipment",
+      "destination": "Destination",
+      "shippedOn": "Shipped on",
+      "samples": "Samples in the shipment",
+      "received": "Received {date}",
+      "inTransit": "In transit",
+      "shippedLine": "shipped {date}",
+      "markReceived": "Mark received",
+      "receivedOn": "Received on"
+    },
+    "log": {
+      "title": "Shipping and receiving log, {month}",
+      "month": "Month",
+      "show": "Show",
+      "download": "Download CSV",
+      "empty": "Nothing received or shipped this month.",
+      "col": {
+        "direction": "In or out",
+        "date": "Date",
+        "what": "What",
+        "lot": "Lot or samples",
+        "quantity": "Quantity",
+        "counterpart": "From or to",
+        "condition": "Condition"
+      },
+      "dir": {
+        "received": "Received",
+        "shipped": "Shipped"
+      }
     }
   }
 }
