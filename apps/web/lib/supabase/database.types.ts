@@ -1109,6 +1109,9 @@ export type Database = {
           measurement_id: string;
           note: string;
           protocol_breaking: boolean;
+          protocol_breaking_at: string | null;
+          protocol_breaking_by: string | null;
+          protocol_breaking_reason: string | null;
           run_id: string;
           target_value: number;
           tolerance: number;
@@ -1122,6 +1125,9 @@ export type Database = {
           measurement_id: string;
           note: string;
           protocol_breaking?: boolean;
+          protocol_breaking_at?: string | null;
+          protocol_breaking_by?: string | null;
+          protocol_breaking_reason?: string | null;
           run_id: string;
           target_value: number;
           tolerance: number;
@@ -1134,6 +1140,9 @@ export type Database = {
           measurement_id?: string;
           note?: string;
           protocol_breaking?: boolean;
+          protocol_breaking_at?: string | null;
+          protocol_breaking_by?: string | null;
+          protocol_breaking_reason?: string | null;
           run_id?: string;
           target_value?: number;
           tolerance?: number;
@@ -1145,6 +1154,13 @@ export type Database = {
             columns: ['measurement_id'];
             isOneToOne: true;
             referencedRelation: 'measurements';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'deviations_protocol_breaking_by_fkey';
+            columns: ['protocol_breaking_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
             referencedColumns: ['id'];
           },
           {
@@ -3112,6 +3128,9 @@ export type Database = {
           actual_day_offset: number | null;
           created_at: string;
           day_offset: number | null;
+          extended_at: string | null;
+          extended_by: string | null;
+          extension_note: string | null;
           id: string;
           kind: Database['public']['Enums']['observation_kind'];
           late: boolean;
@@ -3135,6 +3154,9 @@ export type Database = {
           actual_day_offset?: number | null;
           created_at?: string;
           day_offset?: number | null;
+          extended_at?: string | null;
+          extended_by?: string | null;
+          extension_note?: string | null;
           id?: string;
           kind: Database['public']['Enums']['observation_kind'];
           late?: boolean;
@@ -3157,6 +3179,9 @@ export type Database = {
           actual_day_offset?: number | null;
           created_at?: string;
           day_offset?: number | null;
+          extended_at?: string | null;
+          extended_by?: string | null;
+          extension_note?: string | null;
           id?: string;
           kind?: Database['public']['Enums']['observation_kind'];
           late?: boolean;
@@ -3176,6 +3201,13 @@ export type Database = {
           window_start?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: 'observations_extended_by_fkey';
+            columns: ['extended_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'observations_run_id_fkey';
             columns: ['run_id'];
@@ -4204,6 +4236,7 @@ export type Database = {
         Row: {
           decided_at: string;
           decision: Database['public']['Enums']['review_decision'];
+          field_instructions: NonNullable<Json>;
           id: string;
           note: string;
           outcome: Database['public']['Enums']['run_outcome'] | null;
@@ -4216,6 +4249,7 @@ export type Database = {
         Insert: {
           decided_at?: string;
           decision: Database['public']['Enums']['review_decision'];
+          field_instructions?: NonNullable<Json>;
           id?: string;
           note?: string;
           outcome?: Database['public']['Enums']['run_outcome'] | null;
@@ -4227,6 +4261,7 @@ export type Database = {
         Update: {
           decided_at?: string;
           decision?: Database['public']['Enums']['review_decision'];
+          field_instructions?: NonNullable<Json>;
           id?: string;
           note?: string;
           outcome?: Database['public']['Enums']['run_outcome'] | null;
@@ -5239,6 +5274,10 @@ export type Database = {
         };
         Returns: string;
       };
+      extend_observation: {
+        Args: { p_days: number; p_note: string; p_observation: string };
+        Returns: undefined;
+      };
       fail_job: {
         Args: { p_error: string; p_job: string; p_worker: string };
         Returns: Database['public']['Enums']['job_status'];
@@ -5274,6 +5313,10 @@ export type Database = {
       manufacturer_performance: { Args: { p_org: string }; Returns: Json };
       mark_checklist_item_not_applicable: {
         Args: { p_item: string; p_reason: string };
+        Returns: undefined;
+      };
+      mark_deviation_protocol_breaking: {
+        Args: { p_deviation: string; p_reason: string };
         Returns: undefined;
       };
       mark_notice_read: { Args: { p_notice: string }; Returns: undefined };
@@ -5558,6 +5601,7 @@ export type Database = {
       review_run: {
         Args: {
           p_decision: Database['public']['Enums']['review_decision'];
+          p_fields?: Json;
           p_note?: string;
           p_outcome: Database['public']['Enums']['run_outcome'];
           p_revision: number;
