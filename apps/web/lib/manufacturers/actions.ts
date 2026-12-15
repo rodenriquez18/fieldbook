@@ -525,6 +525,10 @@ export async function saveApprovedEquipment(fd: FormData): Promise<ActionResult<
         : { name: text(fd, 'name'), model: text(fd, 'model'), notes: text(fd, 'notes') },
     }),
     '/approved-equipment',
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Compliance hub (decision 0006): registrations, permits, certificates, insurance with expiry.
 // ---------------------------------------------------------------------------
 export async function startCompanyDocument(input: {
