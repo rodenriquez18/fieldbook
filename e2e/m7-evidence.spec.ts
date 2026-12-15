@@ -27,11 +27,6 @@ interface Setup {
   sampleCode: string;
 }
 
-/** Timestamped progress lines in the CI log, so a hang shows where it happened. */
-const t0 = Date.now();
-const mark = (label: string) =>
-  console.warn(`M7 STEP ${((Date.now() - t0) / 1000).toFixed(1)}s ${label}`);
-
 /** A committed run with its production logged by the operator, so day 0 is due. */
 async function producedRun(browser: Browser): Promise<Setup> {
   const program = await copyProgram000();
@@ -124,26 +119,16 @@ test('fallback camera, dropped upload, duplicates, AI unavailable, storage acces
   // runs on Chromium; WebKit (iPhone) still covers the camera fallback and everything else.
   const dropUpload = browserName !== 'webkit';
   const db = admin();
-  mark('before run A');
   const a = await producedRun(browser);
-  mark('after run A');
-  mark('before run B');
   const b = await producedRun(browser);
-  mark('after run B');
 
   // QA-023 + QA-011: camera refused; the picked photo's upload drops once, then resumes by itself.
-  mark('before denied camera page');
   const op = await deniedCameraPage(browser);
-  mark('after denied camera page');
   const consoleLines: string[] = [];
   op.on('console', (m) => consoleLines.push(`${m.type()}: ${m.text()}`.slice(0, 300)));
   op.on('pageerror', (err) => consoleLines.push(`pageerror: ${err.message}`.slice(0, 300)));
-  mark('before signed in A');
   await signInAs(op, a.operator.email, '/today');
-  mark('after signed in A');
-  mark('before photo made');
   const photo = await testPhoto(op);
-  mark('after photo made');
   let dropped = 0;
   if (dropUpload)
     await op.route('**/storage/v1/object/upload/sign/**', (route) => {
@@ -153,9 +138,7 @@ test('fallback camera, dropped upload, duplicates, AI unavailable, storage acces
       }
       return route.continue();
     });
-  mark('before observed A');
   await observeWithPickedPhoto(op, a.sampleCode, photo);
-  mark('after observed A');
   if (dropUpload) await expect(op.getByText('Saved on this device').first()).toBeVisible();
   const received = op.getByRole('status').filter({ hasText: 'It is safe to leave this screen.' });
   try {
@@ -189,9 +172,7 @@ test('fallback camera, dropped upload, duplicates, AI unavailable, storage acces
   // QA-010: the very same photo on another company's run is flagged as a duplicate.
   const opB = await deniedCameraPage(browser);
   await signInAs(opB, b.operator.email, '/today');
-  mark('before observed B');
   await observeWithPickedPhoto(opB, b.sampleCode, photo);
-  mark('after observed B');
   await expect(
     opB.getByRole('status').filter({ hasText: 'It is safe to leave this screen.' }),
   ).toBeVisible({ timeout: 45_000 });
@@ -213,9 +194,7 @@ test('fallback camera, dropped upload, duplicates, AI unavailable, storage acces
   expect(listed.data ?? []).toHaveLength(0);
 
   // QA-012: the worker processes the photo; Claude isn't available here, so no AI review runs.
-  mark('before jobs drained');
   await drainJobs();
-  mark('after jobs drained');
   await expect
     .poll(async () => {
       const r = await db
@@ -234,9 +213,7 @@ test('fallback camera, dropped upload, duplicates, AI unavailable, storage acces
   expect(after.sha256_verified_at).not.toBeNull();
 
   // The reviewer sees the photo, Claude's absence explained, and reviews as usual.
-  mark('before reviewer');
   const reviewer = await createMember(['data_reviewer'], 'datafield');
-  mark('after reviewer');
   const rv = await (await browser.newContext()).newPage();
   await signInAs(rv, reviewer.email, `/review/${b.program.runId}`);
   await expect(
