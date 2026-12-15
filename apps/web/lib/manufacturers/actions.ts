@@ -715,3 +715,95 @@ export async function confirmEquipmentDocument(
     '/company',
   );
 }
+
+// ---------------------------------------------------------------------------
+// Materials (decision 0006): receipts from Tenkara or suppliers, non-conforming material.
+// ---------------------------------------------------------------------------
+export async function recordMaterialReceipt(fd: FormData): Promise<ActionResult<string>> {
+  const org = text(fd, 'organizationId');
+  if (!uuid.safeParse(org).success) return invalid();
+  const source = z.enum(['tenkara', 'supplier']).safeParse(text(fd, 'source'));
+  const condition = z.enum(['conforming', 'non_conforming']).safeParse(text(fd, 'condition'));
+  const quantity = Number(text(fd, 'quantity').replace(',', '.'));
+  if (!source.success || !condition.success) return invalid();
+  if (!Number.isFinite(quantity) || quantity <= 0)
+    return invalid('Give the quantity as a number above 0.');
+  if (!text(fd, 'material_name') || !text(fd, 'lot_number') || !text(fd, 'unit'))
+    return invalid('Give the material, its lot number and the unit.');
+  if (condition.data === 'non_conforming' && !text(fd, 'non_conforming_reason'))
+    return invalid('Say what is wrong with the material.');
+  if (source.data === 'supplier' && !text(fd, 'supplier_name'))
+    return invalid('Name the supplier.');
+  return done(
+    await call<string>('record_material_receipt', {
+      p_org: org,
+      p: {
+        source: source.data,
+        supplier_name: text(fd, 'supplier_name'),
+        material_name: text(fd, 'material_name'),
+        lot_number: text(fd, 'lot_number'),
+        quantity: String(quantity),
+        unit: text(fd, 'unit'),
+        program_id: text(fd, 'programId'),
+        ordered_on: text(fd, 'ordered_on'),
+        expected_on: text(fd, 'expected_on'),
+        received_on: text(fd, 'received_on'),
+        condition: condition.data,
+        non_conforming_reason: text(fd, 'non_conforming_reason'),
+      },
+    }),
+    '/materials',
+  );
+}
+
+export async function resolveNonConforming(fd: FormData): Promise<ActionResult> {
+  const id = text(fd, 'receiptId');
+  if (!uuid.safeParse(id).success) return invalid();
+  if (!text(fd, 'resolution')) return invalid('Say how it was resolved.');
+  return done(
+    await call('resolve_non_conforming', { p_receipt: id, p_resolution: text(fd, 'resolution') }),
+    '/materials',
+  );
+}
+
+export async function startReceiptFile(input: {
+  receiptId: string;
+  kind: string;
+  fileName: string;
+  mimeType: string;
+  byteSize: number;
+  sha256: string;
+}): Promise<ActionResult<{ id: string; signedUrl: string }>> {
+  const parsed = z
+    .object({
+      receiptId: uuid,
+      kind: z.enum(['coa', 'packing_slip', 'photo', 'other']),
+      fileName: z.string().min(1).max(200),
+      mimeType: z.enum(['application/pdf', 'image/jpeg', 'image/png']),
+      byteSize: z.number().int().min(1).max(52_428_800),
+      sha256: z.string().regex(/^[0-9a-f]{64}$/),
+    })
+    .safeParse(input);
+  if (!parsed.success) return invalid('Choose a PDF, JPEG or PNG of up to 50 MB.');
+  const p = parsed.data;
+  const r = await call<{ id: string; path: string }>('register_receipt_file', {
+    p_receipt: p.receiptId,
+    p_kind: p.kind,
+    p_file_name: p.fileName,
+    p_mime_type: p.mimeType,
+    p_byte_size: p.byteSize,
+    p_sha256: p.sha256,
+  });
+  if (!r.ok) return r;
+  const { createAdminClient } = await import('@/lib/supabase/admin');
+  const signed = await createAdminClient()
+    .storage.from('receipt-files')
+    .createSignedUploadUrl(r.data.path);
+  if (signed.error) return invalid('The upload could not be prepared. Try again.');
+  return { ok: true, data: { id: r.data.id, signedUrl: signed.data.signedUrl } };
+}
+
+export async function confirmReceiptFile(fileId: string): Promise<ActionResult<string>> {
+  if (!uuid.safeParse(fileId).success) return invalid();
+  return done(await call<string>('confirm_receipt_file', { p_file: fileId }), '/materials');
+}

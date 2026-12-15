@@ -192,6 +192,9 @@ export default async function TodayPage() {
             </ul>
           </section>
         )}
+        <Link href="/materials" className="text-dense text-accent underline">
+          {t('materials')}
+        </Link>
         <Link href="/guide" className="text-dense text-accent underline">
           {shellT('guideLink')}
         </Link>
