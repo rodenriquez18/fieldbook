@@ -69,10 +69,12 @@ async function observe(
   // In-app camera: Chromium's fake camera. WebKit (iPhone, iPad) has no camera in tests, so the app
   // offers its fallback: pick a photo, which is kept and flagged as taken outside the in-app camera.
   await page.getByRole('button', { name: 'Open camera' }).click();
-  const take = page.getByRole('button', { name: 'Take photo' });
+  // Wait for the camera to settle: "Take photo" shows disabled while it starts, and WebKit then
+  // swaps it for the fallback. Acting on the disabled button raced that swap.
+  const take = page.getByRole('button', { name: 'Take photo', disabled: false });
   const unavailable = page.getByText('The camera is not available.', { exact: false });
   await expect(take.or(unavailable)).toBeVisible();
-  if (await take.isVisible()) await take.click();
+  if (!(await unavailable.isVisible())) await take.click();
   else
     await page.getByLabel(/The camera is not available/).setInputFiles({
       name: `day${day}.jpg`,
