@@ -1685,5 +1685,15 @@
       "s3": "When a payment is released you get an email and a notice in the app. Select \"Confirm receipt\", or dispute it if the amount is wrong."
     },
     "help": "Questions about a program, a run or a payment? Ask your Datafield contact. Questions about the terms are answered by your agreement."
+  },
+  "States": {
+    "loading": "Loading…",
+    "errorTitle": "Something went wrong",
+    "errorBody": "This page could not be loaded. Nothing you saved is lost: work saved on this device will still send. Try again, or go back to Home.",
+    "errorCode": "Error code: {code}",
+    "tryAgain": "Try again",
+    "home": "Go to Home",
+    "notFoundTitle": "Page not found",
+    "notFoundBody": "This page doesn't exist, or you don't have access to it. Check the link, or go back to Home."
   }
 }
