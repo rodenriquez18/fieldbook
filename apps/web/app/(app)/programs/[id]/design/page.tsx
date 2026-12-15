@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { getFormatter, getTranslations } from 'next-intl/server';
 import { PageHeader } from '@/components/shell/page-header';
 import { ActionForm } from '@/components/design/action-form';
+import { BatchSheetDesigner } from '@/components/design/batch-sheet-designer';
 import { Check, Hidden, Select, TextArea, TextInput } from '@/components/design/inputs';
 import { Badge } from '@/components/ui/badge';
 import { SyntheticMarker } from '@/components/ui/synthetic-marker';
@@ -810,6 +811,14 @@ export default async function DesignPage({ params }: { params: Promise<{ id: str
             )}
           </section>
         )}
+
+        {/* Batch sheet: the recipe and process steps (decision 0006). */}
+        <BatchSheetDesigner
+          programId={id}
+          versionId={v}
+          editable={editable}
+          conditions={conditions}
+        />
 
         {/* 5. Sampling plan */}
         <section className="flex flex-col gap-3">

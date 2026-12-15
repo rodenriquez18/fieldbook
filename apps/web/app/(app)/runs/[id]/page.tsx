@@ -14,6 +14,7 @@ import { RunProgress } from '@/components/work/run-progress';
 import { ActionForm } from '@/components/design/action-form';
 import { Hidden, Select, TextArea, TextInput } from '@/components/design/inputs';
 import { reassignRun } from '@/lib/work/custody-actions';
+import { loadChargeableLots, loadIngredients } from '@/lib/work/batch';
 import { ProductionForm, type Instrument, type ProductionVariable } from './production-form';
 import { InstrumentUpload } from './instrument-upload';
 import { InstrumentFiles, type InstrumentFileRow, type SeriesRow } from './instrument-files';
@@ -36,7 +37,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
   const { data: run } = await supabase
     .from('runs')
     .select(
-      'id, code, stage, quality_status, expert_status, outcome, proposed_outcome, assigned_to, committed_at, currency, produced_at, protocol_version_id, program_id, assignments ( organization_id ), programs ( code, name, program_type ), design_conditions ( code, label, targets )',
+      'id, code, stage, quality_status, expert_status, outcome, proposed_outcome, assigned_to, committed_at, currency, produced_at, protocol_version_id, program_id, assignments ( organization_id ), programs ( code, name, program_type ), design_conditions ( code, label, targets, formula )',
     )
     .eq('id', id)
     .maybeSingle();
@@ -164,6 +165,11 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
       .order('opened_at', { ascending: false })
       .limit(1),
   ]);
+  // The batch sheet (decision 0006): this condition's recipe and the company's chargeable lots.
+  const [ingredients, lots] = await Promise.all([
+    loadIngredients(supabase, run.protocol_version_id, run.design_conditions?.formula),
+    run.stage === 'committed' && org ? loadChargeableLots(supabase, org) : Promise.resolve([]),
+  ]);
   const today = new Date().toISOString().slice(0, 10);
   const instruments: Instrument[] = (equipment ?? []).map((e) => ({
     id: e.id,
@@ -273,6 +279,14 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
           </div>
         </dl>
 
+        {ingredients.length > 0 && (
+          <p>
+            <Link className="text-body text-accent underline" href={`/runs/${run.id}/batch-sheet`}>
+              {t('batchSheet')}
+            </Link>
+          </p>
+        )}
+
         {run.stage === 'planned' && (
           <section className="flex flex-col gap-3">
             <h2 className="text-title font-semibold">{t('commitHeading')}</h2>
@@ -325,6 +339,8 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
                 runId={run.id}
                 variables={formVariables}
                 instruments={instruments}
+                ingredients={ingredients}
+                lots={lots}
                 userId={user.id}
               />
             </GuidelinesGate>

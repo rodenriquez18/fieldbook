@@ -577,6 +577,97 @@ export type Database = {
           },
         ];
       };
+      batch_charges: {
+        Row: {
+          correction_reason: string | null;
+          created_at: string;
+          formula_quantity: number;
+          id: string;
+          ingredient_id: string;
+          lot_number: string;
+          material_receipt_id: string | null;
+          note: string;
+          outside_tolerance: boolean;
+          quantity: number;
+          recorded_by: string;
+          run_id: string;
+          run_revision: number | null;
+          superseded_by: string | null;
+          unit: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          correction_reason?: string | null;
+          created_at?: string;
+          formula_quantity: number;
+          id?: string;
+          ingredient_id: string;
+          lot_number: string;
+          material_receipt_id?: string | null;
+          note?: string;
+          outside_tolerance?: boolean;
+          quantity: number;
+          recorded_by: string;
+          run_id: string;
+          run_revision?: number | null;
+          superseded_by?: string | null;
+          unit: string;
+        };
+        Update: {
+          correction_reason?: string | null;
+          created_at?: string;
+          formula_quantity?: number;
+          id?: string;
+          ingredient_id?: string;
+          lot_number?: string;
+          material_receipt_id?: string | null;
+          note?: string;
+          outside_tolerance?: boolean;
+          quantity?: number;
+          recorded_by?: string;
+          run_id?: string;
+          run_revision?: number | null;
+          superseded_by?: string | null;
+          unit?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'batch_charges_ingredient_id_fkey';
+            columns: ['ingredient_id'];
+            isOneToOne: false;
+            referencedRelation: 'formula_ingredients';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'batch_charges_material_receipt_id_fkey';
+            columns: ['material_receipt_id'];
+            isOneToOne: false;
+            referencedRelation: 'material_receipts';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'batch_charges_recorded_by_fkey';
+            columns: ['recorded_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'batch_charges_run_id_fkey';
+            columns: ['run_id'];
+            isOneToOne: false;
+            referencedRelation: 'runs';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'batch_charges_superseded_by_fkey';
+            columns: ['superseded_by'];
+            isOneToOne: false;
+            referencedRelation: 'batch_charges';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       calibrations: {
         Row: {
           calibrated_on: string;
@@ -1203,6 +1294,7 @@ export type Database = {
       design_conditions: {
         Row: {
           code: string;
+          formula: NonNullable<Json>;
           id: string;
           is_control: boolean;
           label: string;
@@ -1213,6 +1305,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           code: string;
+          formula?: NonNullable<Json>;
           id?: string;
           is_control?: boolean;
           label?: string;
@@ -1222,6 +1315,7 @@ export type Database = {
         };
         Update: {
           code?: string;
+          formula?: NonNullable<Json>;
           id?: string;
           is_control?: boolean;
           label?: string;
@@ -2508,6 +2602,51 @@ export type Database = {
             columns: ['series_id'];
             isOneToOne: false;
             referencedRelation: 'measurement_series';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      formula_ingredients: {
+        Row: {
+          id: string;
+          key: string;
+          name: string;
+          protocol_version_id: string;
+          quantity: number;
+          sort_order: number;
+          specification: string;
+          tolerance_pct: number | null;
+          unit: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: string;
+          key: string;
+          name: string;
+          protocol_version_id: string;
+          quantity: number;
+          sort_order?: number;
+          specification?: string;
+          tolerance_pct?: number | null;
+          unit: string;
+        };
+        Update: {
+          id?: string;
+          key?: string;
+          name?: string;
+          protocol_version_id?: string;
+          quantity?: number;
+          sort_order?: number;
+          specification?: string;
+          tolerance_pct?: number | null;
+          unit?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'formula_ingredients_protocol_version_id_fkey';
+            columns: ['protocol_version_id'];
+            isOneToOne: false;
+            referencedRelation: 'protocol_versions';
             referencedColumns: ['id'];
           },
         ];
@@ -4347,6 +4486,46 @@ export type Database = {
             columns: ['second_approved_by'];
             isOneToOne: false;
             referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      process_steps: {
+        Row: {
+          approved_equipment_id: string | null;
+          id: string;
+          instruction: string;
+          protocol_version_id: string;
+          step_number: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          approved_equipment_id?: string | null;
+          id?: string;
+          instruction: string;
+          protocol_version_id: string;
+          step_number: number;
+        };
+        Update: {
+          approved_equipment_id?: string | null;
+          id?: string;
+          instruction?: string;
+          protocol_version_id?: string;
+          step_number?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'process_steps_approved_equipment_id_fkey';
+            columns: ['approved_equipment_id'];
+            isOneToOne: false;
+            referencedRelation: 'approved_equipment';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'process_steps_protocol_version_id_fkey';
+            columns: ['protocol_version_id'];
+            isOneToOne: false;
+            referencedRelation: 'protocol_versions';
             referencedColumns: ['id'];
           },
         ];
@@ -6338,6 +6517,10 @@ export type Database = {
       confirm_payment_document: { Args: { p_document: string }; Returns: string };
       confirm_receipt_file: { Args: { p_file: string }; Returns: string };
       confirm_sop: { Args: { p_sop: string }; Returns: string };
+      correct_batch_charge: {
+        Args: { p_charge: string; p_entry: Json; p_reason: string };
+        Returns: string;
+      };
       correct_measurement: {
         Args: { p_entry: Json; p_measurement: string; p_reason: string };
         Returns: string;
@@ -6501,7 +6684,13 @@ export type Database = {
       lock_model_prediction: { Args: { p_prediction: string }; Returns: string };
       lock_split: { Args: { p_program: string }; Returns: string };
       log_production: {
-        Args: { p_produced_at: string; p_request_id: string; p_run: string; p_values: Json };
+        Args: {
+          p_charges?: Json;
+          p_produced_at: string;
+          p_request_id: string;
+          p_run: string;
+          p_values: Json;
+        };
         Returns: string;
       };
       manufacturer_performance: { Args: { p_org: string }; Returns: Json };
@@ -6946,6 +7135,10 @@ export type Database = {
         }[];
       };
       second_approve_payment: { Args: { p_payment: string }; Returns: undefined };
+      set_condition_formula: {
+        Args: { p_condition: string; p_ingredient_key: string; p_quantity: number };
+        Returns: undefined;
+      };
       set_earnings_visibility: { Args: { p_org: string; p_visible: boolean }; Returns: undefined };
       set_equipment_register: {
         Args: {

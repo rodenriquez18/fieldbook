@@ -72,3 +72,21 @@ The archive buyers value is linked records: a formulation (wt% by stage, process
 1. **SLA deductions: A, and the app recommends the amount.** Fieldbook records the SLA and every breach. Each agreement can hold deduction rates set by Tenkara, and from them Fieldbook suggests a deduction. A payment approver decides and records any adjustment with a reason the manufacturer sees. Without rates there is no suggestion, so no amount is ever invented.
 2. **Name: Tenkara.** Everything people read says Tenkara. Internal identifiers (organisation kind `datafield`, code `DATAFIELD`, role and function names) stay, and agreements already generated keep their frozen text. The contracting entity stays a placeholder until the lawyer and Rod confirm it.
 3. **Supplies: both.** Tenkara ships kits and materials on request, and manufacturers also log receipts from their own suppliers. Both use the same receipt record.
+
+## 6. How the batch sheet is built (step 5)
+
+- **Recipe in the design.** `formula_ingredients` (key, name, unit, amount per batch, tolerance in
+  percent, specification) and `process_steps` (numbered instruction, optional Tenkara-approved
+  equipment) belong to the protocol version: locked when it is published, copied to new versions
+  and templates, and part of what the expert approves (the approval hash includes them; versions
+  without a recipe hash as before). A condition may set its own amount per ingredient
+  (`design_conditions.formula`). QC checks are the production variables already in the design.
+- **Charges with production.** `log_production` takes a charge for every ingredient: the amount
+  charged and the lot, either a received lot (a `material_receipts` row of the same company, so the
+  lineage reaches its certificate of analysis) or a typed lot. Non-conforming material can't be
+  charged until Tenkara has resolved it. A charge outside tolerance needs a note.
+- **Corrections, never edits.** `correct_batch_charge` supersedes a charge with a reason, sends the
+  run back to review, and flags a correction after verification or payment, like a corrected
+  measurement.
+- **The sheet.** `/runs/[id]/batch-sheet` shows the work order before production and the filled
+  sheet after; it prints or saves as PDF. Release export of charges and lots is the next PR.

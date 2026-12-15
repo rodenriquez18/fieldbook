@@ -648,3 +648,84 @@ export async function setLocationRequirement(fd: FormData): Promise<ActionResult
   revalidatePath(`/programs/${programId}`);
   return { ok: true, data: undefined };
 }
+
+/** Batch sheet: one ingredient of the recipe, with its amount per batch (decision 0006). */
+export async function saveIngredient(fd: FormData): Promise<ActionResult> {
+  const quantity = num(fd, 'quantity');
+  const tolerance = num(fd, 'tolerance_pct');
+  if (!/^[a-z][a-z0-9_]{0,39}$/.test(text(fd, 'key')))
+    return { ok: false, message: 'Key: lowercase letters, digits and _ , starting with a letter.' };
+  if (!text(fd, 'name') || !text(fd, 'unit'))
+    return { ok: false, message: 'Name the ingredient and its unit.' };
+  if (quantity === null || Number.isNaN(quantity) || quantity <= 0)
+    return { ok: false, message: 'Amount per batch: a number above 0.' };
+  if (tolerance !== null && (Number.isNaN(tolerance) || tolerance < 0 || tolerance > 100))
+    return { ok: false, message: 'Tolerance: a percentage from 0 to 100, or empty.' };
+  const { error } = await (
+    await loose()
+  )
+    .from('formula_ingredients')
+    .insert({
+      protocol_version_id: text(fd, 'versionId'),
+      key: text(fd, 'key'),
+      name: text(fd, 'name'),
+      unit: text(fd, 'unit'),
+      quantity,
+      tolerance_pct: tolerance,
+      specification: text(fd, 'specification'),
+      sort_order: num(fd, 'sort_order') ?? 0,
+    })
+    .select('id')
+    .single();
+  if (error) return fail(error);
+  refresh(text(fd, 'programId'));
+  return { ok: true, data: undefined };
+}
+export async function deleteIngredient(fd: FormData) {
+  return deleteFrom('formula_ingredients', fd);
+}
+
+/** One condition's own amount of an ingredient; empty goes back to the recipe's amount. */
+export async function setConditionFormula(fd: FormData): Promise<ActionResult> {
+  const quantity = num(fd, 'quantity');
+  if (quantity !== null && (Number.isNaN(quantity) || quantity <= 0))
+    return { ok: false, message: 'Amount: a number above 0, or empty for the recipe amount.' };
+  const { error } = await (
+    await loose()
+  ).rpc('set_condition_formula', {
+    p_condition: text(fd, 'conditionId'),
+    p_ingredient_key: text(fd, 'ingredientKey'),
+    p_quantity: quantity,
+  });
+  if (error) return fail(error);
+  refresh(text(fd, 'programId'));
+  return { ok: true, data: undefined };
+}
+
+/** Batch sheet: a numbered processing instruction, optionally on Tenkara-approved equipment. */
+export async function saveProcessStep(fd: FormData): Promise<ActionResult> {
+  const n = num(fd, 'step_number');
+  if (n === null || !Number.isInteger(n) || n < 1 || n > 99)
+    return { ok: false, message: 'Step: a whole number from 1 to 99.' };
+  if (!text(fd, 'instruction')) return { ok: false, message: 'Write the instruction.' };
+  const equipment = text(fd, 'approved_equipment_id');
+  if (equipment && !uuid.safeParse(equipment).success) return invalid();
+  const { error } = await (
+    await loose()
+  )
+    .from('process_steps')
+    .insert({
+      protocol_version_id: text(fd, 'versionId'),
+      step_number: n,
+      instruction: text(fd, 'instruction'),
+      approved_equipment_id: equipment || null,
+    })
+    .select('id')
+    .single();
+  if (error) return fail(error);
+  refresh(text(fd, 'programId'));
+  return { ok: true, data: undefined };
+}
+export async function deleteProcessStep(fd: FormData) {
+  return deleteFrom('process_steps', fd);
+}
