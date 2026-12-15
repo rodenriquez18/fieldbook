@@ -1689,6 +1689,70 @@ export type Database = {
           },
         ];
       };
+      equipment_documents: {
+        Row: {
+          byte_size: number;
+          created_at: string;
+          equipment_id: string;
+          file_name: string;
+          id: string;
+          kind: Database['public']['Enums']['equipment_document_kind'];
+          mime_type: string;
+          performed_on: string | null;
+          received_at: string | null;
+          sha256: string;
+          storage_path: string;
+          title: string;
+          uploaded_by: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          byte_size: number;
+          created_at?: string;
+          equipment_id: string;
+          file_name: string;
+          id?: string;
+          kind: Database['public']['Enums']['equipment_document_kind'];
+          mime_type: string;
+          performed_on?: string | null;
+          received_at?: string | null;
+          sha256: string;
+          storage_path: string;
+          title: string;
+          uploaded_by: string;
+        };
+        Update: {
+          byte_size?: number;
+          created_at?: string;
+          equipment_id?: string;
+          file_name?: string;
+          id?: string;
+          kind?: Database['public']['Enums']['equipment_document_kind'];
+          mime_type?: string;
+          performed_on?: string | null;
+          received_at?: string | null;
+          sha256?: string;
+          storage_path?: string;
+          title?: string;
+          uploaded_by?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'equipment_documents_equipment_id_fkey';
+            columns: ['equipment_id'];
+            isOneToOne: false;
+            referencedRelation: 'equipment';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'equipment_documents_uploaded_by_fkey';
+            columns: ['uploaded_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       escalations: {
         Row: {
           decided_at: string | null;
@@ -5915,6 +5979,7 @@ export type Database = {
       confirm_calibration_certificate: { Args: { p_calibration: string }; Returns: string };
       confirm_checklist_proof: { Args: { p_item: string }; Returns: string };
       confirm_company_document: { Args: { p_document: string }; Returns: string };
+      confirm_equipment_document: { Args: { p_document: string }; Returns: string };
       confirm_evidence: { Args: { p_evidence: string }; Returns: string };
       confirm_guideline_file: { Args: { p_file: string }; Returns: string };
       confirm_instrument_file: { Args: { p_file: string }; Returns: string };
@@ -6309,6 +6374,19 @@ export type Database = {
         };
         Returns: Json;
       };
+      register_equipment_document: {
+        Args: {
+          p_byte_size: number;
+          p_equipment: string;
+          p_file_name: string;
+          p_kind: Database['public']['Enums']['equipment_document_kind'];
+          p_mime_type: string;
+          p_performed_on: string;
+          p_sha256: string;
+          p_title: string;
+        };
+        Returns: Json;
+      };
       register_evidence: {
         Args: {
           p_byte_size: number;
@@ -6626,6 +6704,7 @@ export type Database = {
         'draft' | 'pending_review' | 'needs_correction' | 'verified' | 'incomplete' | 'invalid';
       dispute_status: 'open' | 'upheld' | 'rejected';
       drive_copy_status: 'pending' | 'copied' | 'failed' | 'not_configured';
+      equipment_document_kind: 'manual' | 'iq' | 'oq' | 'pq' | 'other';
       equipment_owner: 'partner' | 'tenkara';
       escalation_status: 'pending' | 'approved' | 'rejected';
       evidence_kind: 'photo' | 'video';
@@ -6862,6 +6941,7 @@ export const Constants = {
       ],
       dispute_status: ['open', 'upheld', 'rejected'],
       drive_copy_status: ['pending', 'copied', 'failed', 'not_configured'],
+      equipment_document_kind: ['manual', 'iq', 'oq', 'pq', 'other'],
       equipment_owner: ['partner', 'tenkara'],
       escalation_status: ['pending', 'approved', 'rejected'],
       evidence_kind: ['photo', 'video'],

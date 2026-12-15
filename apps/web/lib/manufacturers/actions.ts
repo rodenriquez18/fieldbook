@@ -657,3 +657,61 @@ export async function acknowledgeSop(fd: FormData): Promise<ActionResult<string>
   if (!uuid.safeParse(id).success) return invalid();
   return done(await call<string>('acknowledge_sop', { p_sop: id }), '/sops', '/today');
 }
+
+/** Register a manual or IQ/OQ/PQ record and hand back a signed upload URL (decision 0006). */
+export async function startEquipmentDocument(input: {
+  equipmentId: string;
+  kind: string;
+  title: string;
+  performedOn: string;
+  fileName: string;
+  mimeType: string;
+  byteSize: number;
+  sha256: string;
+}): Promise<ActionResult<{ id: string; signedUrl: string }>> {
+  const parsed = z
+    .object({
+      equipmentId: uuid,
+      kind: z.enum(['manual', 'iq', 'oq', 'pq', 'other']),
+      title: z.string().trim().min(1).max(200),
+      performedOn: z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/),
+      fileName: z.string().min(1).max(200),
+      mimeType: z.enum(['application/pdf', 'image/jpeg', 'image/png']),
+      byteSize: z.number().int().min(1).max(52_428_800),
+      sha256: z.string().regex(/^[0-9a-f]{64}$/),
+    })
+    .safeParse(input);
+  if (!parsed.success) return invalid('Give a title and choose a PDF, JPEG or PNG of up to 50 MB.');
+  const p = parsed.data;
+  if (['iq', 'oq', 'pq'].includes(p.kind) && !p.performedOn)
+    return invalid('Give the date the qualification was done.');
+  const r = await call<{ id: string; path: string }>('register_equipment_document', {
+    p_equipment: p.equipmentId,
+    p_kind: p.kind,
+    p_title: p.title,
+    p_performed_on: p.performedOn || null,
+    p_file_name: p.fileName,
+    p_mime_type: p.mimeType,
+    p_byte_size: p.byteSize,
+    p_sha256: p.sha256,
+  });
+  if (!r.ok) return r;
+  const { createAdminClient } = await import('@/lib/supabase/admin');
+  const signed = await createAdminClient()
+    .storage.from('equipment-documents')
+    .createSignedUploadUrl(r.data.path);
+  if (signed.error) return invalid('The upload could not be prepared. Try again.');
+  return { ok: true, data: { id: r.data.id, signedUrl: signed.data.signedUrl } };
+}
+
+export async function confirmEquipmentDocument(
+  documentId: string,
+  equipmentId: string,
+): Promise<ActionResult<string>> {
+  if (!uuid.safeParse(documentId).success || !uuid.safeParse(equipmentId).success) return invalid();
+  return done(
+    await call<string>('confirm_equipment_document', { p_document: documentId }),
+    `/equipment/${equipmentId}`,
+    '/company',
+  );
+}

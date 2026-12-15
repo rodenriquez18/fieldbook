@@ -13,6 +13,7 @@ import {
   setEquipmentRegister,
 } from '@/lib/manufacturers/actions';
 import { createClient } from '@/lib/supabase/server';
+import { DocumentUpload } from './document-upload';
 import { canDesign, datafieldRoles } from '@/lib/work/staff';
 
 const KINDS = ['preventive', 'repair', 'inspection', 'cleaning'] as const;
@@ -36,19 +37,27 @@ export default async function EquipmentPage({ params }: { params: Promise<{ id: 
     .eq('id', id)
     .maybeSingle();
   if (!e) notFound();
-  const [{ data: approved }, { data: constraints }, { data: logs }] = await Promise.all([
-    supabase.from('approved_equipment').select('id, name, model, retired_at').order('name'),
-    supabase
-      .from('equipment_constraints')
-      .select('id, parameter, unit, min_value, max_value, note')
-      .eq('equipment_id', id)
-      .order('parameter'),
-    supabase
-      .from('maintenance_logs')
-      .select('id, performed_on, kind, description, performed_by')
-      .eq('equipment_id', id)
-      .order('performed_on', { ascending: false }),
-  ]);
+  const [{ data: approved }, { data: constraints }, { data: logs }, { data: docs }] =
+    await Promise.all([
+      supabase.from('approved_equipment').select('id, name, model, retired_at').order('name'),
+      supabase
+        .from('equipment_constraints')
+        .select('id, parameter, unit, min_value, max_value, note')
+        .eq('equipment_id', id)
+        .order('parameter'),
+      supabase
+        .from('maintenance_logs')
+        .select('id, performed_on, kind, description, performed_by')
+        .eq('equipment_id', id)
+        .order('performed_on', { ascending: false }),
+      supabase
+        .from('equipment_documents')
+        .select('id, kind, title, performed_on, file_name, received_at, created_at')
+        .eq('equipment_id', id)
+        .not('received_at', 'is', null)
+        .order('created_at', { ascending: false }),
+    ]);
+  const has = (k: string) => (docs ?? []).some((d) => d.kind === k);
   const staffDesigner = canDesign(datafieldRoles(user)) || datafieldRoles(user).includes('admin');
   const manager = user.memberships.some(
     (m) =>
@@ -128,6 +137,47 @@ export default async function EquipmentPage({ params }: { params: Promise<{ id: 
               </div>
             </ActionForm>
           )}
+        </section>
+
+        <section aria-labelledby="documents" className="flex flex-col gap-3">
+          <h2 id="documents" className="text-title font-semibold">
+            {t('documents.heading')}
+          </h2>
+          <p className="text-dense text-ink-muted">{t('documents.help')}</p>
+          <div className="flex flex-wrap gap-2" data-testid="qualification-status">
+            {(['iq', 'oq', 'pq'] as const).map((k) => (
+              <Badge key={k} tone={has(k) ? 'ok' : 'warn'}>
+                {t(has(k) ? 'documents.onFile' : 'documents.missing', {
+                  kind: t(`documents.short.${k}`),
+                })}
+              </Badge>
+            ))}
+          </div>
+          {(docs ?? []).length > 0 && (
+            <ul className="divide-y divide-rule rounded-md border border-rule bg-surface">
+              {(docs ?? []).map((d) => (
+                <li
+                  key={d.id}
+                  className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-body"
+                >
+                  <span>
+                    <Badge tone="neutral">{t(`documents.kind.${d.kind}`)}</Badge>{' '}
+                    <a href={`/equipment-documents/${d.id}`} className="text-accent underline">
+                      {d.title}
+                    </a>
+                  </span>
+                  {d.performed_on && (
+                    <span className="text-dense text-ink-muted">
+                      {format.dateTime(new Date(`${d.performed_on}T00:00:00`), {
+                        dateStyle: 'medium',
+                      })}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          {canEdit && <DocumentUpload equipmentId={e.id} />}
         </section>
 
         <section aria-labelledby="constraints" className="flex flex-col gap-3">

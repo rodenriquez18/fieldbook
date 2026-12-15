@@ -144,6 +144,7 @@ begin
   delete from public.device_checks;
   update public.organizations set earnings_visible_to_members = false;
   delete from public.calibrations;
+  delete from public.equipment_documents;
   delete from public.maintenance_logs;
   delete from public.equipment_constraints;
   delete from public.company_documents;
