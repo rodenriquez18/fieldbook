@@ -135,6 +135,9 @@ test('split, uses, checks, sign-offs, release, rebuild, correction and recall', 
   await expect(form.getByRole('alert').filter({ hasText: "don't permit this use" })).toBeVisible();
   await form.getByLabel('Redistribution').uncheck();
   await form.getByLabel('AI training').check();
+  // Step 3, "Choose what goes in": the instrument series is left out of this release.
+  await expect(form.getByLabel('Outcome dataset (always included)')).toBeDisabled();
+  await form.getByLabel('Instrument series and attachments').uncheck();
   await form.getByRole('button', { name: 'Build release' }).click();
   await expect(des).toHaveURL(/\/releases\/[0-9a-f-]+$/, { timeout: 15_000 });
   const releaseId = des.url().split('/').at(-1) ?? '';
@@ -154,6 +157,14 @@ test('split, uses, checks, sign-offs, release, rebuild, correction and recall', 
   const checks = des.getByRole('region', { name: 'Automatic checks' });
   await expect(checks.getByText('Passed')).toHaveCount(5);
   const csv = await (await des.request.get(`/releases/${releaseId}/files/experiments.csv`)).text();
+  const readme = await (await des.request.get(`/releases/${releaseId}/files/README.md`)).text();
+  expect(readme).toContain('Left out of this release by choice: instrument series.');
+  expect(
+    (await des.request.get(`/releases/${releaseId}/files/instrument_series.csv`)).status(),
+  ).toBe(404);
+  expect(
+    (await des.request.get(`/releases/${releaseId}/files/expert_annotations.csv`)).status(),
+  ).toBe(200);
   expect(csv).toMatch(/^run,protocol_version,condition,manufacturer,/);
   for (const secret of [operator.email, owner.email, program.orgCode])
     expect(csv).not.toContain(secret);

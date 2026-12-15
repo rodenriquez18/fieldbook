@@ -87,7 +87,18 @@ export async function createDatasetRelease(fd: FormData): Promise<ActionResult<s
         buyer: text(fd, 'buyer'),
         license: text(fd, 'license'),
         include_partial: fd.get('include_partial') === 'true',
-        include_evidence: fd.get('include_evidence') !== 'false',
+        // Release contents (spec: Dataset Studio step 3). A form without the choice includes all.
+        ...(() => {
+          const chosen = fd.get('parts_chosen') === 'true';
+          const parts = new Set(fd.getAll('parts').map(String));
+          const has = (part: string) => !chosen || parts.has(part);
+          return {
+            include_evidence: has('evidence_files'),
+            include_predictions: has('evaluation_set'),
+            include_annotations: has('expert_annotations'),
+            include_instruments: has('instrument_series'),
+          };
+        })(),
         held_out_exception: text(fd, 'held_out_exception'),
       },
     },

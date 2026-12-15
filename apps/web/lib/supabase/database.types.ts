@@ -859,8 +859,11 @@ export type Database = {
           held_out_exception: string | null;
           held_out_exception_by: string | null;
           id: string;
+          include_annotations: boolean;
           include_evidence: boolean;
+          include_instruments: boolean;
           include_partial: boolean;
+          include_predictions: boolean;
           intended_uses: string[];
           license: string | null;
           manifest: Json | null;
@@ -892,8 +895,11 @@ export type Database = {
           held_out_exception?: string | null;
           held_out_exception_by?: string | null;
           id?: string;
+          include_annotations?: boolean;
           include_evidence?: boolean;
+          include_instruments?: boolean;
           include_partial?: boolean;
+          include_predictions?: boolean;
           intended_uses?: string[];
           license?: string | null;
           manifest?: Json | null;
@@ -924,8 +930,11 @@ export type Database = {
           held_out_exception?: string | null;
           held_out_exception_by?: string | null;
           id?: string;
+          include_annotations?: boolean;
           include_evidence?: boolean;
+          include_instruments?: boolean;
           include_partial?: boolean;
+          include_predictions?: boolean;
           intended_uses?: string[];
           license?: string | null;
           manifest?: Json | null;

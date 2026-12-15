@@ -158,19 +158,23 @@ export async function loadSnapshotV2(
   );
 
   // Instrument series and the uploaded attachments of the included runs.
-  const series = includedIds.length
-    ? await rows(
-        db
-          .from('measurement_series')
-          .select(
-            'run_id, unit, reading_count, started_at, ended_at, min_value, max_value, mean_value, target_value, tolerance, seconds_outside_tolerance, variables ( key )',
-          )
-          .in('run_id', includedIds),
-        'series',
-      )
-    : [];
+  // Release contents (spec: Dataset Studio step 3): each part can be left out; the outcome
+  // dataset is always included.
+  const withInstruments = release.include_instruments !== false;
+  const series =
+    withInstruments && includedIds.length
+      ? await rows(
+          db
+            .from('measurement_series')
+            .select(
+              'run_id, unit, reading_count, started_at, ended_at, min_value, max_value, mean_value, target_value, tolerance, seconds_outside_tolerance, variables ( key )',
+            )
+            .in('run_id', includedIds),
+          'series',
+        )
+      : [];
   const attachments: { runCode: string; n: number; bytes: Uint8Array }[] = [];
-  if (release.include_evidence !== false && includedIds.length) {
+  if (withInstruments && release.include_evidence !== false && includedIds.length) {
     const files = await rows(
       db
         .from('instrument_files')
@@ -198,6 +202,12 @@ export async function loadSnapshotV2(
       rulesVersion: String(release.rules_version),
       intendedUses: ((release.intended_uses as string[]) ?? []).slice().sort(),
       compromisedLabel: Boolean(release.compromised_label),
+      leftOut: [
+        ...(release.include_predictions === false ? (['evaluation_set'] as const) : []),
+        ...(release.include_annotations === false ? (['expert_annotations'] as const) : []),
+        ...(release.include_evidence === false ? (['evidence_files'] as const) : []),
+        ...(release.include_instruments === false ? (['instrument_series'] as const) : []),
+      ],
     },
     program: base.program,
     protocols,
@@ -213,8 +223,8 @@ export async function loadSnapshotV2(
     }),
     observations: base.observations,
     evidence: release.include_evidence === false ? [] : base.evidence,
-    annotations: base.annotations,
-    predictions: base.predictions,
+    annotations: release.include_annotations === false ? [] : base.annotations,
+    predictions: release.include_predictions === false ? [] : base.predictions,
     instrumentSeries: series.map((x) => ({
       runCode: codeById.get(String(x.run_id)) ?? '',
       variableKey: String((x.variables as { key: string } | null)?.key ?? ''),
