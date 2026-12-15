@@ -210,3 +210,19 @@ export async function setEarningsVisibility(fd: FormData): Promise<ActionResult<
     '/company/payments',
   );
 }
+
+/** A payment approver records an SLA deduction for one run, with a reason the manufacturer sees. */
+export async function recordDeduction(fd: FormData): Promise<ActionResult<string>> {
+  const run = text(fd, 'runId');
+  const assignment = text(fd, 'assignmentId');
+  if (!uuid.safeParse(run).success || !uuid.safeParse(assignment).success) return invalid();
+  const amount = minorUnits(text(fd, 'amount'), text(fd, 'currency') || 'USD');
+  if (amount === null || amount <= 0) return invalid('Enter the amount to deduct.');
+  if (!text(fd, 'reason')) return invalid('Give the reason the manufacturer will see.');
+  return call<string>(
+    'record_deduction',
+    { p_run: run, p_amount_minor: amount, p_reason: text(fd, 'reason') },
+    `/payments/${assignment}`,
+    '/company/payments',
+  );
+}

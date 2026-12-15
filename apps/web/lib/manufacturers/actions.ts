@@ -360,6 +360,30 @@ export async function generateAgreement(fd: FormData): Promise<ActionResult<stri
     return invalid('Milestone terms: enter the production percentage, from 1 to 99.');
   if (terms !== 'milestones' && pct)
     return invalid('Only milestone terms take a production percentage.');
+  const sla: Record<string, string> = {};
+  for (const [field, key] of [
+    ['sla_production_days', 'production_days'],
+    ['sla_late_production_pct', 'late_production_pct'],
+    ['sla_late_observation_pct', 'late_observation_pct'],
+    ['sla_missed_observation_pct', 'missed_observation_pct'],
+    ['sla_correction_pct', 'correction_pct'],
+    ['sla_invalid_pct', 'invalid_pct'],
+    ['sla_cap_pct', 'cap_pct'],
+  ] as const) {
+    const v = text(fd, field).replace(',', '.');
+    if (!v) continue;
+    const n = Number(v);
+    const days = key === 'production_days';
+    if (!Number.isFinite(n) || n < 0 || (days ? !Number.isInteger(n) || n < 1 || n > 365 : n > 100))
+      return invalid(
+        days
+          ? 'Production due within: whole days, 1 to 365.'
+          : 'SLA rates: percentages from 0 to 100.',
+      );
+    sla[key] = String(n);
+  }
+  if (sla.late_production_pct && !sla.production_days)
+    return invalid('A late-production rate needs the days production is due within.');
   return done(
     await call<string>('generate_agreement', {
       p_program: ids[0],
@@ -371,6 +395,7 @@ export async function generateAgreement(fd: FormData): Promise<ActionResult<stri
         deposit_minor: deposit,
         payment_terms: terms,
         production_milestone_pct: terms === 'milestones' ? pct : '',
+        sla,
         runs_assigned: text(fd, 'runs_assigned'),
         start_date: text(fd, 'start_date'),
         end_date: text(fd, 'end_date'),

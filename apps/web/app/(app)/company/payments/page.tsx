@@ -4,6 +4,7 @@ import { ActionForm } from '@/components/design/action-form';
 import { Hidden, TextArea, TextInput } from '@/components/design/inputs';
 import { InvoiceUpload } from '@/components/payments/document-upload';
 import { PageHeader } from '@/components/shell/page-header';
+import { SlaSection } from '@/components/payments/sla-section';
 import { Badge } from '@/components/ui/badge';
 import { requireActiveUser } from '@/lib/auth/session';
 import { confirmPayment, disputePayment, setEarningsVisibility } from '@/lib/payments/actions';
@@ -168,6 +169,7 @@ export default async function CompanyPaymentsPage() {
                       </li>
                     ))}
                 </ul>
+                <SlaSection assignmentId={o.assignment_id} canDeduct={false} />
               </section>
             ))}
 

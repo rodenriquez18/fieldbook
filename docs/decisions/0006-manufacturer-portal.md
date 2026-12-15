@@ -112,4 +112,11 @@ agreement**. Early close counts only observations due before the close date (B).
   settlement. Produced runs are reviewed as usual; once every run is settled, the earnings become
   payable less the rest of the deposit (a deposit above the earnings leaves a balance owed). A close
   date that would change an already-settled run's pay is refused.
-- **6c. SLA breaches with suggested deductions** follows.
+- **6c. SLA breaches with suggested deductions.** An agreement may set, per breach, a percentage of
+  the run's rate (late production per day after N days, each late or missed observation, each
+  correction request, a run found invalid) and a cap per run; the terms are written into the text
+  the manufacturer accepts, and a blank term suggests nothing. Breaches are computed from the records;
+  observations made not applicable by an early close never count. A payment approver (two-step
+  sign-in, no review in that assignment) records each deduction with a reason, up to the run's rate;
+  it reduces what is payable, and the company owner sees it with the reason. No breach looks at the
+  experiment's outcome.

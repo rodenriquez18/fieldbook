@@ -768,6 +768,42 @@ export default async function QualificationPage({
                   <TextInput label={t('partial')} name="partial_data_terms" />
                   <TextInput label={t('earlyClose')} name="early_close_terms" />
                 </div>
+                <fieldset className="flex flex-col gap-2">
+                  <legend className="text-dense font-medium">{t('sla.title')}</legend>
+                  <div className="grid gap-3 md:grid-cols-3">
+                    <TextInput
+                      label={t('sla.productionDays')}
+                      name="sla_production_days"
+                      inputMode="numeric"
+                    />
+                    <TextInput
+                      label={t('sla.lateProduction')}
+                      name="sla_late_production_pct"
+                      inputMode="decimal"
+                    />
+                    <TextInput
+                      label={t('sla.lateObservation')}
+                      name="sla_late_observation_pct"
+                      inputMode="decimal"
+                    />
+                    <TextInput
+                      label={t('sla.missedObservation')}
+                      name="sla_missed_observation_pct"
+                      inputMode="decimal"
+                    />
+                    <TextInput
+                      label={t('sla.correction')}
+                      name="sla_correction_pct"
+                      inputMode="decimal"
+                    />
+                    <TextInput
+                      label={t('sla.invalid')}
+                      name="sla_invalid_pct"
+                      inputMode="decimal"
+                    />
+                    <TextInput label={t('sla.cap')} name="sla_cap_pct" inputMode="decimal" />
+                  </div>
+                </fieldset>
                 <fieldset className="flex flex-col gap-1">
                   <legend className="text-dense font-medium">{t('uses')}</legend>
                   <div className="flex flex-wrap gap-x-6">

@@ -13,6 +13,7 @@ export interface SliceProgram {
   orgId: string;
   orgCode: string;
   agreementId: string;
+  assignmentId: string;
   runId: string;
 }
 
@@ -297,6 +298,7 @@ export async function copyProgram000(
     orgId: org.id,
     orgCode,
     agreementId: agreement.id,
+    assignmentId: assignment.id,
     runId: run.id,
   };
 }

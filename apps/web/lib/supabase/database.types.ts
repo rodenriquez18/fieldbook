@@ -173,6 +173,13 @@ export type Database = {
           rate_per_run_minor: number;
           rounding_rule: string;
           runs_assigned: number | null;
+          sla_cap_pct: number | null;
+          sla_correction_pct: number | null;
+          sla_invalid_pct: number | null;
+          sla_late_observation_pct: number | null;
+          sla_late_production_pct: number | null;
+          sla_missed_observation_pct: number | null;
+          sla_production_days: number | null;
           start_date: string | null;
           template_id: string | null;
           terms_sha256: string | null;
@@ -202,6 +209,13 @@ export type Database = {
           rate_per_run_minor: number;
           rounding_rule?: string;
           runs_assigned?: number | null;
+          sla_cap_pct?: number | null;
+          sla_correction_pct?: number | null;
+          sla_invalid_pct?: number | null;
+          sla_late_observation_pct?: number | null;
+          sla_late_production_pct?: number | null;
+          sla_missed_observation_pct?: number | null;
+          sla_production_days?: number | null;
           start_date?: string | null;
           template_id?: string | null;
           terms_sha256?: string | null;
@@ -230,6 +244,13 @@ export type Database = {
           rate_per_run_minor?: number;
           rounding_rule?: string;
           runs_assigned?: number | null;
+          sla_cap_pct?: number | null;
+          sla_correction_pct?: number | null;
+          sla_invalid_pct?: number | null;
+          sla_late_observation_pct?: number | null;
+          sla_late_production_pct?: number | null;
+          sla_missed_observation_pct?: number | null;
+          sla_production_days?: number | null;
           start_date?: string | null;
           template_id?: string | null;
           terms_sha256?: string | null;
@@ -4275,6 +4296,65 @@ export type Database = {
         };
         Relationships: [];
       };
+      payment_deductions: {
+        Row: {
+          amount_minor: number;
+          assignment_id: string;
+          created_at: string;
+          currency: string;
+          decided_by: string;
+          id: string;
+          reason: string;
+          run_id: string;
+          suggested_minor: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_minor: number;
+          assignment_id: string;
+          created_at?: string;
+          currency: string;
+          decided_by: string;
+          id?: string;
+          reason: string;
+          run_id: string;
+          suggested_minor: number;
+        };
+        Update: {
+          amount_minor?: number;
+          assignment_id?: string;
+          created_at?: string;
+          currency?: string;
+          decided_by?: string;
+          id?: string;
+          reason?: string;
+          run_id?: string;
+          suggested_minor?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'payment_deductions_assignment_id_fkey';
+            columns: ['assignment_id'];
+            isOneToOne: false;
+            referencedRelation: 'assignments';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'payment_deductions_decided_by_fkey';
+            columns: ['decided_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'payment_deductions_run_id_fkey';
+            columns: ['run_id'];
+            isOneToOne: false;
+            referencedRelation: 'runs';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       payment_documents: {
         Row: {
           assignment_id: string;
@@ -6872,6 +6952,10 @@ export type Database = {
         };
         Returns: string;
       };
+      record_deduction: {
+        Args: { p_amount_minor: number; p_reason: string; p_run: string };
+        Returns: string;
+      };
       record_device_check: { Args: { p: Json; p_org: string }; Returns: string };
       record_drive_copy: {
         Args: {
@@ -7291,6 +7375,20 @@ export type Database = {
         Returns: undefined;
       };
       simulate_days_passing: { Args: { p_days: number; p_run: string }; Returns: undefined };
+      sla_breaches: {
+        Args: { p_assignment: string };
+        Returns: {
+          amount_minor: number;
+          breach: string;
+          currency: string;
+          detail: number;
+          rate_pct: number;
+          run_code: string;
+          run_deducted_minor: number;
+          run_id: string;
+          run_suggested_minor: number;
+        }[];
+      };
       split_conflicts: {
         Args: { p_program: string };
         Returns: {
