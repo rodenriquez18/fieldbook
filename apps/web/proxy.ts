@@ -40,13 +40,51 @@ export async function proxy(request: NextRequest) {
       response,
     );
   }
+  // QA-003: a disabled account or membership is cut off on the next request of any kind (a page,
+  // or a background prefetch). The reason is kept in a short-lived cookie, so whichever request
+  // notices first, the person still sees why they were signed out.
+  // Invite acceptance runs before the person has a membership, so it's exempt (it checks itself).
+  if (user && !isPublicPath(pathname) && !pathname.startsWith('/invite/')) {
+    const [{ data: profile }, { count }] = await Promise.all([
+      supabase.from('profiles').select('is_active').eq('id', user.id).maybeSingle(),
+      supabase
+        .from('memberships')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', user.id)
+        .eq('status', 'active'),
+    ]);
+    if (!profile?.is_active || !count) {
+      const out = redirectOnBrowserHost(request, '/sign-in?reason=disabled', response);
+      // Background requests (prefetches, route fetches, server actions) are only turned away. The
+      // sign-out happens on a real page load, which the browser marks as a navigation, so the
+      // reason is never used up by a request the person didn't see.
+      const mode = request.headers.get('sec-fetch-mode');
+      if (mode && mode !== 'navigate') return out;
+      await supabase.auth.signOut();
+      const signedOut = redirectOnBrowserHost(request, '/sign-in?reason=disabled', response);
+      signedOut.cookies.set(SIGNED_OUT_REASON, 'disabled', {
+        httpOnly: true,
+        sameSite: 'lax',
+        path: '/',
+        maxAge: 600,
+      });
+      return signedOut;
+    }
+  }
   if (!user && !isPublicPath(pathname)) {
+    if (request.cookies.get(SIGNED_OUT_REASON)?.value === 'disabled') {
+      const out = redirectOnBrowserHost(request, '/sign-in?reason=disabled', response);
+      out.cookies.delete(SIGNED_OUT_REASON);
+      return out;
+    }
     const target =
       pathname === '/' ? '/sign-in' : `/sign-in?next=${encodeURIComponent(`${pathname}${search}`)}`;
     return redirectOnBrowserHost(request, target, response);
   }
   return response;
 }
+
+const SIGNED_OUT_REASON = 'fieldbook-signed-out';
 
 export const config = {
   // Everything except Next internals and static files.

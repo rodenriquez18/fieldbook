@@ -56,7 +56,8 @@ export async function requireActiveUser(): Promise<ActiveUser> {
   );
 
   if (!profile?.is_active || active.length === 0) {
-    await supabase.auth.signOut();
+    // Turned away here too; the proxy does the sign-out itself on the next real page load, with
+    // the reason kept, so a background request can never sign the person out silently.
     redirect('/sign-in?reason=disabled');
   }
 
