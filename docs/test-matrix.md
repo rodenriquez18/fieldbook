@@ -13,8 +13,8 @@ needs every row passing.
 ## Summary
 
 - Defined: 69
-- Passing: 67
-- Not yet: 2
+- Passing: 69
+- Not yet: 0
 
 ## Acceptance tests
 
@@ -40,8 +40,8 @@ needs every row passing.
 | QA-018 | Release spans protocol versions | Versions and units correct | M12 | packages/domain/src/release-v2.test.ts | passing at database and unit level (local, Dec 14, 2026) |
 | QA-019 | Evidence still carries identifying metadata | Release blocked | M12 | packages/domain/src/release-v2.test.ts; supabase/tests/database/180-dataset-studio.test.sql | passing at database and unit level (local, Dec 14, 2026) |
 | QA-020 | Incomplete run with useful observations | Exportable under the partial-data policy | M12 | supabase/tests/database/180-dataset-studio.test.sql; packages/domain/src/release-v2.test.ts | passing at database and unit level (local, Dec 14, 2026) |
-| QA-021 | Drive copy fails | Original preserved | M13 | — | not yet |
-| QA-022 | Archive restore fails | Deletion prevented and reported | M13 | — | not yet |
+| QA-021 | Drive copy fails | Original preserved | M13 | supabase/tests/database/190-storage-retention.test.sql; apps/worker/src/jobs/drive.test.ts | passing at database and unit level (local, Dec 15, 2026) |
+| QA-022 | Archive restore fails | Deletion prevented and reported | M13 | supabase/tests/database/190-storage-retention.test.sql; apps/worker/src/jobs/drive.test.ts | passing at database and unit level (local, Dec 15, 2026) |
 | QA-023 | Camera permission denied on iPhone | Usable fallback | M7 | e2e/m7-evidence.spec.ts | passing (local, desktop-chromium and pixel-7, camera refused; Dec 14, 2026) |
 | QA-024 | Approved measurement corrected | Old, new, actor and reason traceable | M10 | e2e/m10-review.spec.ts; supabase/tests/database/160-review-controls.test.sql | passing (local e2e and pgTAP, Dec 14, 2026) |
 | QA-025 | Agreement amended mid-program | Correct versions and continuation rules | M5 | supabase/tests/database/100-manufacturers-agreements.test.sql | passing at database level (local, Dec 11, 2026) |

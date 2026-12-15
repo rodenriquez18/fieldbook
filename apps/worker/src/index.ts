@@ -2,6 +2,8 @@ import { hostname } from 'node:os';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { parseAppEnvironment, SPEC_VERSION } from '@fieldbook/domain';
 import { aiReviewHandler } from './jobs/ai-review.js';
+import { driveConfigFromEnv, googleDrive, type DriveClient } from './drive/client.js';
+import { driveCopyHandler, storageArchiveHandler, storageTick } from './jobs/drive.js';
 import { evidenceHandler } from './jobs/evidence.js';
 import { instrumentHandler } from './jobs/instrument.js';
 import { notifyHandler } from './jobs/notify.js';
@@ -18,8 +20,22 @@ import { captureWorkerError, initWorkerSentry } from './sentry.js';
  * SENTRY_DSN), then runs the job loop (ADR 0002). Job handlers are registered by the
  * milestones that need them (M3: evidence derivatives and dataset builds).
  */
+/** The Drive client, or null when Drive isn't configured (or its key is unreadable). */
+export function makeDrive(env: NodeJS.ProcessEnv): DriveClient | null {
+  try {
+    const config = driveConfigFromEnv(env);
+    return config ? googleDrive(config) : null;
+  } catch (e) {
+    console.error('Google Drive disabled:', e instanceof Error ? e.message : e);
+    return null;
+  }
+}
+
 export function makeHandlers(db: SupabaseClient, env: NodeJS.ProcessEnv = {}): Handlers {
+  const drive = makeDrive(env);
   return {
+    'drive.copy': driveCopyHandler(db, drive),
+    'storage.archive': storageArchiveHandler(db, drive),
     'evidence.process': evidenceHandler(db),
     'evidence.ai_review': aiReviewHandler(db, env),
     'instrument.parse': instrumentHandler(db),
@@ -65,8 +81,28 @@ export async function main(env: NodeJS.ProcessEnv): Promise<void> {
         captureWorkerError(e);
       },
     );
+  // Drive copies and archiving (M13): retry unproven copies, queue due archive attempts.
+  const driveConfigured = makeDrive(env) !== null;
+  const storage = () =>
+    storageTick(db, driveConfigured).then(
+      (r) => {
+        if (r.requeued || r.archives)
+          console.info(`storage: ${r.requeued} copies retried, ${r.archives} archive attempts`);
+      },
+      (e: unknown) => {
+        console.error('storage tick failed', e instanceof Error ? e.message : e);
+        captureWorkerError(e);
+      },
+    );
   void tick();
-  const ticker = setInterval(() => void tick(), Number(env.SCHEDULE_TICK_MS ?? 10 * 60 * 1000));
+  void storage();
+  const ticker = setInterval(
+    () => {
+      void tick();
+      void storage();
+    },
+    Number(env.SCHEDULE_TICK_MS ?? 10 * 60 * 1000),
+  );
   stop.signal.addEventListener('abort', () => clearInterval(ticker));
   await runLoop(supabaseQueue(db), makeHandlers(db, env), {
     worker,

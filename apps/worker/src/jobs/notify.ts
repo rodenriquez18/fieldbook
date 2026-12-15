@@ -43,6 +43,8 @@ const EVENTS: Record<string, string> = {
   dispute_opened: 'rejection disputed',
   evidence_request_expired: 'evidence request expired unanswered',
   payment_approved: 'payment approved',
+  archive_refused: 'archive refused, nothing deleted',
+  archive_delete_failed: 'archive deletion failed, original kept',
 };
 
 const DECISIONS: Record<string, string> = {
