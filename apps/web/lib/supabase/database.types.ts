@@ -3271,6 +3271,160 @@ export type Database = {
           },
         ];
       };
+      material_receipt_files: {
+        Row: {
+          byte_size: number;
+          created_at: string;
+          file_name: string;
+          id: string;
+          kind: Database['public']['Enums']['receipt_file_kind'];
+          mime_type: string;
+          receipt_id: string;
+          received_at: string | null;
+          sha256: string;
+          storage_path: string;
+          uploaded_by: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          byte_size: number;
+          created_at?: string;
+          file_name: string;
+          id?: string;
+          kind: Database['public']['Enums']['receipt_file_kind'];
+          mime_type: string;
+          receipt_id: string;
+          received_at?: string | null;
+          sha256: string;
+          storage_path: string;
+          uploaded_by: string;
+        };
+        Update: {
+          byte_size?: number;
+          created_at?: string;
+          file_name?: string;
+          id?: string;
+          kind?: Database['public']['Enums']['receipt_file_kind'];
+          mime_type?: string;
+          receipt_id?: string;
+          received_at?: string | null;
+          sha256?: string;
+          storage_path?: string;
+          uploaded_by?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'material_receipt_files_receipt_id_fkey';
+            columns: ['receipt_id'];
+            isOneToOne: false;
+            referencedRelation: 'material_receipts';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'material_receipt_files_uploaded_by_fkey';
+            columns: ['uploaded_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      material_receipts: {
+        Row: {
+          condition: Database['public']['Enums']['material_condition'];
+          created_at: string;
+          expected_on: string | null;
+          id: string;
+          lot_number: string;
+          material_name: string;
+          non_conforming_reason: string | null;
+          ordered_on: string | null;
+          organization_id: string;
+          program_id: string | null;
+          quantity: number;
+          received_on: string;
+          recorded_by: string;
+          resolution: string | null;
+          resolved_at: string | null;
+          resolved_by: string | null;
+          source: Database['public']['Enums']['material_source'];
+          supplier_name: string;
+          unit: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          condition: Database['public']['Enums']['material_condition'];
+          created_at?: string;
+          expected_on?: string | null;
+          id?: string;
+          lot_number: string;
+          material_name: string;
+          non_conforming_reason?: string | null;
+          ordered_on?: string | null;
+          organization_id: string;
+          program_id?: string | null;
+          quantity: number;
+          received_on: string;
+          recorded_by: string;
+          resolution?: string | null;
+          resolved_at?: string | null;
+          resolved_by?: string | null;
+          source: Database['public']['Enums']['material_source'];
+          supplier_name?: string;
+          unit: string;
+        };
+        Update: {
+          condition?: Database['public']['Enums']['material_condition'];
+          created_at?: string;
+          expected_on?: string | null;
+          id?: string;
+          lot_number?: string;
+          material_name?: string;
+          non_conforming_reason?: string | null;
+          ordered_on?: string | null;
+          organization_id?: string;
+          program_id?: string | null;
+          quantity?: number;
+          received_on?: string;
+          recorded_by?: string;
+          resolution?: string | null;
+          resolved_at?: string | null;
+          resolved_by?: string | null;
+          source?: Database['public']['Enums']['material_source'];
+          supplier_name?: string;
+          unit?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'material_receipts_organization_id_fkey';
+            columns: ['organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'organizations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'material_receipts_program_id_fkey';
+            columns: ['program_id'];
+            isOneToOne: false;
+            referencedRelation: 'programs';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'material_receipts_recorded_by_fkey';
+            columns: ['recorded_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'material_receipts_resolved_by_fkey';
+            columns: ['resolved_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       measurement_series: {
         Row: {
           created_at: string;
@@ -5988,6 +6142,7 @@ export type Database = {
         Returns: undefined;
       };
       confirm_payment_document: { Args: { p_document: string }; Returns: string };
+      confirm_receipt_file: { Args: { p_file: string }; Returns: string };
       confirm_sop: { Args: { p_sop: string }; Returns: string };
       correct_measurement: {
         Args: { p_entry: Json; p_measurement: string; p_reason: string };
@@ -6279,6 +6434,7 @@ export type Database = {
       record_job_effect: { Args: { p_effect: string; p_job: string }; Returns: boolean };
       record_label_print: { Args: { p_reason?: string; p_run: string }; Returns: boolean };
       record_maintenance: { Args: { p: Json; p_equipment: string }; Returns: string };
+      record_material_receipt: { Args: { p: Json; p_org: string }; Returns: string };
       record_notification: {
         Args: {
           p_notification: string;
@@ -6453,6 +6609,17 @@ export type Database = {
           storage_path: string;
         }[];
       };
+      register_receipt_file: {
+        Args: {
+          p_byte_size: number;
+          p_file_name: string;
+          p_kind: Database['public']['Enums']['receipt_file_kind'];
+          p_mime_type: string;
+          p_receipt: string;
+          p_sha256: string;
+        };
+        Returns: Json;
+      };
       register_sop: {
         Args: {
           p_byte_size: number;
@@ -6504,6 +6671,10 @@ export type Database = {
       request_release_rebuild: { Args: { p_release: string }; Returns: undefined };
       requeue_drive_copies: { Args: { p_limit?: number }; Returns: number };
       resend_invite: { Args: { p_invite: string }; Returns: string };
+      resolve_non_conforming: {
+        Args: { p_receipt: string; p_resolution: string };
+        Returns: undefined;
+      };
       resolve_reconciliation: {
         Args: {
           p_item: string;
@@ -6726,6 +6897,8 @@ export type Database = {
         | 'reversal'
         | 'variance';
       maintenance_kind: 'preventive' | 'repair' | 'inspection' | 'cleaning';
+      material_condition: 'conforming' | 'non_conforming';
+      material_source: 'tenkara' | 'supplier';
       membership_status: 'active' | 'disabled';
       notification_channel: 'review' | 'payments' | 'demo';
       notification_status: 'pending' | 'sent' | 'not_configured';
@@ -6743,6 +6916,7 @@ export type Database = {
       qualification_item_kind: 'hard_blocker' | 'conditional';
       qualification_item_status: 'open' | 'passed' | 'escalated' | 'failed';
       qualification_status: 'in_progress' | 'passed' | 'failed';
+      receipt_file_kind: 'coa' | 'packing_slip' | 'photo' | 'other';
       reconciliation_kind: 'overpaid' | 'variance';
       reconciliation_status: 'open' | 'offset' | 'repayment_requested' | 'resolved';
       record_stage: 'setup' | 'production' | 'observation';
@@ -6964,6 +7138,8 @@ export const Constants = {
         'variance',
       ],
       maintenance_kind: ['preventive', 'repair', 'inspection', 'cleaning'],
+      material_condition: ['conforming', 'non_conforming'],
+      material_source: ['tenkara', 'supplier'],
       membership_status: ['active', 'disabled'],
       notification_channel: ['review', 'payments', 'demo'],
       notification_status: ['pending', 'sent', 'not_configured'],
@@ -6986,6 +7162,7 @@ export const Constants = {
       qualification_item_kind: ['hard_blocker', 'conditional'],
       qualification_item_status: ['open', 'passed', 'escalated', 'failed'],
       qualification_status: ['in_progress', 'passed', 'failed'],
+      receipt_file_kind: ['coa', 'packing_slip', 'photo', 'other'],
       reconciliation_kind: ['overpaid', 'variance'],
       reconciliation_status: ['open', 'offset', 'repayment_requested', 'resolved'],
       record_stage: ['setup', 'production', 'observation'],
