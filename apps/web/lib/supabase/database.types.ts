@@ -764,6 +764,82 @@ export type Database = {
           },
         ];
       };
+      company_documents: {
+        Row: {
+          byte_size: number;
+          created_at: string;
+          expires_on: string | null;
+          file_name: string;
+          id: string;
+          issued_on: string | null;
+          issuer: string;
+          jurisdiction: string;
+          kind: Database['public']['Enums']['company_document_kind'];
+          mime_type: string;
+          organization_id: string;
+          received_at: string | null;
+          reference: string;
+          sha256: string;
+          storage_path: string;
+          title: string;
+          uploaded_by: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          byte_size: number;
+          created_at?: string;
+          expires_on?: string | null;
+          file_name: string;
+          id?: string;
+          issued_on?: string | null;
+          issuer?: string;
+          jurisdiction?: string;
+          kind: Database['public']['Enums']['company_document_kind'];
+          mime_type: string;
+          organization_id: string;
+          received_at?: string | null;
+          reference?: string;
+          sha256: string;
+          storage_path: string;
+          title: string;
+          uploaded_by: string;
+        };
+        Update: {
+          byte_size?: number;
+          created_at?: string;
+          expires_on?: string | null;
+          file_name?: string;
+          id?: string;
+          issued_on?: string | null;
+          issuer?: string;
+          jurisdiction?: string;
+          kind?: Database['public']['Enums']['company_document_kind'];
+          mime_type?: string;
+          organization_id?: string;
+          received_at?: string | null;
+          reference?: string;
+          sha256?: string;
+          storage_path?: string;
+          title?: string;
+          uploaded_by?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'company_documents_organization_id_fkey';
+            columns: ['organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'organizations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'company_documents_uploaded_by_fkey';
+            columns: ['uploaded_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       compromised_evaluations: {
         Row: {
           buyer: string;
@@ -5733,10 +5809,20 @@ export type Database = {
       };
       close_program: { Args: { p_program: string }; Returns: undefined };
       commit_run: { Args: { p_run: string }; Returns: string };
+      company_document_status: {
+        Args: { p_org: string };
+        Returns: {
+          days_left: number;
+          document_id: string;
+          status: string;
+          superseded: boolean;
+        }[];
+      };
       complete_checklist_item: { Args: { p_item: string; p_note: string }; Returns: undefined };
       complete_job: { Args: { p_job: string; p_worker: string }; Returns: boolean };
       confirm_calibration_certificate: { Args: { p_calibration: string }; Returns: string };
       confirm_checklist_proof: { Args: { p_item: string }; Returns: string };
+      confirm_company_document: { Args: { p_document: string }; Returns: string };
       confirm_evidence: { Args: { p_evidence: string }; Returns: string };
       confirm_guideline_file: { Args: { p_file: string }; Returns: string };
       confirm_instrument_file: { Args: { p_file: string }; Returns: string };
@@ -6119,6 +6205,17 @@ export type Database = {
         };
         Returns: string;
       };
+      register_company_document: {
+        Args: {
+          p: Json;
+          p_byte_size: number;
+          p_file_name: string;
+          p_mime_type: string;
+          p_org: string;
+          p_sha256: string;
+        };
+        Returns: Json;
+      };
       register_evidence: {
         Args: {
           p_byte_size: number;
@@ -6403,6 +6500,7 @@ export type Database = {
       audit_status: 'open' | 'passed' | 'failed';
       capture_method: 'in_app' | 'file_picker';
       checklist_item_status: 'open' | 'done' | 'not_applicable';
+      company_document_kind: 'registration' | 'permit' | 'certificate' | 'insurance' | 'other';
       confidence_level: 'low' | 'medium' | 'high';
       correction_decision: 'supersede' | 'withdraw' | 'recall';
       custody_kind:
@@ -6631,6 +6729,7 @@ export const Constants = {
       audit_status: ['open', 'passed', 'failed'],
       capture_method: ['in_app', 'file_picker'],
       checklist_item_status: ['open', 'done', 'not_applicable'],
+      company_document_kind: ['registration', 'permit', 'certificate', 'insurance', 'other'],
       confidence_level: ['low', 'medium', 'high'],
       correction_decision: ['supersede', 'withdraw', 'recall'],
       custody_kind: [

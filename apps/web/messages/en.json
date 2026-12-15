@@ -2019,5 +2019,43 @@
       "model": "Model",
       "notes": "Notes"
     }
+  },
+  "Compliance": {
+    "title": "Compliance",
+    "intro": "Registrations, permits, certificates and insurance, with their expiry dates. Tenkara sees them too.",
+    "documents": "Documents on file",
+    "none": "No documents yet.",
+    "history": "Replaced documents",
+    "issued": "issued {date}",
+    "kind": {
+      "registration": "Registration",
+      "permit": "Permit",
+      "certificate": "Certificate",
+      "insurance": "Insurance",
+      "other": "Other"
+    },
+    "status": {
+      "expired": "Expired {date}",
+      "expiring": "Expires in {days, plural, one {# day} other {# days}}",
+      "valid": "Valid until {date}",
+      "no_expiry": "No expiry"
+    },
+    "link": "Compliance documents",
+    "homeWarning": "{count, plural, one {# compliance document needs renewing} other {# compliance documents need renewing}}",
+    "upload": {
+      "title": "Add a document",
+      "kind": "Type",
+      "name": "Title (e.g. State manufacturing registration)",
+      "reference": "Number or reference",
+      "issuer": "Issued by",
+      "jurisdiction": "State or country",
+      "issuedOn": "Issued on",
+      "expiresOn": "Expires on",
+      "file": "File (PDF, JPEG or PNG, up to 50 MB)",
+      "add": "Add document",
+      "uploading": "Uploading…",
+      "chooseFile": "Choose a file first.",
+      "uploadFailed": "The upload didn't finish. Check the connection and try again."
+    }
   }
 }
