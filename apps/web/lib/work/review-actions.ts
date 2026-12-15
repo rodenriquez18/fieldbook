@@ -172,3 +172,16 @@ export async function markProtocolBreaking(fd: FormData): Promise<ActionResult<n
     `/runs/${runId}`,
   );
 }
+
+/** Verify a run's production before its observations finish (decision 0006: milestone terms). */
+export async function reviewProduction(fd: FormData): Promise<ActionResult<string>> {
+  const runId = text(fd, 'runId');
+  const revision = Number(text(fd, 'revision'));
+  if (!uuid.safeParse(runId).success || !Number.isInteger(revision)) return invalid();
+  return call<string>(
+    'review_production',
+    { p_run: runId, p_revision: revision, p_note: text(fd, 'note') },
+    `/review/${runId}`,
+    '/review',
+  );
+}

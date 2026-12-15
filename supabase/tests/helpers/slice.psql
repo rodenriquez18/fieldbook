@@ -9,7 +9,7 @@
 -- Names in t are prefixed with the program code, e.g. '901.program', '901.run'.
 
 create function pg_temp.slice_fixture(p_type public.program_type, p_code text, p_org_code text,
-  p_terms public.payment_terms default 'at_completion')
+  p_terms public.payment_terms default 'at_completion', p_pct numeric default null)
 returns void
 language plpgsql as $$
 declare
@@ -50,8 +50,9 @@ begin
   insert into public.qualification_items (qualification_id, label, kind, status)
   values (v_q, 'Safety in place', 'hard_blocker', 'passed');
   update public.program_qualifications set status = 'passed', decided_at = now() where id = v_q;
-  insert into public.agreements (program_id, organization_id, version, currency, rate_per_run_minor, payment_terms)
-  values (v_program, v_org, 1, 'USD', 100000, p_terms) returning id into v_ag;
+  insert into public.agreements (program_id, organization_id, version, currency, rate_per_run_minor, payment_terms,
+    production_milestone_pct)
+  values (v_program, v_org, 1, 'USD', 100000, p_terms, p_pct) returning id into v_ag;
   insert into public.assignments (program_id, organization_id, protocol_version_id, qualification_id, contract_value_minor)
   values (v_program, v_org, v_protocol, v_q, 150000) returning id into v_as;
 

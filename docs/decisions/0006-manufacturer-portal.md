@@ -90,3 +90,19 @@ The archive buyers value is linked records: a formulation (wt% by stage, process
   measurement.
 - **The sheet.** `/runs/[id]/batch-sheet` shows the work order before production and the filled
   sheet after; it prints or saves as PDF. Release export of charges and lots is the next PR.
+
+## 7. Payments (step 6): Rod's answers and how they are built
+
+Rod (Dec 15, 2026): milestones are **two fixed points**; Tenkara may set deduction rates for **all four
+breaches** (late production, late or missed observations, data sent back for correction, a run found
+invalid); a rate is a **percentage of the run's rate with a cap per run, every value set by Tenkara per
+agreement**. Early close counts only observations due before the close date (B).
+
+- **6a. Production review and milestones.** A data reviewer verifies a run's production (values,
+  batch sheet, photos) as a review stage of its own (`review_production`), while observations
+  continue; it never sets the outcome. Milestone terms (`payment_terms = milestones`) carry the
+  production percentage (1 to 99) per agreement, locked onto each run at commitment. The percentage
+  of the rate is earned and payable at the production review; final verification earns the rest
+  (an incomplete run earns its pro-rata amount in total, and any excess milestone is voided and
+  reconciled). A run found invalid voids what it earned. Pay never depends on the outcome.
+- **6b. Early close** and **6c. SLA breaches with suggested deductions** follow.

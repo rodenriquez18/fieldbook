@@ -354,6 +354,12 @@ export async function generateAgreement(fd: FormData): Promise<ActionResult<stri
   if (rate === null) return invalid('Enter the rate per run.');
   const deposit = text(fd, 'deposit') ? minor(text(fd, 'deposit'), currency) : 0;
   if (deposit === null) return invalid('Enter a valid deposit.');
+  const terms = text(fd, 'payment_terms') || 'at_completion';
+  const pct = text(fd, 'production_milestone_pct').replace(',', '.');
+  if (terms === 'milestones' && !(Number(pct) >= 1 && Number(pct) <= 99))
+    return invalid('Milestone terms: enter the production percentage, from 1 to 99.');
+  if (terms !== 'milestones' && pct)
+    return invalid('Only milestone terms take a production percentage.');
   return done(
     await call<string>('generate_agreement', {
       p_program: ids[0],
@@ -363,7 +369,8 @@ export async function generateAgreement(fd: FormData): Promise<ActionResult<stri
         currency,
         rate_per_run_minor: rate,
         deposit_minor: deposit,
-        payment_terms: text(fd, 'payment_terms') || 'at_completion',
+        payment_terms: terms,
+        production_milestone_pct: terms === 'milestones' ? pct : '',
         runs_assigned: text(fd, 'runs_assigned'),
         start_date: text(fd, 'start_date'),
         end_date: text(fd, 'end_date'),

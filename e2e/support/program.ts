@@ -38,7 +38,12 @@ export interface Recipe {
 }
 
 export async function copyProgram000(
-  options: { real?: boolean; invoiceRequired?: boolean; recipe?: Recipe } = {},
+  options: {
+    real?: boolean;
+    invoiceRequired?: boolean;
+    recipe?: Recipe;
+    milestonePct?: number;
+  } = {},
 ): Promise<SliceProgram> {
   const db = admin();
   const source = must(
@@ -238,7 +243,8 @@ export async function copyProgram000(
         version: 1,
         currency: 'USD',
         rate_per_run_minor: 100000,
-        payment_terms: 'at_completion',
+        payment_terms: options.milestonePct ? 'milestones' : 'at_completion',
+        production_milestone_pct: options.milestonePct ?? null,
         invoice_required: options.invoiceRequired ?? false,
         terms_text: options.real
           ? 'E2E TEST AGREEMENT (test data only). Not a contract.'

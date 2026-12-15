@@ -168,6 +168,7 @@ export type Database = {
           payment_schedule: string;
           payment_terms: Database['public']['Enums']['payment_terms'];
           permitted_uses: string[];
+          production_milestone_pct: number | null;
           program_id: string;
           rate_per_run_minor: number;
           rounding_rule: string;
@@ -196,6 +197,7 @@ export type Database = {
           payment_schedule?: string;
           payment_terms?: Database['public']['Enums']['payment_terms'];
           permitted_uses?: string[];
+          production_milestone_pct?: number | null;
           program_id: string;
           rate_per_run_minor: number;
           rounding_rule?: string;
@@ -223,6 +225,7 @@ export type Database = {
           payment_schedule?: string;
           payment_terms?: Database['public']['Enums']['payment_terms'];
           permitted_uses?: string[];
+          production_milestone_pct?: number | null;
           program_id?: string;
           rate_per_run_minor?: number;
           rounding_rule?: string;
@@ -5509,8 +5512,11 @@ export type Database = {
           payment_terms: Database['public']['Enums']['payment_terms'] | null;
           produced_at: string | null;
           production_logged_by: string | null;
+          production_milestone_pct: number | null;
           production_received_at: string | null;
           production_request_id: string | null;
+          production_verified_at: string | null;
+          production_verified_by: string | null;
           program_id: string;
           proposed_outcome: Database['public']['Enums']['run_outcome'] | null;
           protocol_version_id: string;
@@ -5538,8 +5544,11 @@ export type Database = {
           payment_terms?: Database['public']['Enums']['payment_terms'] | null;
           produced_at?: string | null;
           production_logged_by?: string | null;
+          production_milestone_pct?: number | null;
           production_received_at?: string | null;
           production_request_id?: string | null;
+          production_verified_at?: string | null;
+          production_verified_by?: string | null;
           program_id: string;
           proposed_outcome?: Database['public']['Enums']['run_outcome'] | null;
           protocol_version_id: string;
@@ -5566,8 +5575,11 @@ export type Database = {
           payment_terms?: Database['public']['Enums']['payment_terms'] | null;
           produced_at?: string | null;
           production_logged_by?: string | null;
+          production_milestone_pct?: number | null;
           production_received_at?: string | null;
           production_request_id?: string | null;
+          production_verified_at?: string | null;
+          production_verified_by?: string | null;
           program_id?: string;
           proposed_outcome?: Database['public']['Enums']['run_outcome'] | null;
           protocol_version_id?: string;
@@ -5617,6 +5629,13 @@ export type Database = {
           {
             foreignKeyName: 'runs_production_logged_by_fkey';
             columns: ['production_logged_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'runs_production_verified_by_fkey';
+            columns: ['production_verified_by'];
             isOneToOne: false;
             referencedRelation: 'profiles';
             referencedColumns: ['id'];
@@ -7089,6 +7108,10 @@ export type Database = {
       };
       retry_dead_job: { Args: { p_job: string }; Returns: boolean };
       reverse_payment: { Args: { p_payment: string; p_reason: string }; Returns: undefined };
+      review_production: {
+        Args: { p_note?: string; p_revision: number; p_run: string };
+        Returns: string;
+      };
       review_run: {
         Args: {
           p_decision: Database['public']['Enums']['review_decision'];
@@ -7314,7 +7337,7 @@ export type Database = {
       payment_document_kind: 'invoice' | 'proof_of_transfer';
       payment_status:
         'awaiting_second_approval' | 'approved' | 'released' | 'confirmed' | 'disputed';
-      payment_terms: 'at_completion' | 'per_verified_run';
+      payment_terms: 'at_completion' | 'per_verified_run' | 'milestones';
       program_status: 'designing' | 'active' | 'closed';
       program_type: 'draft' | 'synthetic' | 'internal_test' | 'real';
       protocol_status: 'draft' | 'published';
@@ -7331,7 +7354,7 @@ export type Database = {
       reminder_status: 'sent' | 'not_sent';
       restore_status: 'untested' | 'passed' | 'failed';
       review_decision: 'verified' | 'needs_correction' | 'invalid';
-      review_stage: 'data' | 'expert';
+      review_stage: 'data' | 'expert' | 'production';
       run_outcome:
         'successful' | 'partially_successful' | 'failed' | 'aborted_for_safety' | 'inconclusive';
       run_stage: 'planned' | 'committed' | 'produced';
@@ -7561,7 +7584,7 @@ export const Constants = {
       organization_kind: ['datafield', 'manufacturer', 'expert_partner'],
       payment_document_kind: ['invoice', 'proof_of_transfer'],
       payment_status: ['awaiting_second_approval', 'approved', 'released', 'confirmed', 'disputed'],
-      payment_terms: ['at_completion', 'per_verified_run'],
+      payment_terms: ['at_completion', 'per_verified_run', 'milestones'],
       program_status: ['designing', 'active', 'closed'],
       program_type: ['draft', 'synthetic', 'internal_test', 'real'],
       protocol_status: ['draft', 'published'],
@@ -7585,7 +7608,7 @@ export const Constants = {
       reminder_status: ['sent', 'not_sent'],
       restore_status: ['untested', 'passed', 'failed'],
       review_decision: ['verified', 'needs_correction', 'invalid'],
-      review_stage: ['data', 'expert'],
+      review_stage: ['data', 'expert', 'production'],
       run_outcome: [
         'successful',
         'partially_successful',
