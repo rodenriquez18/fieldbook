@@ -8,6 +8,8 @@ import { requireActiveUser } from '@/lib/auth/session';
 import { formatMoney } from '@/lib/payments/money';
 import { createClient } from '@/lib/supabase/server';
 import { isManufacturer, loadTasks } from '@/lib/work/tasks';
+import { InboxList } from '@/components/work/inbox-list';
+import { loadInbox } from '@/lib/work/inbox';
 
 /** Today's work (spec: Operator experience > Home screen). Staff see their review queue counts. */
 export default async function TodayPage() {
@@ -59,6 +61,8 @@ export default async function TodayPage() {
     // The program manager Tenkara assigned to each of this company's programs (decision 0006).
     supabase.rpc('my_program_managers'),
   ]);
+  const inbox = await loadInbox(user.id, 5);
+  const unread = inbox.filter((i) => i.unread);
   const shown = (earnings ?? []).filter(
     (e) => (e.earned_minor ?? 0) !== 0 || (e.payable_minor ?? 0) !== 0,
   );
@@ -66,6 +70,19 @@ export default async function TodayPage() {
     <>
       <PageHeader title={shell('title')} />
       <div className="flex max-w-[960px] flex-col gap-6 px-4 py-6 md:px-8">
+        {unread.length > 0 && (
+          <section aria-labelledby="inbox" className="flex flex-col gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 id="inbox" className="text-body font-semibold">
+                {t('inbox', { count: unread.length })}
+              </h2>
+              <Link href="/inbox" className="text-dense text-accent underline">
+                {t('inboxAll')}
+              </Link>
+            </div>
+            <InboxList items={unread} />
+          </section>
+        )}
         <dl className="grid grid-cols-3 gap-3">
           <Count label={t('dueToday')} value={summary.dueToday} />
           <Count label={t('overdue')} value={summary.overdue} />
