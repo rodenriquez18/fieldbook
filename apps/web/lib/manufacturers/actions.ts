@@ -168,6 +168,40 @@ export async function signOffSafety(fd: FormData): Promise<ActionResult> {
   );
 }
 
+/** "Request a field": a manufacturer proposes a field; Datafield designers decide. */
+export async function requestField(fd: FormData): Promise<ActionResult<string>> {
+  const program = text(fd, 'programId');
+  const org = text(fd, 'organizationId');
+  if (!uuid.safeParse(program).success || !uuid.safeParse(org).success)
+    return invalid('Choose a program.');
+  if (!text(fd, 'fieldName') || !text(fd, 'reason'))
+    return invalid('Name the field and say why it is needed.');
+  return done(
+    await call<string>('request_field', {
+      p_program: program,
+      p_org: org,
+      p_field_name: text(fd, 'fieldName'),
+      p_reason: text(fd, 'reason'),
+    }),
+    '/company',
+  );
+}
+
+export async function respondFieldRequest(fd: FormData): Promise<ActionResult> {
+  const id = text(fd, 'requestId');
+  if (!uuid.safeParse(id).success) return invalid();
+  const accept = text(fd, 'decision') === 'accept';
+  if (!accept && !text(fd, 'response')) return invalid('Say why the field is declined.');
+  return done(
+    await call('respond_field_request', {
+      p_request: id,
+      p_accept: accept,
+      p_response: text(fd, 'response'),
+    }),
+    `/programs/${text(fd, 'programId')}/design`,
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Qualification (Datafield designers; escalations need a second person)
 // ---------------------------------------------------------------------------
