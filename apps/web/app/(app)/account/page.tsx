@@ -5,11 +5,16 @@ import { SignOutButton } from '@/components/work/sign-out-button';
 import { isDatafieldAdmin } from '@/lib/auth/permissions';
 import { canDesign, datafieldRoles } from '@/lib/work/staff';
 import { requireActiveUser } from '@/lib/auth/session';
+import { ViewAsSwitcher } from '@/components/view-as/view-as-switcher';
+import { viewAsEnvironment, viewAsRoleOf } from '@/lib/view-as/roles';
 
 export default async function AccountPage() {
   const user = await requireActiveUser();
   const t = await getTranslations('Account');
   const s = await getTranslations('Shell');
+  const demoRole = viewAsRoleOf(user.email);
+  const offerViewAs =
+    viewAsEnvironment(process.env.APP_ENV) && (isDatafieldAdmin(user) || demoRole !== null);
   return (
     <>
       <PageHeader title={s('pages.account.title')} />
@@ -44,6 +49,7 @@ export default async function AccountPage() {
         <Link href="/guide" className="text-body text-accent underline">
           {s('guideLink')}
         </Link>
+        {offerViewAs && <ViewAsSwitcher current={demoRole} />}
         <SignOutButton userId={user.id} label={s('signOut')} />
       </div>
     </>

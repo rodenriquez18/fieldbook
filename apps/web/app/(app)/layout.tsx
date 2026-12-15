@@ -4,10 +4,13 @@ import { UnsentWork } from '@/components/work/unsent-work';
 import { canManagePeople, managedCompanies } from '@/lib/auth/permissions';
 import { requireActiveUser } from '@/lib/auth/session';
 import { isExpertPartner, isManufacturer, isStaff } from '@/lib/work/tasks';
+import { ViewAsBar } from '@/components/view-as/view-as-bar';
+import { viewAsEnvironment, viewAsRoleOf } from '@/lib/view-as/roles';
 
 /** Every app page checks the signed-in user and their active membership on each request. */
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const user = await requireActiveUser();
+  const demoRole = viewAsEnvironment(process.env.APP_ENV) ? viewAsRoleOf(user.email) : null;
   return (
     <AppShell
       canManagePeople={canManagePeople(user)}
@@ -20,6 +23,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           m.roles.some((r) => ['payment_approver', 'finance', 'admin'].includes(r)),
       )}
     >
+      {demoRole && <ViewAsBar role={demoRole} />}
       {isManufacturer(user) && <UnsentWork userId={user.id} />}
       {children}
     </AppShell>

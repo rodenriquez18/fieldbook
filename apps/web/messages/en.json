@@ -2308,5 +2308,25 @@
         "shipped": "Shipped"
       }
     }
+  },
+  "ViewAs": {
+    "title": "View the app as another role (demo only)",
+    "help": "Switches this browser into a synthetic demo account with that role, so you see exactly what that role sees, with its real permissions. Available on the demo site only; every switch is recorded.",
+    "role": "Role",
+    "switch": "View as this role",
+    "switching": "Switching…",
+    "back": "To come back as yourself, sign out and sign in with your own email.",
+    "viewing": "Demo view: you are signed in as the {role} demo account.",
+    "switchLink": "Switch role",
+    "roles": {
+      "operator": "Operator",
+      "supervisor": "Supervisor",
+      "company_owner": "Company owner",
+      "program_designer": "Program designer",
+      "data_reviewer": "Data reviewer",
+      "expert_reviewer": "Expert reviewer",
+      "payment_approver": "Payment approver (asks for two-step sign-in)",
+      "finance": "Finance (asks for two-step sign-in)"
+    }
   }
 }
