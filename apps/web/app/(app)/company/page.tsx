@@ -34,6 +34,7 @@ export default async function CompanyPage() {
   const org = company.organizationId;
   const t = await getTranslations('Company');
   const m = await getTranslations('Manufacturers');
+  const eq = await getTranslations('Equipment');
   const format = await getFormatter();
   const supabase = await createClient();
   const today = new Date().toISOString().slice(0, 10);
@@ -52,7 +53,7 @@ export default async function CompanyPage() {
     supabase
       .from('equipment')
       .select(
-        'id, name, model, serial_number, capacity, precision, calibration_certificate, calibration_valid_until, calibrations ( id, calibrated_on, valid_until, certificate, certificate_file_name, certificate_received_at, created_at )',
+        'id, name, model, serial_number, capacity, precision, owner, approved_equipment_id, calibration_certificate, calibration_valid_until, calibrations ( id, calibrated_on, valid_until, certificate, certificate_file_name, certificate_received_at, created_at )',
       )
       .eq('organization_id', org)
       .is('retired_at', null)
@@ -351,6 +352,15 @@ export default async function CompanyPage() {
                             ? t('expired')
                             : t('notCalibrated')}
                       </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 text-dense">
+                      <Badge tone={e.owner === 'tenkara' ? 'info' : 'neutral'}>
+                        {eq(`owner.${e.owner}`)}
+                      </Badge>
+                      {e.approved_equipment_id && <Badge tone="ok">{eq('onApprovedList')}</Badge>}
+                      <Link href={`/equipment/${e.id}`} className="text-accent underline">
+                        {eq('openRegister', { name: e.name })}
+                      </Link>
                     </div>
                     {e.calibrations.length > 0 && (
                       <ul

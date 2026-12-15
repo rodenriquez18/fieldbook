@@ -114,7 +114,8 @@
     "email": "Email",
     "organizations": "Organizations",
     "roles": "Roles",
-    "jobs": "Background jobs"
+    "jobs": "Background jobs",
+    "approvedEquipment": "Approved equipment list"
   },
   "Mfa": {
     "enrolTitle": "Set up two-step sign-in",
@@ -1958,6 +1959,65 @@
       "task_added": "New task: {ref}",
       "field_request_answered": "Tenkara answered your field request: {ref}",
       "payment_released": "A payment was released"
+    }
+  },
+  "Equipment": {
+    "serial": "serial {serial}",
+    "back": "Back to the company profile",
+    "register": "Register",
+    "owner": {
+      "partner": "Partner-owned",
+      "tenkara": "Tenkara-owned"
+    },
+    "ownerHelp": {
+      "partner": "Your company keeps this machine and logs its maintenance here.",
+      "tenkara": "Tenkara owns this machine and maintains it; ask your program manager about maintenance."
+    },
+    "ownerLabel": "Owner",
+    "approvedLabel": "Matches Tenkara-approved model",
+    "notOnList": "Not on the approved list",
+    "approvedAs": "Approved model: {name}",
+    "notApproved": "Not on the approved list",
+    "onApprovedList": "Approved model",
+    "saveRegister": "Save register",
+    "openRegister": "Register, limits and maintenance for {name}",
+    "constraints": "Processing limits",
+    "constraintsHelp": "The limits this machine works within, such as batch size or temperature. Tenkara checks planned targets against them.",
+    "noConstraints": "No limits recorded yet.",
+    "range": "{min} to {max} {unit}",
+    "atLeast": "at least {min} {unit}",
+    "atMost": "at most {max} {unit}",
+    "remove": "Remove",
+    "addConstraint": "Add limit",
+    "parameter": "What the limit is about",
+    "min": "Minimum",
+    "max": "Maximum",
+    "unit": "Unit",
+    "note": "Note",
+    "maintenance": "Maintenance log",
+    "noMaintenance": "No maintenance logged yet.",
+    "kind": {
+      "preventive": "Preventive",
+      "repair": "Repair",
+      "inspection": "Inspection",
+      "cleaning": "Cleaning"
+    },
+    "kindLabel": "Type of work",
+    "performedOn": "Done on",
+    "performedBy": "Done by (name or company)",
+    "description": "What was done",
+    "logMaintenance": "Log maintenance",
+    "tenkaraMaintains": "Tenkara maintains this machine and logs its maintenance.",
+    "approvedList": {
+      "title": "Approved equipment list",
+      "intro": "Models Tenkara accepts for its programs. Manufacturers link their machines to an entry; retiring an entry keeps existing links.",
+      "empty": "No approved equipment yet.",
+      "retired": "Retired",
+      "retire": "Retire",
+      "add": "Add to the list",
+      "name": "Equipment",
+      "model": "Model",
+      "notes": "Notes"
     }
   }
 }
