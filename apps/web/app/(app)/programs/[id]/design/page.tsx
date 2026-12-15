@@ -10,6 +10,7 @@ import { requireActiveUser } from '@/lib/auth/session';
 import {
   acknowledgeWarning,
   deleteGuideline,
+  removeGuidelineFile,
   deleteObservationTemplate,
   deleteSampleGroup,
   deleteVariable,
@@ -32,6 +33,8 @@ import {
   saveVariable,
 } from '@/lib/design/actions';
 import { respondFieldRequest } from '@/lib/manufacturers/actions';
+import { GuidelineFiles } from '@/components/work/guideline-files';
+import { GuidelineFileUpload } from '@/components/work/guideline-file-upload';
 import { createClient } from '@/lib/supabase/server';
 import { canDesign, datafieldRoles } from '@/lib/work/staff';
 
@@ -123,6 +126,7 @@ export default async function DesignPage({ params }: { params: Promise<{ id: str
     units,
     templates,
     fieldRequests,
+    guideFiles,
   ] = await Promise.all([
     supabase.from('program_confidential').select('*').eq('program_id', id).maybeSingle(),
     supabase
@@ -166,6 +170,12 @@ export default async function DesignPage({ params }: { params: Promise<{ id: str
       .eq('program_id', id)
       .order('created_at', { ascending: false })
       .limit(100),
+    supabase
+      .from('guideline_files')
+      .select('id, kind, caption, file_name, received_at')
+      .eq('protocol_version_id', v)
+      .order('kind')
+      .order('sort_order'),
   ]);
   const variables = (vars.data ?? []) as Variable[];
   const conditions = conds.data ?? [];
@@ -976,6 +986,35 @@ export default async function DesignPage({ params }: { params: Promise<{ id: str
               </div>
             </ActionForm>
           )}
+          <h3 className="text-body font-semibold">{t('guidelineFiles.title')}</h3>
+          <p className="text-dense text-ink-muted">{t('guidelineFiles.help')}</p>
+          <GuidelineFiles files={guideFiles.data ?? []} />
+          {editable && (guideFiles.data ?? []).length > 0 && (
+            <ul className="divide-y divide-rule rounded-md border border-rule bg-surface">
+              {(guideFiles.data ?? []).map((f) => (
+                <li
+                  key={f.id}
+                  className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-dense"
+                >
+                  <span>
+                    <Badge tone="neutral">{t(`guidelineFiles.kinds.${f.kind}`)}</Badge>{' '}
+                    {f.caption || f.file_name}
+                    {!f.received_at && (
+                      <span className="text-warn"> · {t('guidelineFiles.notArrived')}</span>
+                    )}
+                  </span>
+                  <ActionForm
+                    action={removeGuidelineFile}
+                    submitLabel={t('remove')}
+                    variant="tertiary"
+                  >
+                    <Hidden values={{ id: f.id, programId: id }} />
+                  </ActionForm>
+                </li>
+              ))}
+            </ul>
+          )}
+          {editable && <GuidelineFileUpload programId={id} versionId={v} />}
         </section>
 
         {/* 8. Review and publish */}

@@ -2200,6 +2200,70 @@ export type Database = {
           },
         ];
       };
+      guideline_files: {
+        Row: {
+          byte_size: number;
+          caption: string;
+          created_at: string;
+          created_by: string | null;
+          file_name: string;
+          id: string;
+          kind: Database['public']['Enums']['guideline_file_kind'];
+          mime_type: string;
+          protocol_version_id: string;
+          received_at: string | null;
+          sha256: string;
+          sort_order: number;
+          storage_path: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          byte_size: number;
+          caption?: string;
+          created_at?: string;
+          created_by?: string | null;
+          file_name: string;
+          id?: string;
+          kind: Database['public']['Enums']['guideline_file_kind'];
+          mime_type: string;
+          protocol_version_id: string;
+          received_at?: string | null;
+          sha256: string;
+          sort_order?: number;
+          storage_path: string;
+        };
+        Update: {
+          byte_size?: number;
+          caption?: string;
+          created_at?: string;
+          created_by?: string | null;
+          file_name?: string;
+          id?: string;
+          kind?: Database['public']['Enums']['guideline_file_kind'];
+          mime_type?: string;
+          protocol_version_id?: string;
+          received_at?: string | null;
+          sha256?: string;
+          sort_order?: number;
+          storage_path?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'guideline_files_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'guideline_files_protocol_version_id_fkey';
+            columns: ['protocol_version_id'];
+            isOneToOne: false;
+            referencedRelation: 'protocol_versions';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       guidelines: {
         Row: {
           body: string;
@@ -5215,6 +5279,7 @@ export type Database = {
       confirm_calibration_certificate: { Args: { p_calibration: string }; Returns: string };
       confirm_checklist_proof: { Args: { p_item: string }; Returns: string };
       confirm_evidence: { Args: { p_evidence: string }; Returns: string };
+      confirm_guideline_file: { Args: { p_file: string }; Returns: string };
       confirm_instrument_file: { Args: { p_file: string }; Returns: string };
       confirm_payment: {
         Args: { p_amount_received_minor: number; p_payment: string };
@@ -5597,6 +5662,18 @@ export type Database = {
           storage_path: string;
         }[];
       };
+      register_guideline_file: {
+        Args: {
+          p_byte_size: number;
+          p_caption: string;
+          p_file_name: string;
+          p_kind: Database['public']['Enums']['guideline_file_kind'];
+          p_mime_type: string;
+          p_sha256: string;
+          p_version: string;
+        };
+        Returns: Json;
+      };
       register_instrument_file: {
         Args: {
           p_byte_size: number;
@@ -5637,6 +5714,7 @@ export type Database = {
         };
         Returns: string;
       };
+      remove_guideline_file: { Args: { p_file: string }; Returns: undefined };
       report_incident: {
         Args: {
           p_actions: string;
@@ -5835,6 +5913,7 @@ export type Database = {
       evidence_status: 'pending_upload' | 'received';
       expert_status: 'not_required' | 'pending' | 'verified';
       field_request_status: 'open' | 'accepted' | 'declined';
+      guideline_file_kind: 'attachment' | 'good_example' | 'bad_example';
       guideline_kind: 'procedure' | 'safety' | 'photography' | 'labelling' | 'storage' | 'problems';
       instrument_file_status: 'pending_upload' | 'received' | 'needs_mapping' | 'parsed' | 'failed';
       job_status: 'queued' | 'running' | 'succeeded' | 'failed' | 'dead';
@@ -6067,6 +6146,7 @@ export const Constants = {
       evidence_status: ['pending_upload', 'received'],
       expert_status: ['not_required', 'pending', 'verified'],
       field_request_status: ['open', 'accepted', 'declined'],
+      guideline_file_kind: ['attachment', 'good_example', 'bad_example'],
       guideline_kind: ['procedure', 'safety', 'photography', 'labelling', 'storage', 'problems'],
       instrument_file_status: ['pending_upload', 'received', 'needs_mapping', 'parsed', 'failed'],
       job_status: ['queued', 'running', 'succeeded', 'failed', 'dead'],

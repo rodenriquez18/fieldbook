@@ -565,3 +565,70 @@ export async function acknowledgeGuidelines(fd: FormData): Promise<ActionResult>
   revalidatePath('/', 'layout');
   return { ok: true, data: undefined };
 }
+
+// ---------------------------------------------------------------------------
+// Guideline files (spec: Guidelines): PDF attachments and good / bad example photos.
+// ---------------------------------------------------------------------------
+export async function startGuidelineFile(input: {
+  versionId: string;
+  kind: string;
+  caption: string;
+  fileName: string;
+  mimeType: string;
+  byteSize: number;
+  sha256: string;
+}): Promise<ActionResult<{ id: string; signedUrl: string }>> {
+  const parsed = z
+    .object({
+      versionId: uuid,
+      kind: z.enum(['attachment', 'good_example', 'bad_example']),
+      caption: z.string().max(300),
+      fileName: z.string().min(1).max(200),
+      mimeType: z.enum(['application/pdf', 'image/jpeg', 'image/png']),
+      byteSize: z.number().int().min(1).max(20_971_520),
+      sha256: z.string().regex(/^[0-9a-f]{64}$/),
+    })
+    .safeParse(input);
+  if (!parsed.success)
+    return { ok: false, message: 'Choose a PDF, JPEG or PNG file of up to 20 MB.' };
+  const p = parsed.data;
+  if ((p.kind === 'attachment') !== (p.mimeType === 'application/pdf'))
+    return {
+      ok: false,
+      message: 'Attachments are PDFs; good and bad examples are JPEG or PNG photos.',
+    };
+  const { data, error } = await (
+    await loose()
+  ).rpc('register_guideline_file', {
+    p_version: p.versionId,
+    p_kind: p.kind,
+    p_caption: p.caption,
+    p_file_name: p.fileName,
+    p_mime_type: p.mimeType,
+    p_byte_size: p.byteSize,
+    p_sha256: p.sha256,
+  });
+  if (error) return fail(error);
+  const reg = data as { id: string; path: string };
+  const { createAdminClient } = await import('@/lib/supabase/admin');
+  const signed = await createAdminClient()
+    .storage.from('guideline-files')
+    .createSignedUploadUrl(reg.path);
+  if (signed.error) return { ok: false, message: 'The upload could not be prepared. Try again.' };
+  return { ok: true, data: { id: reg.id, signedUrl: signed.data.signedUrl } };
+}
+
+export async function confirmGuidelineFile(id: string, programId: string): Promise<ActionResult> {
+  if (!uuid.safeParse(id).success) return { ok: false, message: 'Some values are not valid.' };
+  const { error } = await (await loose()).rpc('confirm_guideline_file', { p_file: id });
+  if (error) return fail(error);
+  refresh(programId);
+  return { ok: true, data: undefined };
+}
+
+export async function removeGuidelineFile(fd: FormData): Promise<ActionResult> {
+  const { error } = await (await loose()).rpc('remove_guideline_file', { p_file: text(fd, 'id') });
+  if (error) return fail(error);
+  refresh(text(fd, 'programId'));
+  return { ok: true, data: undefined };
+}
