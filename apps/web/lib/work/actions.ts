@@ -205,6 +205,30 @@ export async function startEvidenceUpload(
   return { ok: true, data: { evidenceId: row.evidence_id, signedUrl: signed.data.signedUrl } };
 }
 
+/**
+ * Where a photo was taken (spec: Evidence capture, location with consent). The database stores it
+ * only while the program requires it and the manufacturer consented; otherwise it refuses.
+ */
+export async function recordEvidenceLocation(
+  evidenceId: string,
+  location: { latitude: number; longitude: number; accuracy: number | null },
+): Promise<ActionResult<null>> {
+  const parsed = z
+    .object({
+      latitude: z.number().min(-90).max(90),
+      longitude: z.number().min(-180).max(180),
+      accuracy: z.number().min(0).nullable(),
+    })
+    .safeParse(location);
+  if (!uuid.safeParse(evidenceId).success || !parsed.success) return invalid();
+  return rpc<null>('record_evidence_location', {
+    p_evidence: evidenceId,
+    p_latitude: parsed.data.latitude,
+    p_longitude: parsed.data.longitude,
+    p_accuracy_m: parsed.data.accuracy,
+  });
+}
+
 export async function confirmEvidence(evidenceId: string): Promise<ActionResult<string>> {
   if (!uuid.safeParse(evidenceId).success) return invalid();
   return rpc<string>('confirm_evidence', { p_evidence: evidenceId });

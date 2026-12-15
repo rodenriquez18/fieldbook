@@ -57,6 +57,12 @@ export default async function SamplePage({
     .eq('id', id)
     .maybeSingle();
   if (!sample) notFound();
+  // Photo location only where the program requires it and the company consented (spec: Evidence
+  // capture); the database answers false to anyone who doesn't record on this run.
+  const { data: withLocationData } = await supabase.rpc('run_location_wanted', {
+    p_run: sample.run_id,
+  });
+  const withLocation = withLocationData === true;
   // EC-19: who may extend an observation (the database checks the company too).
   const canExtend =
     isDatafieldAdmin(user) ||
@@ -241,6 +247,7 @@ export default async function SamplePage({
                   runId={sample.run_id}
                   sampleId={sample.id}
                   photoProtocol={sample.runs?.protocol_versions?.photo_protocol ?? ''}
+                  withLocation={withLocation}
                   due={format.dateTime(new Date(q.due_at), {
                     dateStyle: 'medium',
                     timeStyle: 'short',
@@ -266,6 +273,7 @@ export default async function SamplePage({
                   variables={formVars}
                   photoRequired={open.observation_templates?.photo_required ?? false}
                   photoProtocol={sample.runs?.protocol_versions?.photo_protocol ?? ''}
+                  withLocation={withLocation}
                 />
               </GuidelinesGate>
             ) : (
@@ -302,6 +310,7 @@ export default async function SamplePage({
                   variables={unscheduledVars}
                   photoRequired={false}
                   photoProtocol={sample.runs?.protocol_versions?.photo_protocol ?? ''}
+                  withLocation={withLocation}
                 />
               </GuidelinesGate>
             </UnscheduledCheck>

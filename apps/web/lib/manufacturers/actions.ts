@@ -168,6 +168,19 @@ export async function signOffSafety(fd: FormData): Promise<ActionResult> {
   );
 }
 
+/** Photo location consent (spec: Evidence capture): the company owner gives or withdraws it. */
+export async function setLocationConsent(fd: FormData): Promise<ActionResult> {
+  const id = text(fd, 'assignmentId');
+  if (!uuid.safeParse(id).success) return invalid();
+  return done(
+    await call('set_location_consent', {
+      p_assignment: id,
+      p_consent: text(fd, 'consent') === 'true',
+    }),
+    '/company',
+  );
+}
+
 /** "Request a field": a manufacturer proposes a field; Datafield designers decide. */
 export async function requestField(fd: FormData): Promise<ActionResult<string>> {
   const program = text(fd, 'programId');

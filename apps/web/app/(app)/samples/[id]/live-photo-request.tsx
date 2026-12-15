@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useState, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
 import { Camera } from '@/components/work/camera';
-import { confirmEvidence, startEvidenceUpload } from '@/lib/work/actions';
+import { confirmEvidence, recordEvidenceLocation, startEvidenceUpload } from '@/lib/work/actions';
 import type { OutboxPhoto } from '@/lib/work/outbox';
 import { answerEvidenceRequest } from '@/lib/work/review-actions';
 
@@ -21,12 +21,14 @@ export function LivePhotoRequest({
   sampleId,
   photoProtocol,
   due,
+  withLocation = false,
 }: {
   request: { id: string; code: string };
   runId: string;
   sampleId: string;
   photoProtocol: string;
   due: string;
+  withLocation?: boolean;
 }) {
   const t = useTranslations('Work.sample.livePhoto');
   const router = useRouter();
@@ -66,6 +68,7 @@ export function LivePhotoRequest({
         setMessage({ ok: false, text: started.message });
         return;
       }
+      if (photo.location) await recordEvidenceLocation(started.data.evidenceId, photo.location);
       const put = await fetch(started.data.signedUrl, {
         method: 'PUT',
         headers: { 'content-type': photo.mimeType, 'x-upsert': 'false' },
@@ -97,7 +100,7 @@ export function LivePhotoRequest({
         <span className="sr-only">{t('codeLabel')} </span>
         {request.code}
       </p>
-      <Camera onPhoto={setPhoto} protocol={photoProtocol} />
+      <Camera onPhoto={setPhoto} protocol={photoProtocol} withLocation={withLocation} />
       {message && (
         <p
           role={message.ok ? 'status' : 'alert'}

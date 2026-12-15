@@ -2,6 +2,7 @@
 
 import {
   confirmEvidence,
+  recordEvidenceLocation,
   recordUnscheduledObservation,
   startEvidenceUpload,
   submitObservation,
@@ -28,6 +29,8 @@ export interface OutboxPhoto {
   readonly capturedAt: string;
   readonly captureSessionId: string;
   readonly device: string;
+  /** Where it was taken, only when the program requires it and the company consented. */
+  readonly location?: { latitude: number; longitude: number; accuracy: number | null } | null;
 }
 
 export interface OutboxItem {
@@ -149,6 +152,8 @@ export async function send(
       if (!started.ok) return { ok: false, retry: false, message: started.message };
       item.evidenceId = started.data.evidenceId;
       await outbox.put(userId, item);
+      // Best effort: a refusal (consent withdrawn meanwhile) leaves the photo flagged, not lost.
+      if (p.location) await recordEvidenceLocation(started.data.evidenceId, p.location);
       if (!item.uploaded) {
         await upload(started.data.signedUrl, p, onProgress);
         item.uploaded = true;

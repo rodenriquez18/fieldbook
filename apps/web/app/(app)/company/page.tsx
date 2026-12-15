@@ -12,6 +12,7 @@ import {
   recordDeviceCheck,
   requestField,
   saveCapabilities,
+  setLocationConsent,
   saveEquipment,
   signOffSafety,
 } from '@/lib/manufacturers/actions';
@@ -83,7 +84,7 @@ export default async function CompanyPage() {
       .order('oldest_saved_at'),
     supabase
       .from('assignments')
-      .select('program_id, programs ( code, name )')
+      .select('id, program_id, location_consent_at, programs ( code, name, require_location )')
       .eq('organization_id', org),
     supabase
       .from('field_requests')
@@ -219,6 +220,52 @@ export default async function CompanyPage() {
             })
           )}
         </section>
+
+        {(assigned ?? []).some((a) => a.programs?.require_location) && (
+          <section aria-labelledby="photo-location" className="flex flex-col gap-3">
+            <h2 id="photo-location" className="text-title font-semibold">
+              {t('location.title')}
+            </h2>
+            <p className="text-body text-ink-muted">{t('location.intro')}</p>
+            <ul className="flex flex-col gap-2">
+              {(assigned ?? [])
+                .filter((a) => a.programs?.require_location)
+                .map((a) => (
+                  <li
+                    key={a.id}
+                    className="flex flex-col gap-2 rounded-md border border-rule bg-surface p-3"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-body font-medium">
+                        {a.programs?.code} · {a.programs?.name}
+                      </span>
+                      <Badge tone={a.location_consent_at ? 'ok' : 'warn'}>
+                        {a.location_consent_at ? t('location.given') : t('location.notGiven')}
+                      </Badge>
+                    </div>
+                    {company.roles.includes('company_owner') ? (
+                      <ActionForm
+                        action={setLocationConsent}
+                        submitLabel={
+                          a.location_consent_at ? t('location.withdraw') : t('location.consent')
+                        }
+                        variant={a.location_consent_at ? 'secondary' : 'primary'}
+                      >
+                        <Hidden
+                          values={{
+                            assignmentId: a.id,
+                            consent: a.location_consent_at ? 'false' : 'true',
+                          }}
+                        />
+                      </ActionForm>
+                    ) : (
+                      <p className="text-dense text-ink-muted">{t('location.ownerOnly')}</p>
+                    )}
+                  </li>
+                ))}
+            </ul>
+          </section>
+        )}
 
         <section aria-labelledby="field-requests" className="flex flex-col gap-3">
           <h2 id="field-requests" className="text-title font-semibold">
