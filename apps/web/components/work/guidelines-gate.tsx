@@ -4,6 +4,7 @@ import { ActionForm } from '@/components/design/action-form';
 import { Hidden } from '@/components/design/inputs';
 import { acknowledgeGuidelines } from '@/lib/design/actions';
 import { createClient } from '@/lib/supabase/server';
+import { GuidelineFiles } from './guideline-files';
 
 /**
  * Guidelines first (spec: Guidelines): before their first task on a protocol version an operator
@@ -20,7 +21,7 @@ export async function GuidelinesGate({
   children: ReactNode;
 }) {
   const supabase = await createClient();
-  const [{ data: guides }, { data: ack }] = await Promise.all([
+  const [{ data: guides }, { data: ack }, { data: files }] = await Promise.all([
     supabase
       .from('guidelines')
       .select('id, kind, body')
@@ -33,8 +34,14 @@ export async function GuidelinesGate({
       .eq('protocol_version_id', versionId)
       .eq('user_id', userId)
       .maybeSingle(),
+    supabase
+      .from('guideline_files')
+      .select('id, kind, caption, file_name, received_at')
+      .eq('protocol_version_id', versionId)
+      .order('kind')
+      .order('sort_order'),
   ]);
-  if ((guides ?? []).length === 0 || ack) return <>{children}</>;
+  if (((guides ?? []).length === 0 && (files ?? []).length === 0) || ack) return <>{children}</>;
   const t = await getTranslations('Work.guidelines');
   const d = await getTranslations('Design');
   return (
@@ -54,6 +61,7 @@ export async function GuidelinesGate({
           </li>
         ))}
       </ul>
+      <GuidelineFiles files={files ?? []} />
       <ActionForm
         action={acknowledgeGuidelines}
         submitLabel={t('acknowledge')}

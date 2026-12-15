@@ -6,6 +6,7 @@ import { ProductionForm } from '../../../runs/[id]/production-form';
 import { ObservationForm } from '../../../samples/[id]/observation-form';
 import { requireActiveUser } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
+import { GuidelineFiles } from '@/components/work/guideline-files';
 import { FORM_VARIABLE_COLUMNS, toFormVariable } from '@/lib/work/form-variables';
 
 /**
@@ -33,29 +34,36 @@ export default async function PreviewPage({ params }: { params: Promise<{ id: st
     .limit(1)
     .maybeSingle();
   if (!version) notFound();
-  const [{ data: vars }, { data: conds }, { data: tmpls }, { data: guides }] = await Promise.all([
-    supabase
-      .from('variables')
-      .select(FORM_VARIABLE_COLUMNS)
-      .eq('protocol_version_id', version.id)
-      .order('sort_order'),
-    supabase
-      .from('design_conditions')
-      .select('code, label, targets')
-      .eq('protocol_version_id', version.id)
-      .order('code')
-      .limit(1),
-    supabase
-      .from('observation_templates')
-      .select('day_offset, variable_keys, photo_required')
-      .eq('protocol_version_id', version.id)
-      .order('day_offset'),
-    supabase
-      .from('guidelines')
-      .select('kind, body')
-      .eq('protocol_version_id', version.id)
-      .order('kind'),
-  ]);
+  const [{ data: vars }, { data: conds }, { data: tmpls }, { data: guides }, { data: guideFiles }] =
+    await Promise.all([
+      supabase
+        .from('variables')
+        .select(FORM_VARIABLE_COLUMNS)
+        .eq('protocol_version_id', version.id)
+        .order('sort_order'),
+      supabase
+        .from('design_conditions')
+        .select('code, label, targets')
+        .eq('protocol_version_id', version.id)
+        .order('code')
+        .limit(1),
+      supabase
+        .from('observation_templates')
+        .select('day_offset, variable_keys, photo_required')
+        .eq('protocol_version_id', version.id)
+        .order('day_offset'),
+      supabase
+        .from('guidelines')
+        .select('kind, body')
+        .eq('protocol_version_id', version.id)
+        .order('kind'),
+      supabase
+        .from('guideline_files')
+        .select('id, kind, caption, file_name, received_at')
+        .eq('protocol_version_id', version.id)
+        .order('kind')
+        .order('sort_order'),
+    ]);
   const condition = conds?.[0];
   const targets = (condition?.targets ?? {}) as Record<string, unknown>;
   const production = (vars ?? [])
@@ -82,7 +90,7 @@ export default async function PreviewPage({ params }: { params: Promise<{ id: st
               {t('previewCondition', { code: condition.code, label: condition.label })}
             </p>
           )}
-          {(guides ?? []).length > 0 && (
+          {((guides ?? []).length > 0 || (guideFiles ?? []).length > 0) && (
             <details className="rounded-sm border border-rule p-2 text-dense">
               <summary>{t('guidelines')}</summary>
               {(guides ?? []).map((g) => (
@@ -90,6 +98,9 @@ export default async function PreviewPage({ params }: { params: Promise<{ id: st
                   <strong>{t(`guidelineKinds.${g.kind}`)}:</strong> {g.body}
                 </p>
               ))}
+              <div className="mt-2">
+                <GuidelineFiles files={guideFiles ?? []} />
+              </div>
             </details>
           )}
           <ProductionForm runId={program.id} variables={production} preview />

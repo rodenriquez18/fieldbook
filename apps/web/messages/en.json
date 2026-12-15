@@ -1164,6 +1164,29 @@
         "accepted": "Accepted",
         "declined": "Declined"
       }
+    },
+    "guidelineFiles": {
+      "title": "Attachments and example photos",
+      "help": "PDF attachments (for example the full procedure) and photos showing a good and a bad picture for the photography protocol. Operators see them with the guidelines.",
+      "kind": "Type",
+      "caption": "Caption",
+      "filePdf": "PDF file (up to 20 MB)",
+      "filePhoto": "Photo (JPEG or PNG, up to 20 MB)",
+      "add": "Add file",
+      "uploading": "Uploading…",
+      "chooseFile": "Choose a file first.",
+      "uploadFailed": "The upload didn't finish. Check the connection and try again.",
+      "pdf": "PDF",
+      "notArrived": "Upload not finished",
+      "kinds": {
+        "attachment": "PDF attachment",
+        "good_example": "Good example",
+        "bad_example": "Bad example"
+      },
+      "marks": {
+        "good_example": "✓ Good:",
+        "bad_example": "✗ Bad:"
+      }
     }
   },
   "Approvals": {
