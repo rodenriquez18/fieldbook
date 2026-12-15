@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { PageHeader } from '@/components/shell/page-header';
 import { SignOutButton } from '@/components/work/sign-out-button';
 import { isDatafieldAdmin } from '@/lib/auth/permissions';
+import { canDesign, datafieldRoles } from '@/lib/work/staff';
 import { requireActiveUser } from '@/lib/auth/session';
 
 export default async function AccountPage() {
@@ -30,6 +31,11 @@ export default async function AccountPage() {
         {isDatafieldAdmin(user) && (
           <Link href="/jobs" className="text-body text-accent underline">
             {t('jobs')}
+          </Link>
+        )}
+        {(isDatafieldAdmin(user) || canDesign(datafieldRoles(user))) && (
+          <Link href="/approved-equipment" className="text-body text-accent underline">
+            {t('approvedEquipment')}
           </Link>
         )}
         <Link href="/guide" className="text-body text-accent underline">

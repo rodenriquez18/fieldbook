@@ -313,6 +313,45 @@ export type Database = {
           },
         ];
       };
+      approved_equipment: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          model: string;
+          name: string;
+          notes: string;
+          retired_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          model?: string;
+          name: string;
+          notes?: string;
+          retired_at?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          model?: string;
+          name?: string;
+          notes?: string;
+          retired_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'approved_equipment_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       archive_events: {
         Row: {
           created_at: string;
@@ -1444,6 +1483,7 @@ export type Database = {
       };
       equipment: {
         Row: {
+          approved_equipment_id: string | null;
           calibration_certificate: string;
           calibration_valid_until: string | null;
           capacity: string;
@@ -1454,6 +1494,7 @@ export type Database = {
           model: string;
           name: string;
           organization_id: string;
+          owner: Database['public']['Enums']['equipment_owner'];
           precision: string;
           retired_at: string | null;
           serial_number: string;
@@ -1461,6 +1502,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          approved_equipment_id?: string | null;
           calibration_certificate?: string;
           calibration_valid_until?: string | null;
           capacity?: string;
@@ -1471,12 +1513,14 @@ export type Database = {
           model?: string;
           name: string;
           organization_id: string;
+          owner?: Database['public']['Enums']['equipment_owner'];
           precision?: string;
           retired_at?: string | null;
           serial_number?: string;
           updated_at?: string;
         };
         Update: {
+          approved_equipment_id?: string | null;
           calibration_certificate?: string;
           calibration_valid_until?: string | null;
           capacity?: string;
@@ -1487,12 +1531,20 @@ export type Database = {
           model?: string;
           name?: string;
           organization_id?: string;
+          owner?: Database['public']['Enums']['equipment_owner'];
           precision?: string;
           retired_at?: string | null;
           serial_number?: string;
           updated_at?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: 'equipment_approved_equipment_id_fkey';
+            columns: ['approved_equipment_id'];
+            isOneToOne: false;
+            referencedRelation: 'approved_equipment';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'equipment_created_by_fkey';
             columns: ['created_by'];
@@ -1505,6 +1557,58 @@ export type Database = {
             columns: ['organization_id'];
             isOneToOne: false;
             referencedRelation: 'organizations';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      equipment_constraints: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          equipment_id: string;
+          id: string;
+          max_value: number | null;
+          min_value: number | null;
+          note: string;
+          parameter: string;
+          unit: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          equipment_id: string;
+          id?: string;
+          max_value?: number | null;
+          min_value?: number | null;
+          note?: string;
+          parameter: string;
+          unit?: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          equipment_id?: string;
+          id?: string;
+          max_value?: number | null;
+          min_value?: number | null;
+          note?: string;
+          parameter?: string;
+          unit?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'equipment_constraints_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'equipment_constraints_equipment_id_fkey';
+            columns: ['equipment_id'];
+            isOneToOne: false;
+            referencedRelation: 'equipment';
             referencedColumns: ['id'];
           },
         ];
@@ -2910,6 +3014,55 @@ export type Database = {
             columns: ['run_id'];
             isOneToOne: false;
             referencedRelation: 'runs';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      maintenance_logs: {
+        Row: {
+          description: string;
+          equipment_id: string;
+          id: string;
+          kind: Database['public']['Enums']['maintenance_kind'];
+          performed_by: string;
+          performed_on: string;
+          recorded_at: string;
+          recorded_by: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          description: string;
+          equipment_id: string;
+          id?: string;
+          kind: Database['public']['Enums']['maintenance_kind'];
+          performed_by?: string;
+          performed_on: string;
+          recorded_at?: string;
+          recorded_by: string;
+        };
+        Update: {
+          description?: string;
+          equipment_id?: string;
+          id?: string;
+          kind?: Database['public']['Enums']['maintenance_kind'];
+          performed_by?: string;
+          performed_on?: string;
+          recorded_at?: string;
+          recorded_by?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'maintenance_logs_equipment_id_fkey';
+            columns: ['equipment_id'];
+            isOneToOne: false;
+            referencedRelation: 'equipment';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'maintenance_logs_recorded_by_fkey';
+            columns: ['recorded_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
             referencedColumns: ['id'];
           },
         ];
@@ -5489,6 +5642,7 @@ export type Database = {
         };
         Returns: string;
       };
+      add_equipment_constraint: { Args: { p: Json; p_equipment: string }; Returns: string };
       add_expert_annotation: {
         Args: {
           p_alternatives?: string;
@@ -5880,6 +6034,7 @@ export type Database = {
       };
       record_job_effect: { Args: { p_effect: string; p_job: string }; Returns: boolean };
       record_label_print: { Args: { p_reason?: string; p_run: string }; Returns: boolean };
+      record_maintenance: { Args: { p: Json; p_equipment: string }; Returns: string };
       record_notification: {
         Args: {
           p_notification: string;
@@ -6040,6 +6195,7 @@ export type Database = {
         };
         Returns: string;
       };
+      remove_equipment_constraint: { Args: { p_constraint: string }; Returns: undefined };
       remove_guideline_file: { Args: { p_file: string }; Returns: undefined };
       report_incident: {
         Args: {
@@ -6118,6 +6274,7 @@ export type Database = {
         }[];
       };
       save_agreement_template: { Args: { p_body: string; p_name: string }; Returns: string };
+      save_approved_equipment: { Args: { p: Json; p_id: string }; Returns: string };
       save_capabilities: { Args: { p: Json; p_org: string }; Returns: string };
       save_equipment: { Args: { p: Json; p_id: string; p_org: string }; Returns: string };
       save_expert_profile: { Args: { p: Json; p_user: string }; Returns: undefined };
@@ -6141,6 +6298,14 @@ export type Database = {
       };
       second_approve_payment: { Args: { p_payment: string }; Returns: undefined };
       set_earnings_visibility: { Args: { p_org: string; p_visible: boolean }; Returns: undefined };
+      set_equipment_register: {
+        Args: {
+          p_approved: string;
+          p_equipment: string;
+          p_owner: Database['public']['Enums']['equipment_owner'];
+        };
+        Returns: undefined;
+      };
       set_location_consent: {
         Args: { p_assignment: string; p_consent: boolean };
         Returns: undefined;
@@ -6258,6 +6423,7 @@ export type Database = {
         'draft' | 'pending_review' | 'needs_correction' | 'verified' | 'incomplete' | 'invalid';
       dispute_status: 'open' | 'upheld' | 'rejected';
       drive_copy_status: 'pending' | 'copied' | 'failed' | 'not_configured';
+      equipment_owner: 'partner' | 'tenkara';
       escalation_status: 'pending' | 'approved' | 'rejected';
       evidence_kind: 'photo' | 'video';
       evidence_request_status: 'requested' | 'answered' | 'expired';
@@ -6277,6 +6443,7 @@ export type Database = {
         | 'void'
         | 'reversal'
         | 'variance';
+      maintenance_kind: 'preventive' | 'repair' | 'inspection' | 'cleaning';
       membership_status: 'active' | 'disabled';
       notification_channel: 'review' | 'payments' | 'demo';
       notification_status: 'pending' | 'sent' | 'not_configured';
@@ -6491,6 +6658,7 @@ export const Constants = {
       ],
       dispute_status: ['open', 'upheld', 'rejected'],
       drive_copy_status: ['pending', 'copied', 'failed', 'not_configured'],
+      equipment_owner: ['partner', 'tenkara'],
       escalation_status: ['pending', 'approved', 'rejected'],
       evidence_kind: ['photo', 'video'],
       evidence_request_status: ['requested', 'answered', 'expired'],
@@ -6511,6 +6679,7 @@ export const Constants = {
         'reversal',
         'variance',
       ],
+      maintenance_kind: ['preventive', 'repair', 'inspection', 'cleaning'],
       membership_status: ['active', 'disabled'],
       notification_channel: ['review', 'payments', 'demo'],
       notification_status: ['pending', 'sent', 'not_configured'],

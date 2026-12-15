@@ -432,3 +432,98 @@ export async function confirmCalibrationCertificate(
   if (r.ok) revalidatePath('/company');
   return r;
 }
+
+// ---------------------------------------------------------------------------
+// Equipment register (decision 0006): ownership, approved list, constraints, maintenance.
+// ---------------------------------------------------------------------------
+const equipmentPath = (fd: FormData) => `/equipment/${text(fd, 'equipmentId')}`;
+
+export async function setEquipmentRegister(fd: FormData): Promise<ActionResult> {
+  const id = text(fd, 'equipmentId');
+  const approved = text(fd, 'approvedId');
+  const owner = z.enum(['partner', 'tenkara']).safeParse(text(fd, 'owner'));
+  if (
+    !uuid.safeParse(id).success ||
+    !owner.success ||
+    (approved && !uuid.safeParse(approved).success)
+  )
+    return invalid();
+  return done(
+    await call('set_equipment_register', {
+      p_equipment: id,
+      p_owner: owner.data,
+      p_approved: approved || null,
+    }),
+    equipmentPath(fd),
+    '/company',
+  );
+}
+
+export async function addEquipmentConstraint(fd: FormData): Promise<ActionResult<string>> {
+  const id = text(fd, 'equipmentId');
+  if (!uuid.safeParse(id).success) return invalid();
+  const num = (k: string) => {
+    const v = text(fd, k).replace(',', '.');
+    return v === '' || Number.isFinite(Number(v)) ? v : null;
+  };
+  const min = num('min_value');
+  const max = num('max_value');
+  if (min === null || max === null) return invalid('Limits are numbers, for example 5 or 50.5.');
+  if (!text(fd, 'parameter'))
+    return invalid('Name what the limit is about, for example batch size.');
+  return done(
+    await call<string>('add_equipment_constraint', {
+      p_equipment: id,
+      p: {
+        parameter: text(fd, 'parameter'),
+        unit: text(fd, 'unit'),
+        min_value: min,
+        max_value: max,
+        note: text(fd, 'note'),
+      },
+    }),
+    equipmentPath(fd),
+  );
+}
+
+export async function removeEquipmentConstraint(fd: FormData): Promise<ActionResult> {
+  const id = text(fd, 'constraintId');
+  if (!uuid.safeParse(id).success) return invalid();
+  return done(await call('remove_equipment_constraint', { p_constraint: id }), equipmentPath(fd));
+}
+
+export async function recordMaintenance(fd: FormData): Promise<ActionResult<string>> {
+  const id = text(fd, 'equipmentId');
+  const kind = z
+    .enum(['preventive', 'repair', 'inspection', 'cleaning'])
+    .safeParse(text(fd, 'kind'));
+  if (!uuid.safeParse(id).success || !kind.success) return invalid();
+  if (!text(fd, 'description')) return invalid('Say what was done.');
+  return done(
+    await call<string>('record_maintenance', {
+      p_equipment: id,
+      p: {
+        performed_on: text(fd, 'performed_on'),
+        kind: kind.data,
+        description: text(fd, 'description'),
+        performed_by: text(fd, 'performed_by'),
+      },
+    }),
+    equipmentPath(fd),
+  );
+}
+
+export async function saveApprovedEquipment(fd: FormData): Promise<ActionResult<string>> {
+  const id = text(fd, 'approvedId');
+  if (id && !uuid.safeParse(id).success) return invalid();
+  if (!id && !text(fd, 'name')) return invalid('Name the equipment.');
+  return done(
+    await call<string>('save_approved_equipment', {
+      p_id: id || null,
+      p: id
+        ? { retired: fd.get('retired') === 'true' }
+        : { name: text(fd, 'name'), model: text(fd, 'model'), notes: text(fd, 'notes') },
+    }),
+    '/approved-equipment',
+  );
+}
