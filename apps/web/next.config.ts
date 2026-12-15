@@ -17,10 +17,11 @@ export const SECURITY_HEADERS = [
   // Same-origin only: a sign-in link or signed file URL never leaks to another site.
   { key: 'Referrer-Policy', value: 'same-origin' },
   { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },
-  // The in-app camera needs camera access for Fieldbook itself; nothing else is used.
+  // Fieldbook itself uses the camera, and location where a program asks for it (with consent);
+  // nothing else is used, and no embedded page gets either.
   {
     key: 'Permissions-Policy',
-    value: 'camera=(self), microphone=(), geolocation=(), payment=(), usb=()',
+    value: 'camera=(self), microphone=(), geolocation=(self), payment=(), usb=()',
   },
 ] as const;
 

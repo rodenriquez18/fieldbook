@@ -21,6 +21,9 @@ export function Scanner({ expected }: { expected?: { id: string; code: string } 
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const busy = useRef(false);
+  // Each press of "Start camera" starts one camera session. The session must not depend on the
+  // camera state: turning "on" would otherwise end the session and stop the camera it just opened.
+  const [session, setSession] = useState(0);
 
   function open(code: string, method: 'camera' | 'typed') {
     if (busy.current) return;
@@ -36,8 +39,12 @@ export function Scanner({ expected }: { expected?: { id: string; code: string } 
     });
   }
 
+  // The latest open(), so a scan uses the current props without restarting the camera.
+  const openRef = useRef(open);
+  openRef.current = open;
+
   useEffect(() => {
-    if (camera !== 'starting') return;
+    if (session === 0) return;
     let stream: MediaStream | null = null;
     let frame = 0;
     let stopped = false;
@@ -53,7 +60,7 @@ export function Scanner({ expected }: { expected?: { id: string; code: string } 
         ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
         const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
         const found = jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
-        if (found?.data) open(found.data, 'camera');
+        if (found?.data) openRef.current(found.data, 'camera');
       }
       frame = window.setTimeout(tick, 250);
     };
@@ -65,18 +72,23 @@ export function Scanner({ expected }: { expected?: { id: string; code: string } 
           video.current.srcObject = s;
           void video.current.play();
         }
+        if (stopped) {
+          s.getTracks().forEach((tr) => tr.stop());
+          return;
+        }
         setCamera('on');
         tick();
       })
-      .catch(() => setCamera('denied'));
+      .catch(() => {
+        if (!stopped) setCamera('denied');
+      });
     if (!navigator.mediaDevices) setCamera('denied');
     return () => {
       stopped = true;
       window.clearTimeout(frame);
       stream?.getTracks().forEach((tr) => tr.stop());
     };
-    // Started once per "start camera"; open() is read through a ref-guarded call, so no restart.
-  }, [camera === 'starting']);
+  }, [session]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -89,7 +101,13 @@ export function Scanner({ expected }: { expected?: { id: string; code: string } 
         {camera === 'off' && (
           <>
             <p className="text-body text-ink-muted">{t('explain')}</p>
-            <Button type="button" onClick={() => setCamera('starting')}>
+            <Button
+              type="button"
+              onClick={() => {
+                setCamera('starting');
+                setSession((n) => n + 1);
+              }}
+            >
               {t('startCamera')}
             </Button>
           </>
