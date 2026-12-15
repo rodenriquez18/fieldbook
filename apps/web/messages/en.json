@@ -2019,6 +2019,32 @@
       "name": "Equipment",
       "model": "Model",
       "notes": "Notes"
+    },
+    "documents": {
+      "heading": "Manuals and qualification (IQ, OQ, PQ)",
+      "help": "The operating manual and the installation, operational and performance qualification records for this machine. Add a newer document when one changes; earlier ones stay on file.",
+      "onFile": "{kind} on file",
+      "missing": "{kind} missing",
+      "short": {
+        "iq": "IQ",
+        "oq": "OQ",
+        "pq": "PQ"
+      },
+      "kind": {
+        "manual": "Manual",
+        "iq": "Installation qualification (IQ)",
+        "oq": "Operational qualification (OQ)",
+        "pq": "Performance qualification (PQ)",
+        "other": "Other"
+      },
+      "kindLabel": "Document",
+      "title": "Title",
+      "performedOn": "Done on",
+      "file": "File (PDF, JPEG or PNG, up to 50 MB)",
+      "add": "Add document",
+      "uploading": "Uploading…",
+      "chooseFile": "Choose a file first.",
+      "uploadFailed": "The upload didn't finish. Check the connection and try again."
     }
   },
   "Compliance": {
