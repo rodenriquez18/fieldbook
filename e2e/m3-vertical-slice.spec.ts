@@ -16,6 +16,8 @@ import { captureReviewScreenshots } from './support/screenshots';
  * simulation ledger only → Dataset Studio builds a synthetic release that includes the failed run,
  * and rebuilding it gives the same checksums.
  * QA-005: a failed experiment with complete evidence is verifiable, payable (simulated) and exported.
+ * This is also the Gate 1 demo script, run on all four devices; the evaluation file shows the locked
+ * prediction ("no blistering by day 30") against the verified outcome (Failed).
  */
 
 test.describe.configure({ mode: 'serial' });
@@ -35,6 +37,22 @@ async function scanTyped(page: Page, code: string) {
   await expect(page).toHaveURL(/\/samples\/[0-9a-f-]+\?scan=typed/);
 }
 
+/** A distinct synthetic panel photo per day (so no two observations share a photo). */
+async function panelPhoto(page: Page, day: number): Promise<Buffer> {
+  const b64 = await page.evaluate((d) => {
+    const c = document.createElement('canvas');
+    c.width = 1800;
+    c.height = 1200;
+    const x = c.getContext('2d') as CanvasRenderingContext2D;
+    x.fillStyle = `rgb(${120 + d * 3}, 130, 140)`;
+    x.fillRect(0, 0, 1800, 1200);
+    x.fillStyle = '#d8d8d8';
+    for (let i = 0; i < 18; i++) x.fillRect(i * 100, ((i + d) % 2) * 600, 100, 600);
+    return c.toDataURL('image/jpeg', 0.9).split(',')[1] ?? '';
+  }, day);
+  return Buffer.from(b64, 'base64');
+}
+
 async function observe(
   page: Page,
   day: number,
@@ -48,12 +66,27 @@ async function observe(
   await page.getByLabel('Blistering density').fill(values.density);
   if (values.adhesion !== undefined) await page.getByLabel('Adhesion rating').fill(values.adhesion);
   await page.getByLabel('Gloss change').fill(values.gloss);
-  // In-app camera (Chromium's fake camera). Its small test frame fails the size check, so the photo
-  // is kept with a reason, which is flagged for review: the rule working as designed.
+  // In-app camera: Chromium's fake camera. WebKit (iPhone, iPad) has no camera in tests, so the app
+  // offers its fallback: pick a photo, which is kept and flagged as taken outside the in-app camera.
   await page.getByRole('button', { name: 'Open camera' }).click();
-  await page.getByRole('button', { name: 'Take photo' }).click();
+  const take = page.getByRole('button', { name: 'Take photo' });
+  const unavailable = page.getByText('The camera is not available.', { exact: false });
+  await expect(take.or(unavailable)).toBeVisible();
+  if (await take.isVisible()) await take.click();
+  else
+    await page
+      .getByLabel(/The camera is not available/)
+      .setInputFiles({
+        name: `day${day}.jpg`,
+        mimeType: 'image/jpeg',
+        buffer: await panelPhoto(page, day),
+      });
   // Wait for the quality check to finish, then keep a failing frame with a reason (flagged).
-  await expect(page.getByText(/Photo quality is fine|Keep this photo anyway/)).toBeVisible();
+  await expect(
+    page
+      .getByText(/Photo quality is fine|Keep this photo anyway|Taken outside the in-app camera/)
+      .first(),
+  ).toBeVisible();
   const reason = page.getByLabel(/Keep this photo anyway/);
   if (await reason.isVisible()) await reason.fill('Test camera: small synthetic frame');
   await page.getByRole('button', { name: 'Submit observation' }).click();
@@ -63,11 +96,6 @@ async function observe(
 }
 
 test.describe('M3 vertical slice: synthetic Program 000', () => {
-  test.skip(
-    ({ browserName }) => browserName !== 'chromium',
-    'M3 exit runs on Desktop and Pixel 7 (Chromium fake camera); the WebKit camera fallback is M7',
-  );
-
   let program: SliceProgram;
   let owner: { email: string };
   let operator: { email: string };
@@ -241,6 +269,18 @@ test.describe('M3 vertical slice: synthetic Program 000', () => {
     );
     const readme = await (await des.request.get(`/releases/${releaseId}/files/README.md`)).text();
     expect(readme).toContain('SYNTHETIC DEMO DATA');
+    // Demo script: the evaluation file shows the locked prediction ("no blistering by day 30")
+    // against the verified outcome (Failed).
+    const evaluation = (await (
+      await des.request.get(`/releases/${releaseId}/files/model_predictions.json`)
+    ).json()) as {
+      synthetic: boolean;
+      predictions: { predictions: Record<string, { no_blistering_day_30: boolean }> }[];
+      verified_outcomes_by_condition: Record<string, string[]>;
+    };
+    expect(evaluation.synthetic).toBe(true);
+    expect(evaluation.predictions[0]?.predictions.C2?.no_blistering_day_30).toBe(true);
+    expect(evaluation.verified_outcomes_by_condition.C2).toEqual(['R001: failed']);
 
     // QA-056 / QA-036 baseline: rebuilding from the pinned sources gives the same manifest.
     const recorded = await db
