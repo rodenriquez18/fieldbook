@@ -2399,6 +2399,79 @@ export type Database = {
           },
         ];
       };
+      inbox_items: {
+        Row: {
+          created_at: string;
+          id: string;
+          kind: string;
+          link: string;
+          organization_id: string;
+          program_code: string | null;
+          ref: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          kind: string;
+          link: string;
+          organization_id: string;
+          program_code?: string | null;
+          ref?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          kind?: string;
+          link?: string;
+          organization_id?: string;
+          program_code?: string | null;
+          ref?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'inbox_items_organization_id_fkey';
+            columns: ['organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'organizations';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      inbox_reads: {
+        Row: {
+          item_id: string;
+          read_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          item_id: string;
+          read_at?: string;
+          user_id: string;
+        };
+        Update: {
+          item_id?: string;
+          read_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'inbox_reads_item_id_fkey';
+            columns: ['item_id'];
+            isOneToOne: false;
+            referencedRelation: 'inbox_items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'inbox_reads_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       incident_evidence: {
         Row: {
           created_at: string;
@@ -5693,6 +5766,7 @@ export type Database = {
         Args: { p_deviation: string; p_reason: string };
         Returns: undefined;
       };
+      mark_inbox_read: { Args: { p_items?: string[] }; Returns: number };
       mark_notice_read: { Args: { p_notice: string }; Returns: undefined };
       my_program_managers: {
         Args: Record<PropertyKey, never>;
@@ -6131,6 +6205,7 @@ export type Database = {
       sweep_calibrations: { Args: Record<PropertyKey, never>; Returns: number };
       sweep_evidence_requests: { Args: Record<PropertyKey, never>; Returns: number };
       sweep_observation_schedule: { Args: Record<PropertyKey, never>; Returns: number };
+      unread_inbox_count: { Args: Record<PropertyKey, never>; Returns: number };
       void_payment_document: { Args: { p_document: string; p_reason: string }; Returns: undefined };
       withdraw_agreement: { Args: { p_agreement: string }; Returns: undefined };
       write_audit_event: {
