@@ -37,7 +37,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
   const { data: run } = await supabase
     .from('runs')
     .select(
-      'id, code, stage, quality_status, expert_status, outcome, proposed_outcome, assigned_to, committed_at, currency, produced_at, production_verified_at, protocol_version_id, program_id, assignments ( organization_id ), programs ( code, name, program_type ), design_conditions ( code, label, targets, formula )',
+      'id, code, stage, quality_status, expert_status, outcome, proposed_outcome, assigned_to, committed_at, currency, produced_at, production_verified_at, closed_early_at, protocol_version_id, program_id, assignments ( organization_id ), programs ( code, name, program_type ), design_conditions ( code, label, targets, formula )',
     )
     .eq('id', id)
     .maybeSingle();
@@ -287,7 +287,13 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
           </p>
         )}
 
-        {run.stage === 'planned' && (
+        {run.closed_early_at && (
+          <p role="status" className="rounded-md border border-warn bg-warn-tint p-4 text-body">
+            {t('closedEarly')}
+          </p>
+        )}
+
+        {run.stage === 'planned' && !run.closed_early_at && (
           <section className="flex flex-col gap-3">
             <h2 className="text-title font-semibold">{t('commitHeading')}</h2>
             {!agreementAccepted ? (
@@ -323,7 +329,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
           </p>
         )}
 
-        {run.stage === 'committed' && (
+        {run.stage === 'committed' && !run.closed_early_at && (
           <section className="flex flex-col gap-3">
             <h2 className="text-title font-semibold">{t('productionHeading')}</h2>
             {paused && (

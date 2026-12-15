@@ -403,6 +403,10 @@ export type Database = {
       };
       assignments: {
         Row: {
+          closed_early_at: string | null;
+          closed_early_by: string | null;
+          closed_early_on: string | null;
+          closed_early_reason: string | null;
           contract_value_minor: number;
           created_at: string;
           id: string;
@@ -416,6 +420,10 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          closed_early_at?: string | null;
+          closed_early_by?: string | null;
+          closed_early_on?: string | null;
+          closed_early_reason?: string | null;
           contract_value_minor: number;
           created_at?: string;
           id?: string;
@@ -428,6 +436,10 @@ export type Database = {
           qualification_id: string;
         };
         Update: {
+          closed_early_at?: string | null;
+          closed_early_by?: string | null;
+          closed_early_on?: string | null;
+          closed_early_reason?: string | null;
           contract_value_minor?: number;
           created_at?: string;
           id?: string;
@@ -440,6 +452,13 @@ export type Database = {
           qualification_id?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: 'assignments_closed_early_by_fkey';
+            columns: ['closed_early_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'assignments_location_consent_by_fkey';
             columns: ['location_consent_by'];
@@ -5500,6 +5519,7 @@ export type Database = {
           agreement_id: string | null;
           assigned_to: string | null;
           assignment_id: string | null;
+          closed_early_at: string | null;
           code: string | null;
           committed_at: string | null;
           committed_by: string | null;
@@ -5532,6 +5552,7 @@ export type Database = {
           agreement_id?: string | null;
           assigned_to?: string | null;
           assignment_id?: string | null;
+          closed_early_at?: string | null;
           code?: never;
           committed_at?: string | null;
           committed_by?: string | null;
@@ -5563,6 +5584,7 @@ export type Database = {
           agreement_id?: string | null;
           assigned_to?: string | null;
           assignment_id?: string | null;
+          closed_early_at?: string | null;
           code?: never;
           committed_at?: string | null;
           committed_by?: string | null;
@@ -6544,6 +6566,10 @@ export type Database = {
           isOneToOne: false;
           isSetofReturn: true;
         };
+      };
+      close_assignment_early: {
+        Args: { p_assignment: string; p_close_on: string; p_reason: string };
+        Returns: Json;
       };
       close_audit: {
         Args: { p_audit: string; p_note: string; p_passed: boolean };

@@ -911,3 +911,21 @@ export async function receiveShipment(fd: FormData): Promise<ActionResult> {
     '/materials',
   );
 }
+
+/** Close one manufacturer's assignment early (spec: Payments > Early close; Rod: rule B). Admin only. */
+export async function closeAssignmentEarly(fd: FormData): Promise<ActionResult> {
+  const id = text(fd, 'assignmentId');
+  const closeOn = text(fd, 'closeOn');
+  if (!uuid.safeParse(id).success || !/^\d{4}-\d{2}-\d{2}$/.test(closeOn)) return invalid();
+  if (!text(fd, 'reason')) return invalid('Give the reason for closing early.');
+  if (fd.get('confirm') !== 'yes') return invalid('Tick the box to confirm.');
+  return done(
+    await call('close_assignment_early', {
+      p_assignment: id,
+      p_close_on: closeOn,
+      p_reason: text(fd, 'reason'),
+    }),
+    `/programs/${text(fd, 'programId')}/manufacturers/${text(fd, 'organizationId')}`,
+    '/company',
+  );
+}

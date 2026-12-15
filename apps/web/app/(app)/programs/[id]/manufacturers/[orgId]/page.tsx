@@ -17,6 +17,7 @@ import {
   generateAgreement,
   requestEscalation,
   setProgramManager,
+  closeAssignmentEarly,
   withdrawAgreement,
 } from '@/lib/manufacturers/actions';
 import { addChecklistItem } from '@/lib/checklist/actions';
@@ -96,7 +97,9 @@ export default async function QualificationPage({
       .limit(1),
     supabase
       .from('assignments')
-      .select('id, program_manager_id, runs ( id, code, stage, currency, terms_version )')
+      .select(
+        'id, program_manager_id, closed_early_on, closed_early_reason, runs ( id, code, stage, currency, terms_version, closed_early_at )',
+      )
       .eq('program_id', id)
       .eq('organization_id', orgId)
       .maybeSingle(),
@@ -450,6 +453,46 @@ export default async function QualificationPage({
                 defaultValue={assignment.program_manager_id ?? ''}
                 options={[{ value: '', label: t('pm.none') }, ...staffOptions]}
               />
+            </ActionForm>
+          </section>
+        )}
+
+        {assignment?.closed_early_on && (
+          <p role="status" className="rounded-md border border-warn bg-warn-tint p-4 text-body">
+            {t('closeEarly.closed', {
+              date: format.dateTime(new Date(`${assignment.closed_early_on}T12:00:00`), {
+                dateStyle: 'medium',
+              }),
+              reason: assignment.closed_early_reason ?? '',
+            })}
+          </p>
+        )}
+        {assignment && admin && !assignment.closed_early_on && (
+          <section aria-labelledby="early-close" className="flex flex-col gap-3">
+            <h2 id="early-close" className="text-title font-semibold">
+              {t('closeEarly.title')}
+            </h2>
+            <p className="text-dense text-ink-muted">{t('closeEarly.help')}</p>
+            <ActionForm
+              action={closeAssignmentEarly}
+              submitLabel={t('closeEarly.submit')}
+              variant="destructive"
+            >
+              <Hidden
+                values={{ programId: id, organizationId: orgId, assignmentId: assignment.id }}
+              />
+              <div className="grid gap-3 md:grid-cols-2">
+                <TextInput
+                  label={t('closeEarly.date')}
+                  name="closeOn"
+                  type="date"
+                  defaultValue={today}
+                  max={today}
+                  required
+                />
+                <TextInput label={t('closeEarly.reason')} name="reason" required />
+              </div>
+              <Check name="confirm" value="yes" label={t('closeEarly.confirm')} />
             </ActionForm>
           </section>
         )}
