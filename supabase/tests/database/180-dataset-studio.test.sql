@@ -13,6 +13,9 @@ create temp table t (name text primary key, id uuid) on commit drop;
 grant select, insert on t to authenticated, anon, service_role;
 \ir ../helpers/slice.psql
 select pg_temp.staff_fixture();
+-- Real-program verification and sign-off are recorded against the expert's profile.
+insert into public.expert_profiles (user_id, qualifications, synthetic)
+  values (pg_temp.id('df_expert'), 'Synthetic test expert', true);
 select pg_temp.slice_fixture('real', '951', 'MFR-951');
 select pg_temp.slice_fixture('real', '952', 'MFR-952');
 select pg_temp.slice_fixture('real', '953', 'MFR-953');

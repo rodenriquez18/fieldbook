@@ -532,15 +532,26 @@ export async function approveVersion(fd: FormData): Promise<ActionResult> {
 
 export async function saveExpertProfile(fd: FormData): Promise<ActionResult> {
   if (!text(fd, 'qualifications')) return { ok: false, message: 'Record the qualifications.' };
-  const { error } = await (await loose()).from('expert_profiles').upsert(
-    {
-      user_id: text(fd, 'userId'),
+  const userId = uuid.safeParse(text(fd, 'userId'));
+  if (!userId.success) return { ok: false, message: 'Choose an expert.' };
+  const years = text(fd, 'years_experience');
+  if (years !== '' && !/^\d{1,2}$/.test(years))
+    return { ok: false, message: 'Years of experience is a whole number from 0 to 80.' };
+  const { error } = await (
+    await loose()
+  ).rpc('save_expert_profile', {
+    p_user: userId.data,
+    p: {
       qualifications: text(fd, 'qualifications'),
       fields: text(fd, 'fields'),
+      degree_or_role: text(fd, 'degree_or_role'),
+      years_experience: years,
+      conflicts: text(fd, 'conflicts'),
+      conflict_organizations: list(fd, 'conflict_organizations').map((c) => c.toUpperCase()),
+      program_types: fd.getAll('program_types').map(String),
       synthetic: fd.get('synthetic') === 'on',
     },
-    { onConflict: 'user_id' },
-  );
+  });
   if (error) return fail(error);
   revalidatePath('/experts');
   return { ok: true, data: undefined };
