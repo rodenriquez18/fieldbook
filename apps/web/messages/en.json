@@ -1100,7 +1100,12 @@
     "previewTitle": "Preview · {code} · version {version}",
     "previewProduction": "Production log",
     "previewCondition": "Shown with condition {code}: {label}",
-    "previewObservation": "Day {day} observation"
+    "previewObservation": "Day {day} observation",
+    "removeCondition": "Remove {code}",
+    "runOrderTitle": "Run order",
+    "runOrderByCondition": "Runs are numbered by condition when this version is published.",
+    "runOrderRandom": "Runs are numbered in random order when this version is published.",
+    "randomiseRunOrder": "Randomise run order"
   },
   "Approvals": {
     "title": "Approvals",
