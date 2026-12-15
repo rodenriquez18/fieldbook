@@ -1150,7 +1150,21 @@
     "runOrderRandom": "Runs are numbered in random order when this version is published.",
     "randomiseRunOrder": "Randomise run order",
     "balance": "Suggest a balanced allocation",
-    "balanceHelp": "Spreads every condition across the manufacturers you've already chosen, so a site difference can't look like a treatment effect. You can still adjust the numbers."
+    "balanceHelp": "Spreads every condition across the manufacturers you've already chosen, so a site difference can't look like a treatment effect. You can still adjust the numbers.",
+    "fieldRequests": {
+      "title": "Field requests from manufacturers",
+      "intro": "Accepting doesn't change a published version: add the field to a new draft version. Declining needs a reason the manufacturer will read.",
+      "answer": "Answer",
+      "decision": "Decision",
+      "accept": "Accept",
+      "decline": "Decline",
+      "response": "Answer for the manufacturer (needed to decline)",
+      "status": {
+        "open": "Open",
+        "accepted": "Accepted",
+        "declined": "Declined"
+      }
+    }
   },
   "Approvals": {
     "title": "Approvals",
@@ -1372,7 +1386,21 @@
     "serialNumber": "Serial number",
     "serialShort": "S/N {serial}",
     "certificateFile": "Certificate file",
-    "certificateFileFor": "Certificate file for {certificate} (PDF, JPEG or PNG)"
+    "certificateFileFor": "Certificate file for {certificate} (PDF, JPEG or PNG)",
+    "requestField": {
+      "title": "Request a field",
+      "intro": "Datafield designs every program so data from different factories can be combined. If you record something the protocol doesn't ask for, propose it here and a Datafield designer will answer.",
+      "program": "Program",
+      "fieldName": "Field you'd like to record",
+      "reason": "Why it matters",
+      "submit": "Send the request",
+      "response": "Datafield's answer",
+      "status": {
+        "open": "Waiting for Datafield",
+        "accepted": "Accepted",
+        "declined": "Declined"
+      }
+    }
   },
   "Payments": {
     "title": "Payments",

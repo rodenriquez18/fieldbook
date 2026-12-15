@@ -31,6 +31,7 @@ import {
   saveSampleGroup,
   saveVariable,
 } from '@/lib/design/actions';
+import { respondFieldRequest } from '@/lib/manufacturers/actions';
 import { createClient } from '@/lib/supabase/server';
 import { canDesign, datafieldRoles } from '@/lib/work/staff';
 
@@ -121,6 +122,7 @@ export default async function DesignPage({ params }: { params: Promise<{ id: str
     orgs,
     units,
     templates,
+    fieldRequests,
   ] = await Promise.all([
     supabase.from('program_confidential').select('*').eq('program_id', id).maybeSingle(),
     supabase
@@ -158,6 +160,12 @@ export default async function DesignPage({ params }: { params: Promise<{ id: str
       .order('code'),
     supabase.from('units').select('code, dimension').order('dimension').order('sort_order'),
     supabase.from('program_templates').select('id, name').order('created_at', { ascending: false }),
+    supabase
+      .from('field_requests')
+      .select('id, field_name, reason, status, response, created_at, organizations ( code )')
+      .eq('program_id', id)
+      .order('created_at', { ascending: false })
+      .limit(100),
   ]);
   const variables = (vars.data ?? []) as Variable[];
   const conditions = conds.data ?? [];
@@ -388,6 +396,64 @@ export default async function DesignPage({ params }: { params: Promise<{ id: str
                 <Hidden values={{ programId: id }} />
               </ActionForm>
             )}
+          </section>
+        )}
+
+        {(fieldRequests.data ?? []).length > 0 && (
+          <section aria-labelledby="field-requests" className="flex flex-col gap-3">
+            <h2 id="field-requests" className="text-title font-semibold">
+              {t('fieldRequests.title')}
+            </h2>
+            <p className="text-dense text-ink-muted">{t('fieldRequests.intro')}</p>
+            <ul className="flex flex-col gap-2">
+              {(fieldRequests.data ?? []).map((r) => (
+                <li
+                  key={r.id}
+                  className="flex flex-col gap-2 rounded-md border border-rule bg-surface p-3"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-body font-medium">
+                      {r.field_name}{' '}
+                      <span className="font-mono text-dense text-ink-muted">
+                        {r.organizations?.code}
+                      </span>
+                    </span>
+                    <Badge
+                      tone={
+                        r.status === 'open' ? 'warn' : r.status === 'accepted' ? 'ok' : 'neutral'
+                      }
+                    >
+                      {t(`fieldRequests.status.${r.status}`)}
+                    </Badge>
+                  </div>
+                  <p className="text-dense text-ink-muted">
+                    {format.dateTime(new Date(r.created_at), { dateStyle: 'medium' })} · {r.reason}
+                  </p>
+                  {r.response && <p className="text-dense">{r.response}</p>}
+                  {designer && r.status === 'open' && (
+                    <ActionForm
+                      action={respondFieldRequest}
+                      submitLabel={t('fieldRequests.answer')}
+                    >
+                      <Hidden values={{ programId: id, requestId: r.id }} />
+                      <Select
+                        label={t('fieldRequests.decision')}
+                        name="decision"
+                        options={[
+                          { value: 'accept', label: t('fieldRequests.accept') },
+                          { value: 'decline', label: t('fieldRequests.decline') },
+                        ]}
+                      />
+                      <TextInput
+                        label={t('fieldRequests.response')}
+                        name="response"
+                        maxLength={2000}
+                      />
+                    </ActionForm>
+                  )}
+                </li>
+              ))}
+            </ul>
           </section>
         )}
 

@@ -10,6 +10,7 @@ import { requireActiveUser } from '@/lib/auth/session';
 import {
   recordCalibration,
   recordDeviceCheck,
+  requestField,
   saveCapabilities,
   saveEquipment,
   signOffSafety,
@@ -23,6 +24,8 @@ import { createClient } from '@/lib/supabase/server';
  * and connectivity check): kept up to date by the company owner or a supervisor. The database
  * re-checks qualifications whenever these change (re-qualification).
  */
+const REQUEST_TONE = { open: 'warn', accepted: 'ok', declined: 'neutral' } as const;
+
 export default async function CompanyPage() {
   const user = await requireActiveUser();
   const company = managedCompanies(user)[0];
@@ -41,6 +44,8 @@ export default async function CompanyPage() {
     { data: quals },
     { data: agreements },
     { data: backlogs },
+    { data: assigned },
+    { data: requests },
   ] = await Promise.all([
     supabase.from('manufacturer_capabilities').select('*').eq('organization_id', org).maybeSingle(),
     supabase
@@ -76,7 +81,25 @@ export default async function CompanyPage() {
       )
       .gt('unsent_count', 0)
       .order('oldest_saved_at'),
+    supabase
+      .from('assignments')
+      .select('program_id, programs ( code, name )')
+      .eq('organization_id', org),
+    supabase
+      .from('field_requests')
+      .select('id, field_name, reason, status, response, created_at, programs ( code )')
+      .eq('organization_id', org)
+      .order('created_at', { ascending: false })
+      .limit(50),
   ]);
+  const programOptions = [
+    ...new Map(
+      (assigned ?? []).map((a) => [
+        a.program_id,
+        { value: a.program_id, label: `${a.programs?.code ?? ''} · ${a.programs?.name ?? ''}` },
+      ]),
+    ).values(),
+  ];
   const check = checks?.[0];
   const checkPassed =
     check &&
@@ -194,6 +217,58 @@ export default async function CompanyPage() {
                 </div>
               );
             })
+          )}
+        </section>
+
+        <section aria-labelledby="field-requests" className="flex flex-col gap-3">
+          <h2 id="field-requests" className="text-title font-semibold">
+            {t('requestField.title')}
+          </h2>
+          <p className="text-body text-ink-muted">{t('requestField.intro')}</p>
+          {programOptions.length === 0 ? (
+            <p className="text-body text-ink-muted">{t('noPrograms')}</p>
+          ) : (
+            <ActionForm action={requestField} submitLabel={t('requestField.submit')} reset>
+              <Hidden values={{ organizationId: org }} />
+              <Select label={t('requestField.program')} name="programId" options={programOptions} />
+              <TextInput
+                label={t('requestField.fieldName')}
+                name="fieldName"
+                required
+                maxLength={120}
+              />
+              <TextArea label={t('requestField.reason')} name="reason" required maxLength={2000} />
+            </ActionForm>
+          )}
+          {(requests ?? []).length > 0 && (
+            <ul className="flex flex-col gap-2">
+              {(requests ?? []).map((r) => (
+                <li
+                  key={r.id}
+                  className="flex flex-col gap-1 rounded-md border border-rule bg-surface p-3"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-body font-medium">
+                      {r.field_name}{' '}
+                      <span className="font-mono text-dense text-ink-muted">
+                        {r.programs?.code}
+                      </span>
+                    </span>
+                    <Badge tone={REQUEST_TONE[r.status]}>
+                      {t(`requestField.status.${r.status}`)}
+                    </Badge>
+                  </div>
+                  <p className="text-dense text-ink-muted">
+                    {format.dateTime(new Date(r.created_at), { dateStyle: 'medium' })} · {r.reason}
+                  </p>
+                  {r.response && (
+                    <p className="text-dense">
+                      {t('requestField.response')}: {r.response}
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ul>
           )}
         </section>
 

@@ -1896,6 +1896,78 @@ export type Database = {
           },
         ];
       };
+      field_requests: {
+        Row: {
+          created_at: string;
+          field_name: string;
+          id: string;
+          organization_id: string;
+          program_id: string;
+          reason: string;
+          requested_by: string;
+          responded_at: string | null;
+          responded_by: string | null;
+          response: string | null;
+          status: Database['public']['Enums']['field_request_status'];
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          field_name: string;
+          id?: string;
+          organization_id: string;
+          program_id: string;
+          reason: string;
+          requested_by: string;
+          responded_at?: string | null;
+          responded_by?: string | null;
+          response?: string | null;
+          status?: Database['public']['Enums']['field_request_status'];
+        };
+        Update: {
+          created_at?: string;
+          field_name?: string;
+          id?: string;
+          organization_id?: string;
+          program_id?: string;
+          reason?: string;
+          requested_by?: string;
+          responded_at?: string | null;
+          responded_by?: string | null;
+          response?: string | null;
+          status?: Database['public']['Enums']['field_request_status'];
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'field_requests_organization_id_fkey';
+            columns: ['organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'organizations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'field_requests_program_id_fkey';
+            columns: ['program_id'];
+            isOneToOne: false;
+            referencedRelation: 'programs';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'field_requests_requested_by_fkey';
+            columns: ['requested_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'field_requests_responded_by_fkey';
+            columns: ['responded_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       file_copies: {
         Row: {
           archived_at: string | null;
@@ -5557,6 +5629,10 @@ export type Database = {
       };
       request_escalation: { Args: { p_item: string; p_reason: string }; Returns: string };
       request_evidence: { Args: { p_hours?: number; p_sample: string }; Returns: string };
+      request_field: {
+        Args: { p_field_name: string; p_org: string; p_program: string; p_reason: string };
+        Returns: string;
+      };
       request_random_evidence: {
         Args: { p_count: number; p_hours?: number; p_program: string };
         Returns: number;
@@ -5570,6 +5646,10 @@ export type Database = {
           p_note: string;
           p_status: Database['public']['Enums']['reconciliation_status'];
         };
+        Returns: undefined;
+      };
+      respond_field_request: {
+        Args: { p_accept: boolean; p_request: string; p_response: string };
         Returns: undefined;
       };
       retry_dead_job: { Args: { p_job: string }; Returns: boolean };
@@ -5729,6 +5809,7 @@ export type Database = {
       evidence_request_status: 'requested' | 'answered' | 'expired';
       evidence_status: 'pending_upload' | 'received';
       expert_status: 'not_required' | 'pending' | 'verified';
+      field_request_status: 'open' | 'accepted' | 'declined';
       guideline_kind: 'procedure' | 'safety' | 'photography' | 'labelling' | 'storage' | 'problems';
       instrument_file_status: 'pending_upload' | 'received' | 'needs_mapping' | 'parsed' | 'failed';
       job_status: 'queued' | 'running' | 'succeeded' | 'failed' | 'dead';
@@ -5960,6 +6041,7 @@ export const Constants = {
       evidence_request_status: ['requested', 'answered', 'expired'],
       evidence_status: ['pending_upload', 'received'],
       expert_status: ['not_required', 'pending', 'verified'],
+      field_request_status: ['open', 'accepted', 'declined'],
       guideline_kind: ['procedure', 'safety', 'photography', 'labelling', 'storage', 'problems'],
       instrument_file_status: ['pending_upload', 'received', 'needs_mapping', 'parsed', 'failed'],
       job_status: ['queued', 'running', 'succeeded', 'failed', 'dead'],
