@@ -137,3 +137,41 @@ export async function acknowledgeNotice(fd: FormData): Promise<ActionResult<null
     `/releases/${releaseId}`,
   );
 }
+
+// ---------------------------------------------------------------------------
+// Buyer download links (spec: Delivery): time-limited, logged; buyers never log in. The secret
+// token is generated here, shown once, and only its SHA-256 is stored.
+// ---------------------------------------------------------------------------
+export async function createDownloadLink(fd: FormData): Promise<ActionResult<string>> {
+  const releaseId = text(fd, 'releaseId');
+  const days = Number(text(fd, 'days'));
+  if (!uuid.safeParse(releaseId).success) return invalid();
+  if (!Number.isInteger(days) || days < 1 || days > 30)
+    return invalid('A link lasts 1 to 30 days.');
+  if (!text(fd, 'recipient')) return invalid('Name the recipient.');
+  const { randomBytes, createHash } = await import('node:crypto');
+  const token = randomBytes(32).toString('base64url');
+  const r = await call<string>(
+    'create_release_download_link',
+    {
+      p_release: releaseId,
+      p_recipient: text(fd, 'recipient'),
+      p_days: days,
+      p_token_sha256: createHash('sha256').update(token).digest('hex'),
+    },
+    `/releases/${releaseId}`,
+  );
+  if (!r.ok) return r;
+  const { requestOrigin } = await import('@/lib/http-origin');
+  return { ok: true, data: `${await requestOrigin()}/d/${token}` };
+}
+
+export async function revokeDownloadLink(fd: FormData): Promise<ActionResult<null>> {
+  const linkId = text(fd, 'linkId');
+  if (!uuid.safeParse(linkId).success) return invalid();
+  return call<null>(
+    'revoke_release_download_link',
+    { p_link: linkId },
+    `/releases/${text(fd, 'releaseId')}`,
+  );
+}

@@ -43,13 +43,14 @@ test('a manufacturer requests a field and a designer declines it with a reason',
     .getByLabel('Answer for the manufacturer (needed to decline)')
     .fill('Humidity is already controlled by the chamber in this protocol.');
   await request.getByRole('button', { name: 'Answer' }).click();
-  await expect(request.getByText('Declined')).toBeVisible();
+  // Exact: the earlier refusal message ("…the field is declined.") must not satisfy this.
+  await expect(request.getByText('Declined', { exact: true })).toBeVisible();
 
   await page.reload();
   await expect(
     item.getByText('Humidity is already controlled by the chamber in this protocol.'),
   ).toBeVisible();
-  await expect(item.getByText('Declined')).toBeVisible();
+  await expect(item.getByText('Declined', { exact: true })).toBeVisible();
 
   const other = await (await browser.newContext()).newPage();
   await signInAs(other, stranger.email, '/company');
