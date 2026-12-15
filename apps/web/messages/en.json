@@ -844,7 +844,8 @@
       "run": "Run",
       "manufacturer": "Manufacturer",
       "none": "No run has been allocated yet.",
-      "overall": "All check-ins"
+      "overall": "All check-ins",
+      "datasetStudio": "Dataset Studio"
     },
     "instruments": {
       "none": "No instrument files yet.",
@@ -1385,5 +1386,117 @@
     "visibilityOff": "Only you (the company owner) can see contract values and earnings.",
     "showToMembers": "Show earnings to members",
     "hideFromMembers": "Hide earnings from members"
+  },
+  "Dataset": {
+    "title": "Dataset Studio: Program {code}",
+    "intro": "Build buyer-ready releases from verified records: chosen by explicit rules, anonymised, checked, versioned and checksummed.",
+    "splitTitle": "Training and held-out evaluation",
+    "splitHelp": "The expert sets the grouping level and assigns samples. A whole group always lands on one side, so a model is never tested on data it has seen. Lock the split before any training or evaluation release.",
+    "level": "Grouping: {level}",
+    "levels": {
+      "sample": "by sample",
+      "run": "by batch (run)",
+      "condition": "by formulation (condition)",
+      "manufacturer": "by manufacturer",
+      "program": "whole program"
+    },
+    "locked": "Locked",
+    "notLocked": "Not locked",
+    "noPolicy": "No grouping level set yet.",
+    "groupingLevel": "Grouping level",
+    "rationale": "Why this level (from the research objective)",
+    "setLevel": "Save grouping level",
+    "unassigned": "Not assigned",
+    "sides": {
+      "training": "Training",
+      "held_out": "Held-out evaluation"
+    },
+    "saveSplit": "Save split",
+    "lock": "Lock the split",
+    "lockHelp": "Once locked, the split can't change. Training and evaluation releases need a locked split.",
+    "newRelease": "New release",
+    "newReleaseHelp": "Every intended use must be allowed by each manufacturer's agreement. Commercial releases need the scientific sign-off and the data rights review before release.",
+    "syntheticHelp": "Synthetic programs are released only as labelled demos, never for sale, training or evaluation.",
+    "version": "Version",
+    "buyer": "Buyer",
+    "license": "License",
+    "uses": "Intended uses",
+    "use": {
+      "ai_training": "AI training",
+      "evaluation": "Evaluation",
+      "redistribution": "Redistribution",
+      "publication": "Publication",
+      "sublicensing": "Sublicensing"
+    },
+    "includePartial": "Include Incomplete runs under the partial-data policy (labelled partial)",
+    "exception": "Held-out policy exception (admins only): why held-out data may go into this training release",
+    "build": "Build release",
+    "releases": "Releases",
+    "noReleases": "No releases yet.",
+    "releaseLine": "Release {version}",
+    "compromised": "Compromised evaluation",
+    "statuses": {
+      "draft": "Draft",
+      "building": "Building",
+      "built": "Built",
+      "released": "Released",
+      "superseded": "Superseded",
+      "withdrawn": "Withdrawn",
+      "recalled": "Recalled"
+    },
+    "useTitle": "Use and buyer",
+    "noUses": "No intended uses declared",
+    "buyerIs": "buyer {buyer}",
+    "licenseIs": "license {license}",
+    "compromisedHelp": "Held-out data from this program was released to this buyer for training: this evaluation set is labelled compromised in its files.",
+    "exceptionShown": "Held-out policy exception: {reason}",
+    "checksTitle": "Automatic checks",
+    "check": {
+      "identifiers": "No identifiers in files or attachments",
+      "photo_metadata": "No photo metadata",
+      "units": "Units match their protocol versions",
+      "orphans": "No orphan samples or observations",
+      "manifest": "Every file in the manifest"
+    },
+    "passed": "Passed",
+    "failed": "Failed",
+    "signoffsTitle": "Sign-offs",
+    "signoffsHelp": "Both are needed before a commercial release.",
+    "signoff": {
+      "scientific": "Scientific sign-off (expert)",
+      "data_rights": "Data rights review"
+    },
+    "signed": "Signed",
+    "waiting": "Waiting",
+    "sign": {
+      "scientific": "Give the scientific sign-off",
+      "data_rights": "Record the data rights review"
+    },
+    "signNote": {
+      "scientific": "Limitations and scope",
+      "data_rights": "What was checked and any fields redacted"
+    },
+    "rebuildTitle": "Reproducibility",
+    "rebuildHelp": "Rebuild this release from its pinned input with its own generator version and compare the checksums.",
+    "rebuildMatches": "Rebuilt {time}: the files and checksums match the manifest.",
+    "rebuildDiffers": "Rebuilt {time}: the checksums do NOT match the manifest.",
+    "verifyRebuild": "Verify rebuild",
+    "deliveriesTitle": "Deliveries",
+    "casesTitle": "Correction cases",
+    "caseLine": "{run}: {reason}",
+    "caseOpen": "Open",
+    "decisions": {
+      "supersede": "Supersede with a corrected version",
+      "withdraw": "Withdraw (no new buyers)",
+      "recall": "Recall (buyers stop using it)"
+    },
+    "decision": "Decision",
+    "impact": "Impact assessment",
+    "decide": "Record the decision",
+    "noticeTo": "Notice to {buyer}",
+    "acknowledged": "acknowledged {time}",
+    "awaitingAck": "acknowledgement awaited",
+    "recordAck": "Record acknowledgement",
+    "ackNote": "How {buyer} acknowledged"
   }
 }

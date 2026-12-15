@@ -235,7 +235,10 @@ test.describe('M3 vertical slice: synthetic Program 000', () => {
     const experiments = await des.request.get(`/releases/${releaseId}/files/experiments.csv`);
     expect(experiments.status()).toBe(200);
     const csv = await experiments.text();
-    expect(csv).toMatch(new RegExp(`^R001,C2,MFR-001,[^,]+,failed,verified,verified,`, 'm'));
+    // Generator v2: run, protocol version, condition, manufacturer, produced, outcome, quality, partial, expert.
+    expect(csv).toMatch(
+      new RegExp(`^R001,1,C2,MFR-001,[^,]+,failed,verified,false,verified,`, 'm'),
+    );
     const readme = await (await des.request.get(`/releases/${releaseId}/files/README.md`)).text();
     expect(readme).toContain('SYNTHETIC DEMO DATA');
 

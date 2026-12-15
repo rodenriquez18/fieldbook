@@ -91,10 +91,11 @@ export default async function SamplePage({
     // Live-photo requests from Datafield that are still open (spec: random evidence requests).
     supabase
       .from('evidence_requests')
-      .select('id, code, due_at')
+      .select('id, code, due_at, status, answered_at')
       .eq('sample_id', id)
-      .eq('status', 'requested')
-      .gt('due_at', new Date().toISOString())
+      .or(
+        `and(status.eq.requested,due_at.gt.${new Date().toISOString()}),and(status.eq.answered,answered_at.gt.${new Date(Date.now() - 86_400_000).toISOString()})`,
+      )
       .order('due_at'),
   ]);
   const parent = (family ?? []).find((f) => f.id === sample.parent_sample_id);
@@ -217,16 +218,23 @@ export default async function SamplePage({
               <h2 id={`live-${q.id}`} className="text-title font-semibold">
                 {t('livePhoto.title')}
               </h2>
-              <LivePhotoRequest
-                request={{ id: q.id, code: q.code }}
-                runId={sample.run_id}
-                sampleId={sample.id}
-                photoProtocol={sample.runs?.protocol_versions?.photo_protocol ?? ''}
-                due={format.dateTime(new Date(q.due_at), {
-                  dateStyle: 'medium',
-                  timeStyle: 'short',
-                })}
-              />
+              {/* Answered in the last day: the confirmation stays after the page refreshes. */}
+              {q.status === 'answered' ? (
+                <p role="status" className="text-body text-ok">
+                  {t('livePhoto.sent')}
+                </p>
+              ) : (
+                <LivePhotoRequest
+                  request={{ id: q.id, code: q.code }}
+                  runId={sample.run_id}
+                  sampleId={sample.id}
+                  photoProtocol={sample.runs?.protocol_versions?.photo_protocol ?? ''}
+                  due={format.dateTime(new Date(q.due_at), {
+                    dateStyle: 'medium',
+                    timeStyle: 'short',
+                  })}
+                />
+              )}
             </section>
           ))}
 

@@ -7,7 +7,7 @@ import {
   type ReleaseSnapshot,
 } from '@fieldbook/domain';
 import type { JobHandler } from '../runner.js';
-import { buildV2 } from './release-v2.js';
+import { buildV2, decodeSnapshot, GENERATORS } from './release-v2.js';
 
 /**
  * release.build (spec: Dataset Studio, steps 5-6). Loads the release's pinned runs and their data,
@@ -366,10 +366,24 @@ export function releaseHandler(db: SupabaseClient): JobHandler {
   };
 }
 
-/** Rebuild a release from its pinned sources and return the manifest checksum (QA-036, QA-056). */
+/**
+ * Rebuild a release and return the manifest checksum (QA-036, QA-056): from the pinned build input
+ * with the pinned generator when the release has one (v2), else from the pinned runs (v1).
+ */
 export async function rebuildManifestSha256(
   db: SupabaseClient,
   releaseId: string,
 ): Promise<string> {
+  const [release] = await rows(
+    db.from('dataset_releases').select('generator_version, source_path').eq('id', releaseId),
+    'release',
+  );
+  const generate = GENERATORS[String(release?.generator_version)];
+  if (release?.source_path && generate) {
+    const dl = await db.storage.from('releases').download(String(release.source_path));
+    if (dl.error) throw new Error(`download of build input failed: ${dl.error.message}`);
+    return (await generate(decodeSnapshot(new Uint8Array(await dl.data.arrayBuffer())) as never))
+      .manifestSha256;
+  }
   return (await buildRelease(await loadSnapshot(db, releaseId))).manifestSha256;
 }

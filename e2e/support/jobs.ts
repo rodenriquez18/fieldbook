@@ -1,5 +1,6 @@
 import { aiReviewHandler } from '../../apps/worker/src/jobs/ai-review';
 import { evidenceHandler } from '../../apps/worker/src/jobs/evidence';
+import { releaseRebuildHandler } from '../../apps/worker/src/jobs/release-v2';
 import { releaseHandler } from '../../apps/worker/src/jobs/release';
 import { supabaseQueue } from '../../apps/worker/src/queue';
 import { runOnce } from '../../apps/worker/src/runner';
@@ -17,6 +18,7 @@ export async function drainJobs(max = 50): Promise<void> {
     'evidence.process': evidenceHandler(db),
     'evidence.ai_review': aiReviewHandler(db, {}),
     'release.build': releaseHandler(db),
+    'release.rebuild': releaseRebuildHandler(db),
   };
   for (let i = 0; i < max; i++) {
     const outcome = await runOnce(queue, handlers, `e2e-${process.pid}`);
