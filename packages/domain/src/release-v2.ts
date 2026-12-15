@@ -36,6 +36,43 @@ export interface ProtocolV2 {
   readonly observationTemplates: ReleaseSnapshot['protocol']['observationTemplates'];
 }
 
+/** One protocol version's batch sheet recipe (decision 0006). */
+export interface BatchRecipeV2 {
+  readonly version: number;
+  readonly ingredients: readonly {
+    readonly key: string;
+    readonly name: string;
+    readonly unit: string;
+    readonly quantity: string;
+    readonly tolerancePct: string | null;
+    readonly specification: string;
+    /** Own amounts per condition code, where a condition sets one. */
+    readonly byCondition: Readonly<Record<string, string>>;
+  }[];
+  readonly steps: readonly {
+    readonly n: number;
+    readonly instruction: string;
+    readonly equipment: string | null;
+  }[];
+}
+
+/** One ingredient charged on one run: amount and lot, and where the lot came from. */
+export interface BatchChargeV2 {
+  readonly runCode: string;
+  readonly ingredientKey: string;
+  readonly unit: string;
+  readonly formulaQuantity: string;
+  readonly quantity: string;
+  readonly outsideTolerance: boolean;
+  readonly note: string;
+  readonly lot: string;
+  /** From a recorded receipt (Tenkara or the company's supplier), or a lot typed at production. */
+  readonly lotSource: 'tenkara' | 'supplier' | 'typed';
+  readonly receivedOn: string | null;
+  readonly certificateOfAnalysis: boolean;
+  readonly corrected: boolean;
+}
+
 export interface ReleaseSnapshotV2 {
   readonly release: {
     readonly version: string;
@@ -82,6 +119,14 @@ export interface ReleaseSnapshotV2 {
     readonly tolerance: string | null;
     readonly secondsOutsideTolerance: string | null;
   }[];
+  /**
+   * Batch sheets (decision 0006). Absent in inputs pinned before batch sheets existed, so their
+   * rebuilds stay byte-identical (QA-036); files are written only when an included run has charges.
+   */
+  readonly batch?: {
+    readonly recipes: readonly BatchRecipeV2[];
+    readonly charges: readonly BatchChargeV2[];
+  };
   /** Instrument exports as uploaded (checked for identifiers before release, QA-049). */
   readonly attachments: readonly {
     readonly runCode: string;
@@ -266,6 +311,19 @@ export async function buildReleaseV2(s: ReleaseSnapshotV2): Promise<BuiltRelease
     evidenceNames.set(e.id, `evidence/${slot}-${n}.${e.extension}`);
   }
 
+  const charges = (s.batch?.charges ?? [])
+    .filter((c) => included.has(c.runCode))
+    .sort(
+      byKeys(
+        (c) => c.runCode,
+        (c) => c.ingredientKey,
+      ),
+    );
+  const usedVersions = new Set(charges.map((c) => versionOf.get(c.runCode)));
+  const recipes = (s.batch?.recipes ?? [])
+    .filter((r) => usedVersions.has(r.version))
+    .sort(byKeys((r) => r.version));
+
   const files: ReleaseFile[] = [];
   const text = (path: string, body: string) => files.push({ path, bytes: encoder.encode(body) });
   const notices = [banner, compromised].filter(Boolean).map((b) => `**${b}**`);
@@ -287,6 +345,12 @@ export async function buildReleaseV2(s: ReleaseSnapshotV2): Promise<BuiltRelease
       '- `experiments.csv`: one row per run: protocol version, outcome, data quality, target vs actual',
       '- `samples.csv`: every included sample with its training / held-out side',
       '- `observations.csv`: every observation value, with protocol version and split side',
+      ...(charges.length
+        ? [
+            '- `batch_sheets.csv`: per run and ingredient, the formula amount, the amount charged and its lot',
+            "- `batch_recipes.json`: each protocol version's recipe and numbered process steps",
+          ]
+        : []),
       ...(has('instrument_series')
         ? [
             '- `instrument_series.csv`: instrument and time-series summaries per run and variable',
@@ -470,6 +534,67 @@ export async function buildReleaseV2(s: ReleaseSnapshotV2): Promise<BuiltRelease
     ),
   );
 
+  if (charges.length) {
+    text(
+      'batch_sheets.csv',
+      toCsv(
+        [
+          'run',
+          'protocol_version',
+          'ingredient',
+          'unit',
+          'formula_quantity',
+          'charged_quantity',
+          'outside_tolerance',
+          'note',
+          'lot',
+          'lot_source',
+          'received_on',
+          'certificate_of_analysis',
+          'corrected',
+          'synthetic',
+        ],
+        charges.map((c): Cell[] => [
+          c.runCode,
+          versionOf.get(c.runCode) ?? null,
+          c.ingredientKey,
+          c.unit,
+          c.formulaQuantity,
+          c.quantity,
+          c.outsideTolerance,
+          c.note,
+          c.lot,
+          c.lotSource,
+          c.receivedOn,
+          c.certificateOfAnalysis,
+          c.corrected,
+          synthetic,
+        ]),
+      ),
+    );
+    text(
+      'batch_recipes.json',
+      stableJson({
+        synthetic,
+        recipes: recipes.map((r) => ({
+          protocol_version: r.version,
+          ingredients: [...r.ingredients].sort(byKeys((i) => i.key)).map((i) => ({
+            key: i.key,
+            name: i.name,
+            unit: i.unit,
+            quantity_per_batch: i.quantity,
+            tolerance_percent: i.tolerancePct,
+            specification: i.specification,
+            by_condition: i.byCondition,
+          })),
+          process_steps: [...r.steps]
+            .sort(byKeys((x) => x.n))
+            .map((x) => ({ step: x.n, instruction: x.instruction, equipment: x.equipment })),
+        })),
+      }),
+    );
+  }
+
   if (has('instrument_series'))
     text(
       'instrument_series.csv',
@@ -652,6 +777,17 @@ export async function buildReleaseV2(s: ReleaseSnapshotV2): Promise<BuiltRelease
       '- `*_target` / `*_actual`: the design target and the value actually achieved; a deviation has a note.',
       '- `level` (annotations): observed_fact, interpretation, hypothesis or supported_causal_conclusion.',
       '- `synthetic`: true for synthetic demo data.',
+      ...(charges.length
+        ? [
+            '',
+            '## Batch sheets',
+            '',
+            "- `formula_quantity`: the recipe amount for the run's condition; `charged_quantity`: the amount actually charged, in `unit`.",
+            "- `outside_tolerance`: the charge is further from the formula amount than the recipe's tolerance; it has a note.",
+            '- `lot`: the supplier lot charged. `lot_source`: `tenkara` or `supplier` when the lot was recorded on receipt (with `received_on` and whether a certificate of analysis is on file), `typed` when it was entered at production.',
+            '- `corrected`: the charge was corrected after production, with a recorded reason.',
+          ]
+        : []),
       '',
     ].join('\n'),
   );

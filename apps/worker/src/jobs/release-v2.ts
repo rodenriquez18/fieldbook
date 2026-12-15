@@ -195,7 +195,11 @@ export async function loadSnapshotV2(
     }
   }
 
+  // Batch sheets (decision 0006): the current charges of the included runs and the recipes.
+  const batch = await loadBatch(db, includedIds, codeById, usedVersionIds, versionNumber);
+
   return {
+    batch,
     release: {
       version: String(release.version),
       kind: release.release_kind as 'synthetic_demo' | 'commercial',
@@ -241,6 +245,120 @@ export async function loadSnapshotV2(
       secondsOutsideTolerance: str(x.seconds_outside_tolerance),
     })),
     attachments,
+  };
+}
+
+export async function loadBatch(
+  db: SupabaseClient,
+  includedIds: string[],
+  codeById: Map<string, string>,
+  versionIds: string[],
+  versionNumber: Map<string, number>,
+): Promise<NonNullable<ReleaseSnapshotV2['batch']>> {
+  if (!includedIds.length) return { recipes: [], charges: [] };
+  const charges = await rows(
+    db
+      .from('batch_charges')
+      .select(
+        'run_id, unit, formula_quantity, quantity, outside_tolerance, note, lot_number, correction_reason, material_receipt_id, formula_ingredients ( key ), material_receipts ( source, received_on )',
+      )
+      .in('run_id', includedIds)
+      .is('superseded_by', null),
+    'batch charges',
+  );
+  if (!charges.length) return { recipes: [], charges: [] };
+  const receiptIds = [
+    ...new Set(
+      charges
+        .map((c) => c.material_receipt_id)
+        .filter(Boolean)
+        .map(String),
+    ),
+  ];
+  const coa = new Set(
+    receiptIds.length
+      ? (
+          await rows(
+            db
+              .from('material_receipt_files')
+              .select('receipt_id')
+              .in('receipt_id', receiptIds)
+              .eq('kind', 'coa')
+              .not('received_at', 'is', null),
+            'certificates',
+          )
+        ).map((f) => String(f.receipt_id))
+      : [],
+  );
+  const recipes = [];
+  for (const vid of versionIds) {
+    const [ingredients, steps, conditions] = await Promise.all([
+      rows(
+        db.from('formula_ingredients').select('*').eq('protocol_version_id', vid),
+        'ingredients',
+      ),
+      rows(
+        db
+          .from('process_steps')
+          .select('step_number, instruction, approved_equipment ( name, model )')
+          .eq('protocol_version_id', vid),
+        'steps',
+      ),
+      rows(
+        db.from('design_conditions').select('code, formula').eq('protocol_version_id', vid),
+        'conditions',
+      ),
+    ]);
+    recipes.push({
+      version: versionNumber.get(vid) ?? 1,
+      ingredients: ingredients.map((i) => ({
+        key: String(i.key),
+        name: String(i.name),
+        unit: String(i.unit),
+        quantity: String(i.quantity),
+        tolerancePct: str(i.tolerance_pct),
+        specification: String(i.specification),
+        byCondition: Object.fromEntries(
+          conditions
+            .filter((c) => (c.formula as Record<string, unknown>)?.[String(i.key)] !== undefined)
+            .map((c): [string, string] => [
+              String(c.code),
+              String((c.formula as Record<string, unknown>)[String(i.key)]),
+            ])
+            .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)),
+        ),
+      })),
+      steps: steps.map((x) => {
+        const e = x.approved_equipment as { name: string; model: string } | null;
+        return {
+          n: Number(x.step_number),
+          instruction: String(x.instruction),
+          equipment: e ? [e.name, e.model].filter(Boolean).join(' ') : null,
+        };
+      }),
+    });
+  }
+  return {
+    recipes,
+    charges: charges.map((c) => {
+      const receipt = c.material_receipts as { source: string; received_on: string } | null;
+      return {
+        runCode: codeById.get(String(c.run_id)) ?? '',
+        ingredientKey: String((c.formula_ingredients as { key: string } | null)?.key ?? ''),
+        unit: String(c.unit),
+        formulaQuantity: String(c.formula_quantity),
+        quantity: String(c.quantity),
+        outsideTolerance: Boolean(c.outside_tolerance),
+        note: String(c.note ?? ''),
+        lot: String(c.lot_number),
+        lotSource: receipt ? (receipt.source === 'tenkara' ? 'tenkara' : 'supplier') : 'typed',
+        receivedOn: receipt ? String(receipt.received_on) : null,
+        certificateOfAnalysis: c.material_receipt_id
+          ? coa.has(String(c.material_receipt_id))
+          : false,
+        corrected: c.correction_reason !== null,
+      };
+    }),
   };
 }
 
