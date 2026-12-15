@@ -160,6 +160,7 @@ test('every main page passes WCAG 2.2 AA and the 44 px touch-target rule', async
     '/compliance',
     '/company/payments',
     '/sops',
+    '/materials',
     '/account',
     '/guide',
   ])

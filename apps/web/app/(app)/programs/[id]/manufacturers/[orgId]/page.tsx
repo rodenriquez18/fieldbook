@@ -460,6 +460,12 @@ export default async function QualificationPage({
         >
           {comp('link')}
         </Link>
+        <Link
+          href={`/materials?org=${orgId}`}
+          className="self-start text-body text-accent underline"
+        >
+          {t('materialsLink')}
+        </Link>
 
         {/* Runs */}
         {assignment && (
