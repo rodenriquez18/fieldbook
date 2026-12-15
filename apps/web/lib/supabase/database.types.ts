@@ -5253,6 +5253,7 @@ export type Database = {
       propose_run_terms: { Args: { p_agreement: string; p_run: string }; Returns: string };
       publish_protocol_version: { Args: { p_version: string }; Returns: string };
       publish_release: { Args: { p_release: string }; Returns: string };
+      queue_daily_digest: { Args: Record<PropertyKey, never>; Returns: number };
       reassign_run: { Args: { p_run: string; p_user: string }; Returns: undefined };
       record_ai_review: {
         Args: {
