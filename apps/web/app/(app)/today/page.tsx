@@ -53,9 +53,12 @@ export default async function TodayPage() {
   const shellT = await getTranslations('Shell');
   // Earnings (spec: Home screen): company owners, and operators if the owner allows it. RLS on the
   // ledger decides; real programs only (synthetic money is simulated and shown on its program).
-  const { data: earnings } = await createClient().then((c) =>
-    c.from('earnings_by_organization').select('currency, earned_minor, payable_minor'),
-  );
+  const supabase = await createClient();
+  const [{ data: earnings }, { data: contacts }] = await Promise.all([
+    supabase.from('earnings_by_organization').select('currency, earned_minor, payable_minor'),
+    // The program manager Tenkara assigned to each of this company's programs (decision 0006).
+    supabase.rpc('my_program_managers'),
+  ]);
   const shown = (earnings ?? []).filter(
     (e) => (e.earned_minor ?? 0) !== 0 || (e.payable_minor ?? 0) !== 0,
   );
@@ -111,6 +114,27 @@ export default async function TodayPage() {
           </h2>
           <TaskList tasks={summary.tasks} />
         </section>
+        {(contacts ?? []).length > 0 && (
+          <section
+            aria-labelledby="contacts"
+            className="flex flex-col gap-2 rounded-md border border-rule bg-surface p-4"
+          >
+            <h2 id="contacts" className="text-body font-semibold">
+              {t('contacts')}
+            </h2>
+            <ul className="flex flex-col gap-1">
+              {(contacts ?? []).map((c) => (
+                <li key={c.assignment_id} className="text-body">
+                  <span className="font-mono text-dense text-ink-muted">{c.program_code}</span>{' '}
+                  {c.manager_name || c.manager_email} ·{' '}
+                  <a className="text-accent underline" href={`mailto:${c.manager_email}`}>
+                    {c.manager_email}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         <Link href="/guide" className="text-dense text-accent underline">
           {shellT('guideLink')}
         </Link>

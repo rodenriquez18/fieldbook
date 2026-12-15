@@ -235,7 +235,8 @@
       "earningsTitle": "Earnings",
       "earned": "Earned (verified runs)",
       "payable": "Payable now",
-      "earningsLink": "Payments and earnings"
+      "earningsLink": "Payments and earnings",
+      "contacts": "Your Tenkara program manager"
     },
     "agreement": {
       "title": "Agreement for program {program}, version {version}",
@@ -271,7 +272,12 @@
       "pending": "This amendment is waiting for your acceptance. Runs already committed keep their terms, and recording continues; new runs and earnings wait until it is accepted.",
       "downloadPdf": "Download signed PDF",
       "versions": "All versions",
-      "version": "Version {version}"
+      "version": "Version {version}",
+      "decline": "Decline this order",
+      "declineHelp": "Tell Tenkara why. They can adjust the terms and send a new version.",
+      "declineReason": "Why you decline",
+      "declineSubmit": "Decline the order",
+      "declined": "You declined this order on {time}: {reason}. Tenkara will send a new version if the terms change."
     },
     "run": {
       "title": "Run {run} · program {program}",
@@ -1367,7 +1373,8 @@
     "astatus": {
       "accepted": "Accepted",
       "waiting": "Waiting for acceptance",
-      "withdrawn": "Withdrawn"
+      "withdrawn": "Withdrawn",
+      "declined": "Declined"
     },
     "withdraw": "Withdraw",
     "generate": "Generate a new version",
@@ -1401,7 +1408,15 @@
     "attachCertificate": "Attach certificate file",
     "chooseFile": "Choose a file first.",
     "uploadFailed": "The file could not be uploaded. Check the connection and try again.",
-    "uploading": "Uploading…"
+    "uploading": "Uploading…",
+    "declinedReason": "Declined by the company: {reason}",
+    "pm": {
+      "title": "Program manager",
+      "help": "The Tenkara person this manufacturer contacts about the program. They see this person's name and email on their Home screen.",
+      "label": "Program manager",
+      "none": "Not assigned",
+      "save": "Save program manager"
+    }
   },
   "Company": {
     "title": "Company profile",

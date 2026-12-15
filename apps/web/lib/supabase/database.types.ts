@@ -78,6 +78,43 @@ export type Database = {
           },
         ];
       };
+      agreement_declines: {
+        Row: {
+          agreement_id: string;
+          declined_at: string;
+          declined_by: string;
+          reason: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          agreement_id: string;
+          declined_at?: string;
+          declined_by: string;
+          reason: string;
+        };
+        Update: {
+          agreement_id?: string;
+          declined_at?: string;
+          declined_by?: string;
+          reason?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'agreement_declines_agreement_id_fkey';
+            columns: ['agreement_id'];
+            isOneToOne: true;
+            referencedRelation: 'agreements';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'agreement_declines_declined_by_fkey';
+            columns: ['declined_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       agreement_templates: {
         Row: {
           body: string;
@@ -331,6 +368,7 @@ export type Database = {
           location_consent_by: string | null;
           organization_id: string;
           program_id: string;
+          program_manager_id: string | null;
           protocol_version_id: string;
           qualification_id: string;
         };
@@ -343,6 +381,7 @@ export type Database = {
           location_consent_by?: string | null;
           organization_id: string;
           program_id: string;
+          program_manager_id?: string | null;
           protocol_version_id: string;
           qualification_id: string;
         };
@@ -354,6 +393,7 @@ export type Database = {
           location_consent_by?: string | null;
           organization_id?: string;
           program_id?: string;
+          program_manager_id?: string | null;
           protocol_version_id?: string;
           qualification_id?: string;
         };
@@ -377,6 +417,13 @@ export type Database = {
             columns: ['program_id'];
             isOneToOne: false;
             referencedRelation: 'programs';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'assignments_program_manager_id_fkey';
+            columns: ['program_manager_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
             referencedColumns: ['id'];
           },
           {
@@ -5545,6 +5592,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      decline_agreement: { Args: { p_agreement: string; p_reason: string }; Returns: undefined };
       design_warnings: {
         Args: { p_version: string };
         Returns: {
@@ -5646,6 +5694,16 @@ export type Database = {
         Returns: undefined;
       };
       mark_notice_read: { Args: { p_notice: string }; Returns: undefined };
+      my_program_managers: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          assignment_id: string;
+          manager_email: string;
+          manager_name: string;
+          program_code: string;
+          program_name: string;
+        }[];
+      };
       notice_to_email: { Args: { p_notice: string }; Returns: Json };
       notification_to_post: { Args: { p_notification: string }; Returns: Json };
       open_audit: {
@@ -6017,6 +6075,7 @@ export type Database = {
         Args: { p_program: string; p_required: boolean };
         Returns: undefined;
       };
+      set_program_manager: { Args: { p_assignment: string; p_user: string }; Returns: undefined };
       set_required_data_uses: { Args: { p_program: string; p_uses: string[] }; Returns: undefined };
       set_retained_sample_rate: {
         Args: { p_every: number; p_program: string };

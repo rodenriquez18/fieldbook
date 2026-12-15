@@ -16,6 +16,7 @@ import {
   expertApproveEscalation,
   generateAgreement,
   requestEscalation,
+  setProgramManager,
   withdrawAgreement,
 } from '@/lib/manufacturers/actions';
 import { addChecklistItem } from '@/lib/checklist/actions';
@@ -94,14 +95,14 @@ export default async function QualificationPage({
       .limit(1),
     supabase
       .from('assignments')
-      .select('id, runs ( id, code, stage, currency, terms_version )')
+      .select('id, program_manager_id, runs ( id, code, stage, currency, terms_version )')
       .eq('program_id', id)
       .eq('organization_id', orgId)
       .maybeSingle(),
     supabase
       .from('agreements')
       .select(
-        'id, version, withdrawn_at, rate_per_run_minor, currency, agreement_acceptances ( accepted_at )',
+        'id, version, withdrawn_at, rate_per_run_minor, currency, agreement_acceptances ( accepted_at ), agreement_declines ( reason )',
       )
       .eq('program_id', id)
       .eq('organization_id', orgId)
@@ -120,6 +121,20 @@ export default async function QualificationPage({
   );
   const escalations = items.flatMap((i) => i.escalations.map((e) => ({ ...e, item: i })));
   const check = checks?.[0];
+  // Tenkara staff who can be a manufacturer's program manager (decision 0006).
+  const { data: staff } = await supabase
+    .from('memberships')
+    .select('user_id, profiles ( full_name, email ), organizations!inner ( kind )')
+    .eq('organizations.kind', 'datafield')
+    .eq('status', 'active');
+  const staffOptions = [
+    ...new Map(
+      (staff ?? []).map((m) => [
+        m.user_id,
+        { value: m.user_id, label: m.profiles?.full_name || m.profiles?.email || m.user_id },
+      ]),
+    ).values(),
+  ];
   const waiting = (agreements ?? []).find((a) => !a.agreement_acceptances && !a.withdrawn_at);
   // Rates come through a function that applies earnings visibility (QA-030).
   const { data: moneyRows } = assignment
@@ -414,6 +429,26 @@ export default async function QualificationPage({
           </div>
         </section>
 
+        {assignment && (
+          <section aria-labelledby="program-manager" className="flex flex-col gap-3">
+            <h2 id="program-manager" className="text-title font-semibold">
+              {t('pm.title')}
+            </h2>
+            <p className="text-dense text-ink-muted">{t('pm.help')}</p>
+            <ActionForm action={setProgramManager} submitLabel={t('pm.save')}>
+              <Hidden
+                values={{ programId: id, organizationId: orgId, assignmentId: assignment.id }}
+              />
+              <Select
+                label={t('pm.label')}
+                name="userId"
+                defaultValue={assignment.program_manager_id ?? ''}
+                options={[{ value: '', label: t('pm.none') }, ...staffOptions]}
+              />
+            </ActionForm>
+          </section>
+        )}
+
         {/* Runs */}
         {assignment && (
           <section aria-labelledby="runs" className="flex flex-col gap-3">
@@ -575,15 +610,27 @@ export default async function QualificationPage({
                   ? 'accepted'
                   : a.withdrawn_at
                     ? 'withdrawn'
-                    : 'waiting';
+                    : a.agreement_declines
+                      ? 'declined'
+                      : 'waiting';
                 return (
                   <li
                     key={a.id}
                     className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
                   >
-                    <Link href={`/agreements/${a.id}`} className="text-body text-accent underline">
-                      v{a.version} · {money(a.rate_per_run_minor, a.currency)}
-                    </Link>
+                    <span className="flex flex-col">
+                      <Link
+                        href={`/agreements/${a.id}`}
+                        className="text-body text-accent underline"
+                      >
+                        v{a.version} · {money(a.rate_per_run_minor, a.currency)}
+                      </Link>
+                      {a.agreement_declines && (
+                        <span className="text-dense text-ink-muted">
+                          {t('declinedReason', { reason: a.agreement_declines.reason })}
+                        </span>
+                      )}
+                    </span>
                     <span className="flex items-center gap-2">
                       <Badge
                         tone={
@@ -592,7 +639,7 @@ export default async function QualificationPage({
                       >
                         {t(`astatus.${state}`)}
                       </Badge>
-                      {admin && state === 'waiting' && (
+                      {admin && (state === 'waiting' || state === 'declined') && (
                         <ActionForm
                           action={withdrawAgreement}
                           submitLabel={t('withdraw')}

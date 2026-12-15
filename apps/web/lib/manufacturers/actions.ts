@@ -181,6 +181,29 @@ export async function setLocationConsent(fd: FormData): Promise<ActionResult> {
   );
 }
 
+/** Decline an order (decision 0006): the company owner says why; Tenkara sends a new version. */
+export async function declineAgreement(fd: FormData): Promise<ActionResult> {
+  const id = text(fd, 'agreementId');
+  if (!uuid.safeParse(id).success) return invalid();
+  if (!text(fd, 'reason')) return invalid('Say why you decline, so Tenkara can adjust the order.');
+  return done(
+    await call('decline_agreement', { p_agreement: id, p_reason: text(fd, 'reason') }),
+    `/agreements/${id}`,
+    '/company',
+  );
+}
+
+/** Name the manufacturer's Tenkara program manager for one assignment. */
+export async function setProgramManager(fd: FormData): Promise<ActionResult> {
+  const id = text(fd, 'assignmentId');
+  const userId = text(fd, 'userId');
+  if (!uuid.safeParse(id).success || (userId && !uuid.safeParse(userId).success)) return invalid();
+  return done(
+    await call('set_program_manager', { p_assignment: id, p_user: userId || null }),
+    `/programs/${text(fd, 'programId')}/manufacturers/${text(fd, 'organizationId')}`,
+  );
+}
+
 /** "Request a field": a manufacturer proposes a field; Datafield designers decide. */
 export async function requestField(fd: FormData): Promise<ActionResult<string>> {
   const program = text(fd, 'programId');
