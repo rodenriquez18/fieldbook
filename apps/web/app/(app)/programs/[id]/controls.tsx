@@ -24,7 +24,7 @@ export function SimulateDays({ runId }: { runId: string }) {
           max={60}
           value={days}
           onChange={(e) => setDays(Number(e.target.value))}
-          className="h-10 w-16 rounded-sm border border-rule-strong bg-surface px-2 text-body"
+          className="h-12 w-16 rounded-sm border border-rule-strong bg-surface px-2 text-body lg:h-11"
           aria-label={t('days')}
         />
       </label>

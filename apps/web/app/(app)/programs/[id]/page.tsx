@@ -84,18 +84,20 @@ export default async function ProgramPage({ params }: { params: Promise<{ id: st
         actions={synthetic ? <SyntheticMarker label={s('synthetic')} /> : undefined}
       />
       <div className="flex max-w-[1200px] flex-col gap-8 px-4 py-6 md:px-8">
-        <Link href={`/programs/${id}/manufacturers`} className="text-dense text-accent underline">
-          {m('link')}
-        </Link>
-        <Link href={`/programs/${id}/dataset`} className="text-dense text-accent underline">
-          {p('datasetStudio')}
-        </Link>
-        <Link href={`/storage/${id}`} className="text-dense text-accent underline">
-          {p('storage')}
-        </Link>
-        <Link href={`/programs/${id}/progress`} className="text-dense text-accent underline">
-          {p('link')}
-        </Link>
+        <nav aria-label={p('sections')} className="flex flex-wrap gap-x-6">
+          <Link href={`/programs/${id}/manufacturers`} className="text-dense text-accent underline">
+            {m('link')}
+          </Link>
+          <Link href={`/programs/${id}/dataset`} className="text-dense text-accent underline">
+            {p('datasetStudio')}
+          </Link>
+          <Link href={`/storage/${id}`} className="text-dense text-accent underline">
+            {p('storage')}
+          </Link>
+          <Link href={`/programs/${id}/progress`} className="text-dense text-accent underline">
+            {p('link')}
+          </Link>
+        </nav>
         {synthetic && (
           <p className="rounded-md border border-synthetic bg-synthetic-tint p-3 text-dense text-synthetic">
             {t('syntheticNotice')}

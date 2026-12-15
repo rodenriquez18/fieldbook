@@ -20,7 +20,8 @@ const button = cva(
       },
       size: {
         operator: 'h-12 px-5 text-body',
-        dense: 'h-10 px-4 text-dense',
+        // 44 px touch target on phones and tablets; 40 px dense on desktop (design.md > Buttons).
+        dense: 'h-11 px-4 text-dense lg:h-10',
       },
       block: { true: 'w-full', false: '' },
     },

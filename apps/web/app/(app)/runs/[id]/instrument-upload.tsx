@@ -113,7 +113,7 @@ export function InstrumentUpload({
           id={`${id}-file`}
           type="file"
           accept=".csv,.txt,.tsv,text/csv,text/plain"
-          className="text-body font-normal file:mr-3 file:h-12 file:rounded-sm file:border file:border-rule-strong file:bg-surface file:px-4 file:text-body"
+          className="min-h-12 text-body font-normal file:mr-3 file:h-12 file:rounded-sm file:border file:border-rule-strong file:bg-surface file:px-4 file:text-body"
           onChange={(e) => {
             setFile(e.target.files?.[0] ?? null);
             setRequestId(crypto.randomUUID());

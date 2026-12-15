@@ -1,12 +1,12 @@
 import 'server-only';
 import { headers } from 'next/headers';
+import { trustedOrigin } from './origin';
 
-/** The origin the browser used (behind Vercel's proxy too), for links in emails. */
+/** The origin for links in emails: the one the browser used, if it is trusted (see trustedOrigin). */
 export async function requestOrigin(): Promise<string> {
   const h = await headers();
-  const host = h.get('x-forwarded-host') ?? h.get('host');
-  if (!host) throw new Error('cannot determine request origin');
-  const local = host.startsWith('localhost') || host.startsWith('127.');
-  const proto = h.get('x-forwarded-proto') ?? (local ? 'http' : 'https');
-  return `${proto}://${host}`;
+  return trustedOrigin(
+    { host: h.get('x-forwarded-host') ?? h.get('host'), proto: h.get('x-forwarded-proto') },
+    process.env,
+  );
 }

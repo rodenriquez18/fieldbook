@@ -74,13 +74,11 @@ async function observe(
   await expect(take.or(unavailable)).toBeVisible();
   if (await take.isVisible()) await take.click();
   else
-    await page
-      .getByLabel(/The camera is not available/)
-      .setInputFiles({
-        name: `day${day}.jpg`,
-        mimeType: 'image/jpeg',
-        buffer: await panelPhoto(page, day),
-      });
+    await page.getByLabel(/The camera is not available/).setInputFiles({
+      name: `day${day}.jpg`,
+      mimeType: 'image/jpeg',
+      buffer: await panelPhoto(page, day),
+    });
   // Wait for the quality check to finish, then keep a failing frame with a reason (flagged).
   await expect(
     page
