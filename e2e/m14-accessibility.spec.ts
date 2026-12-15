@@ -182,6 +182,7 @@ test('every main page passes WCAG 2.2 AA and the 44 px touch-target rule', async
     '/people',
     '/experts',
     '/approvals',
+    '/jobs',
     '/account',
   ])
     await check(st, path, touch);

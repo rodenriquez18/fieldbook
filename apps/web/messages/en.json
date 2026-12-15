@@ -113,7 +113,8 @@
   "Account": {
     "email": "Email",
     "organizations": "Organizations",
-    "roles": "Roles"
+    "roles": "Roles",
+    "jobs": "Background jobs"
   },
   "Mfa": {
     "enrolTitle": "Set up two-step sign-in",
@@ -1699,5 +1700,35 @@
     "home": "Go to Home",
     "notFoundTitle": "Page not found",
     "notFoundBody": "This page doesn't exist, or you don't have access to it. Check the link, or go back to Home."
+  },
+  "Jobs": {
+    "title": "Background jobs",
+    "intro": "Photo processing, AI reviews, emails, Slack messages, Drive copies and dataset builds run in the background and retry by themselves. Jobs that ran out of attempts wait here for a person.",
+    "status": {
+      "queued": "Queued",
+      "running": "Running",
+      "failed": "Retrying",
+      "dead": "Out of attempts",
+      "succeeded": "Done"
+    },
+    "attempts": "{n} of {max} attempts",
+    "retry": "Retry",
+    "none": "None.",
+    "dead": {
+      "title": "Out of attempts",
+      "help": "These stopped retrying. Fix the cause (for example a missing key on the worker), then retry."
+    },
+    "stuck": {
+      "title": "Stuck",
+      "help": "Still marked as running after their time limit. The worker takes them back on its next round."
+    },
+    "failing": {
+      "title": "Retrying",
+      "help": "Failed at least once and will try again with a growing delay."
+    },
+    "delayed": {
+      "title": "Waiting too long",
+      "help": "Queued more than 15 minutes ago and not started: check that the worker is running."
+    }
   }
 }

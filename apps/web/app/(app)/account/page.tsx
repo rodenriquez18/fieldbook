@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { PageHeader } from '@/components/shell/page-header';
 import { SignOutButton } from '@/components/work/sign-out-button';
+import { isDatafieldAdmin } from '@/lib/auth/permissions';
 import { requireActiveUser } from '@/lib/auth/session';
 
 export default async function AccountPage() {
@@ -26,6 +27,11 @@ export default async function AccountPage() {
             ))}
           </div>
         </dl>
+        {isDatafieldAdmin(user) && (
+          <Link href="/jobs" className="text-body text-accent underline">
+            {t('jobs')}
+          </Link>
+        )}
         <Link href="/guide" className="text-body text-accent underline">
           {s('guideLink')}
         </Link>
