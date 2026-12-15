@@ -45,6 +45,28 @@ Names are listed in [`.env.example`](../.env.example).
 | `SENTRY_AUTH_TOKEN`                     | build                                      | build                                      | —              | **Secret.** Source-map upload only; skipped while empty     |
 | `SENTRY_ORG` / `SENTRY_PROJECT`         | build                                      | build                                      | —              | Sentry organisation and project slugs for source-map upload |
 
+### Worker (Railway) variables
+
+Set in the Railway dashboard only. Everything below the first three is optional: without it, that
+feature records "not configured" and the rest of Fieldbook keeps working.
+
+| Variable                                                               | Needed for                            | Notes                                                                     |
+| ---------------------------------------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------- |
+| `APP_ENV`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY`                       | Everything                            | Required; the worker refuses to start without them. The key is **secret** |
+| `SENTRY_DSN`                                                           | Error reporting                       | Off while empty                                                           |
+| `APP_URL`                                                              | Sign-in links in emails and Slack     | The web app's address, e.g. the production domain                         |
+| `ANTHROPIC_API_KEY`                                                    | AI photo review (M7)                  | **Secret.** Without it, photos are recorded as not AI-reviewed (QA-012)   |
+| `RESEND_API_KEY`, `REMINDER_FROM`                                      | Reminder and payment emails (M8, M11) | **Secret** key; `REMINDER_FROM` is the sender address                     |
+| `SLACK_BOT_TOKEN`                                                      | Slack notifications (M10)             | **Secret.** Post-only bot token                                           |
+| `SLACK_CHANNEL_REVIEW`, `SLACK_CHANNEL_PAYMENTS`, `SLACK_CHANNEL_DEMO` | Slack channel names                   | Default `#fieldbook-review`, `#fieldbook-payments`, `#fieldbook-demo`     |
+| `SLACK_DAILY_DIGEST`                                                   | The optional daily digest             | Off unless `on` (or `true`/`1`)                                           |
+| `SLACK_DIGEST_HOUR_UTC`                                                | When the digest is sent               | Hour of day in UTC, default 7                                             |
+| `GOOGLE_SERVICE_ACCOUNT_KEY`, `DRIVE_SHARED_DRIVE_ID`                  | Google Drive copies (M13)             | **Secret** JSON key (raw or base64) and the Shared Drive "Fieldbook" ID   |
+| `SCHEDULE_TICK_MS`, `WORKER_POLL_INTERVAL_MS`                          | Tuning                                | Defaults: 10 minutes and 2 seconds                                        |
+
+The demo seed workflow (M14) reads `DEMO_SUPABASE_URL`, `DEMO_SUPABASE_PUBLISHABLE_KEY` and
+`DEMO_SUPABASE_SECRET_KEY` from GitHub repository secrets, not from Railway.
+
 Until a staging project exists, the `fieldbook` project's **Preview** deployments (one per pull
 request) use the same demo values as Production, so set each variable for both Production and
 Preview. Previews then read and write the demo database, which holds synthetic data only. When

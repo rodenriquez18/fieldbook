@@ -6,7 +6,7 @@ import { driveConfigFromEnv, googleDrive, type DriveClient } from './drive/clien
 import { driveCopyHandler, storageArchiveHandler, storageTick } from './jobs/drive.js';
 import { evidenceHandler } from './jobs/evidence.js';
 import { instrumentHandler } from './jobs/instrument.js';
-import { notifyHandler } from './jobs/notify.js';
+import { digestTick, notifyHandler } from './jobs/notify.js';
 import { noticeEmailHandler } from './jobs/notice-email.js';
 import { releaseHandler } from './jobs/release.js';
 import { releaseRebuildHandler } from './jobs/release-v2.js';
@@ -94,8 +94,20 @@ export async function main(env: NodeJS.ProcessEnv): Promise<void> {
         captureWorkerError(e);
       },
     );
+  // The optional daily Slack digest (off unless SLACK_DAILY_DIGEST is set).
+  const digest = () =>
+    digestTick(db, env).then(
+      (n) => {
+        if (n) console.info(`digest: ${n} programs`);
+      },
+      (e: unknown) => {
+        console.error('digest tick failed', e instanceof Error ? e.message : e);
+        captureWorkerError(e);
+      },
+    );
   void tick();
   void storage();
+  void digest();
   const ticker = setInterval(
     () => {
       void tick();

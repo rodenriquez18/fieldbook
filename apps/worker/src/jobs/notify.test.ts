@@ -1,7 +1,14 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { describe, expect, it } from 'vitest';
 import type { JobContext } from '../runner.js';
-import { formatAmount, notifyHandler, slackText, type Notification } from './notify.js';
+import {
+  digestDue,
+  digestTick,
+  formatAmount,
+  notifyHandler,
+  slackText,
+  type Notification,
+} from './notify.js';
 
 const base: Notification = {
   id: '11111111-1111-4111-8111-111111111111',
@@ -145,5 +152,49 @@ describe('Slack notifications', () => {
       thread_ts: '1.1',
       unfurl_media: false,
     });
+  });
+});
+
+describe('daily digest (optional)', () => {
+  const digest: Notification = {
+    ...base,
+    event: 'daily_digest',
+    payload: { program: '001', submissions: 5, awaiting_review: 2 },
+    link_path: '/programs/22222222-2222-4222-8222-222222222222',
+  };
+
+  it('QA-063: counts and a sign-in link only', () => {
+    expect(slackText(digest, env.APP_URL)).toBe(
+      'Program 001: daily digest · 5 submissions in the last 24 hours · 2 waiting for review\n' +
+        'Open in Fieldbook (sign-in required): https://fieldbook.example.test/programs/22222222-2222-4222-8222-222222222222',
+    );
+  });
+
+  it('is off unless SLACK_DAILY_DIGEST is set, and waits for the configured hour', () => {
+    const at = (h: number) => new Date(Date.UTC(2026, 11, 15, h, 30));
+    expect(digestDue({}, at(12))).toBe(false);
+    expect(digestDue({ SLACK_DAILY_DIGEST: 'on' }, at(6))).toBe(false);
+    expect(digestDue({ SLACK_DAILY_DIGEST: 'on' }, at(7))).toBe(true);
+    expect(digestDue({ SLACK_DAILY_DIGEST: 'true', SLACK_DIGEST_HOUR_UTC: '18' }, at(17))).toBe(
+      false,
+    );
+    expect(
+      digestDue({ SLACK_DAILY_DIGEST: 'true', SLACK_DIGEST_HOUR_UTC: 'nonsense' }, at(7)),
+    ).toBe(true);
+  });
+
+  it('queues through the database only when due', async () => {
+    const calls: string[] = [];
+    const db = {
+      rpc: async (fn: string) => {
+        calls.push(fn);
+        return { data: 2, error: null };
+      },
+    } as unknown as SupabaseClient;
+    expect(await digestTick(db, {}, new Date(Date.UTC(2026, 11, 15, 12)))).toBe(0);
+    expect(
+      await digestTick(db, { SLACK_DAILY_DIGEST: '1' }, new Date(Date.UTC(2026, 11, 15, 12))),
+    ).toBe(2);
+    expect(calls).toEqual(['queue_daily_digest']);
   });
 });
