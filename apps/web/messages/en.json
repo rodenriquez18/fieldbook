@@ -523,7 +523,13 @@
       "extendOpen": "Extend the day {day} window",
       "extendDays": "Extra days for day {day} (1 to 7)",
       "extendNote": "Why day {day} needs more time (for example a public holiday)",
-      "extendSubmit": "Extend window"
+      "extendSubmit": "Extend window",
+      "columns": {
+        "code": "Sample",
+        "status": "Status",
+        "storage": "Storage",
+        "created": "Created"
+      }
     },
     "observation": {
       "choose": "Choose one.",
@@ -614,7 +620,15 @@
       },
       "buildRelease": "Build release {version}",
       "building": "Starting the build…",
-      "openDesigner": "Open the experiment designer"
+      "openDesigner": "Open the experiment designer",
+      "runColumns": {
+        "run": "Run",
+        "condition": "Condition",
+        "manufacturer": "Manufacturer",
+        "stage": "Stage",
+        "quality": "Data quality",
+        "outcome": "Outcome"
+      }
     },
     "review": {
       "title": "Review",

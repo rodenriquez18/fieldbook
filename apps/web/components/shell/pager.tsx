@@ -11,14 +11,20 @@ export async function Pager({
   path,
   page,
   hasNext,
+  params = {},
 }: {
   path: string;
   page: number;
   hasNext: boolean;
+  /** Other query params to keep, such as the sort. */
+  params?: Record<string, string>;
 }) {
   if (page === 1 && !hasNext) return null;
   const t = await getTranslations('Shell.pager');
-  const href = (n: number) => (n === 1 ? path : `${path}?page=${n}`);
+  const href = (n: number) => {
+    const q = new URLSearchParams({ ...params, ...(n === 1 ? {} : { page: String(n) }) });
+    return q.size ? `${path}?${q.toString()}` : path;
+  };
   return (
     <nav
       aria-label={t('label')}
