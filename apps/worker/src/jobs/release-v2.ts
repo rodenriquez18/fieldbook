@@ -202,6 +202,7 @@ export async function loadSnapshotV2(
       rulesVersion: String(release.rules_version),
       intendedUses: ((release.intended_uses as string[]) ?? []).slice().sort(),
       compromisedLabel: Boolean(release.compromised_label),
+      evaluationScores: true,
       leftOut: [
         ...(release.include_predictions === false ? (['evaluation_set'] as const) : []),
         ...(release.include_annotations === false ? (['expert_annotations'] as const) : []),

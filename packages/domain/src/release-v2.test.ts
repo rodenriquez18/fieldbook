@@ -257,6 +257,62 @@ describe('release generator v2', () => {
     expect(b.manifestSha256).toBe(a.manifestSha256);
   });
 
+  it('evaluation scores: a locked prediction is scored per condition against later verified runs', async () => {
+    const prediction = {
+      provider: 'synthetic',
+      modelId: 'synthetic-test-model',
+      predictedAt: '2026-11-30T00:00:00.000Z',
+      prompt: 'Will it blister?',
+      systemInstructions: '',
+      config: {},
+      response: 'C1 fails',
+      predictions: { C1: { outcome: 'failed' } },
+      confidence: null,
+      rubricVersion: 'demo-1',
+      lockedAt: '2026-11-30T00:00:00.000Z',
+      sha256: 'c'.repeat(64),
+    };
+    const scored = {
+      ...fixture,
+      release: { ...fixture.release, evaluationScores: true },
+      predictions: [prediction],
+    };
+    const csv = await read(scored, 'evaluation_scores.csv');
+    expect(csv.split('\n')[0]).toBe(
+      'provider,model_id,prediction_sha256,rubric_version,condition,predicted_outcome,runs_scored,runs_matching,score,verified_outcomes,note,synthetic',
+    );
+    expect(csv).toMatch(/,C1,failed,\d+,\d+,1\.000,failed:\d+,,/);
+    expect(await read(scored, 'README.md')).toContain('`evaluation_scores.csv`');
+
+    // QA-038: a prediction locked after the runs were produced scores nothing.
+    const late = {
+      ...scored,
+      predictions: [{ ...prediction, lockedAt: '2027-01-01T00:00:00.000Z' }],
+    };
+    expect(await read(late, 'evaluation_scores.csv')).toContain(
+      'not scored: no verified run produced after the prediction was locked',
+    );
+
+    // A free-form prediction is listed, not scored.
+    const free = {
+      ...scored,
+      predictions: [{ ...prediction, predictions: { C1: { blisters: true } } }],
+    };
+    expect(await read(free, 'evaluation_scores.csv')).toContain(
+      'not scored: the prediction names no outcome',
+    );
+
+    // Older pinned inputs (no flag) and releases without the evaluation set get no score file.
+    const paths = async (x: ReleaseSnapshotV2) =>
+      (await buildReleaseV2(x)).files.map((f) => f.path);
+    expect(await paths({ ...scored, release: fixture.release })).not.toContain(
+      'evaluation_scores.csv',
+    );
+    expect(
+      await paths({ ...scored, release: { ...scored.release, leftOut: ['evaluation_set'] } }),
+    ).not.toContain('evaluation_scores.csv');
+  });
+
   it('QA-056: building twice gives byte-identical files; no build time in any data file', async () => {
     const a = await buildReleaseV2(fixture);
     const b = await buildReleaseV2({
