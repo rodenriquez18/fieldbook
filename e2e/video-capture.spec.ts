@@ -4,7 +4,7 @@ import { copyProgram000, memberOf } from './support/program';
 import { captureReviewScreenshots } from './support/screenshots';
 
 /**
- * Video evidence (decision 0007): a designer can require a short video on an observation day.
+ * Video evidence (spec: field type "video", operator step 4, media upload queue): a designer can require a short video on an observation day.
  * The operator records it with the in-app camera (no sound, at most 60 s); the observation can't
  * be submitted without it, the video is sent before the observation, and the data reviewer plays
  * it on the review page. Chromium's fake camera only: WebKit has no camera in tests.
