@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Camera } from '@/components/work/camera';
+import { VideoRecorder } from '@/components/work/video-recorder';
 import {
   applies,
   FieldInput,
@@ -14,7 +15,13 @@ import {
 } from '@/components/work/field-input';
 import { SUBMISSION_TONE, type SubmissionState } from '@/lib/status';
 import { useDraft } from '@/lib/work/drafts';
-import { outbox, send, type OutboxItem, type OutboxPhoto } from '@/lib/work/outbox';
+import {
+  outbox,
+  send,
+  type OutboxItem,
+  type OutboxPhoto,
+  type OutboxVideo,
+} from '@/lib/work/outbox';
 
 export type ObservationVariable = FormVariable;
 
@@ -31,6 +38,8 @@ export function ObservationForm(props: {
   scanMethod: 'camera' | 'typed';
   variables: ObservationVariable[];
   photoRequired: boolean;
+  /** The design requires a short video at this observation. */
+  videoRequired?: boolean;
   photoProtocol: string;
   /** The program records photo location and the company consented. */
   withLocation?: boolean;
@@ -43,6 +52,7 @@ export function ObservationForm(props: {
   const f = useTranslations('Work.fields');
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [photo, setPhoto] = useState<OutboxPhoto | null>(null);
+  const [video, setVideo] = useState<OutboxVideo | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [state, setState] = useState<SubmissionState>('draft');
   const [progress, setProgress] = useState(0);
@@ -124,6 +134,7 @@ export function ObservationForm(props: {
       else if (r.entry) payload[v.key] = r.entry;
     }
     if (props.photoRequired && !photo) nextErrors.photo = t('photoRequired');
+    if (props.videoRequired && !video) nextErrors.video = t('videoRequired');
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
     const item: OutboxItem = {
@@ -135,6 +146,7 @@ export function ObservationForm(props: {
       values: payload,
       note: '',
       photo,
+      video,
       savedAt: new Date().toISOString(),
     };
     // Saved on the device first; only then sent. The outbox now holds it, so the draft goes.
@@ -205,6 +217,19 @@ export function ObservationForm(props: {
                 withLocation={props.withLocation ?? false}
               />
               {errors.photo && <p className="text-dense text-bad">{errors.photo}</p>}
+            </section>
+          )}
+          {props.videoRequired && (
+            <section className="flex flex-col gap-2">
+              <h3 className="text-dense font-medium">{t('video')}</h3>
+              <p className="text-dense text-ink-muted">{t('videoHint')}</p>
+              <VideoRecorder
+                onVideo={(v) => {
+                  setVideo(v);
+                  if (v) setErrors(({ video: _gone, ...rest }) => rest);
+                }}
+              />
+              {errors.video && <p className="text-dense text-bad">{errors.video}</p>}
             </section>
           )}
           <Button type="submit" disabled={state === 'sending' || props.preview === true}>

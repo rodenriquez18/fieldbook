@@ -428,6 +428,7 @@ export async function saveObservationTemplate(fd: FormData): Promise<ActionResul
       late_limit_days: num(fd, 'late_limit_days') ?? 2,
       variable_keys: fd.getAll('variable_keys').map(String),
       photo_required: fd.get('photo_required') === 'on',
+      video_required: fd.get('video_required') === 'on',
       optional: fd.get('optional') === 'on',
     })
     .select('id')
