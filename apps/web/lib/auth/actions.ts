@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { requestOrigin } from '@/lib/http-origin';
 import { createClient } from '@/lib/supabase/server';
+import { forgetOwnSession } from '@/lib/view-as/return-session';
 import { safeNextPath } from './redirect';
 
 export type SignInState = { status: 'idle' | 'sent' | 'invalid' | 'error'; email?: string };
@@ -35,6 +36,10 @@ export async function requestSignInLink(_prev: SignInState, form: FormData): Pro
 
 export async function signOut(): Promise<void> {
   const supabase = await createClient();
-  await supabase.auth.signOut();
+  const { data } = await supabase.auth.getUser();
+  // Demo view accounts are shared by Tenkara admins: end this browser's session only.
+  const shared = typeof data.user?.app_metadata?.view_as === 'string';
+  await supabase.auth.signOut(shared ? { scope: 'local' } : undefined);
+  await forgetOwnSession();
   redirect('/sign-in');
 }
