@@ -742,7 +742,8 @@
         "identical_values": "Same production values as another run",
         "round_values": "Every number is a round value",
         "late_upload": "Photo reached Fieldbook long after it was taken",
-        "location_missing": "Photo without the required location"
+        "location_missing": "Photo without the required location",
+        "ai_code_mismatch": "Claude could not match the one-time code"
       },
       "annotations": "Expert annotations",
       "level": {

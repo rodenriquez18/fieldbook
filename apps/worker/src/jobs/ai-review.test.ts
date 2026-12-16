@@ -2,7 +2,13 @@ import Anthropic from '@anthropic-ai/sdk';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { describe, expect, it } from 'vitest';
 import type { Job } from '../queue.js';
-import { aiReviewHandler, MODEL, PROMPT_VERSION, VIDEO_PROMPT_VERSION } from './ai-review.js';
+import {
+  aiReviewHandler,
+  LIVE_PROMPT_VERSION,
+  MODEL,
+  PROMPT_VERSION,
+  VIDEO_PROMPT_VERSION,
+} from './ai-review.js';
 
 /** A database double: records rpc calls and serves one photo's row and display copy. */
 function fakeDb(kind: 'photo' | 'video' = 'photo') {
@@ -13,11 +19,16 @@ function fakeDb(kind: 'photo' | 'video' = 'photo') {
       calls.push({ fn, args });
       return { data: null, error: null };
     },
-    from: () => ({
+    from: (table: string) => ({
       select: () => ({
         eq: () => ({
           single: async () => ({
             data: { id: 'e1', kind, samples: { code: 'FB-000-R001-S01' } },
+            error: null,
+          }),
+          // The random evidence request a live photo answered.
+          maybeSingle: async () => ({
+            data: table === 'evidence_requests' ? { code: 'K7Q2ZX' } : null,
             error: null,
           }),
         }),
@@ -35,19 +46,19 @@ function fakeDb(kind: 'photo' | 'video' = 'photo') {
   return { db: db as unknown as SupabaseClient, calls, downloads };
 }
 
-const job = (attempts: number): Job =>
+const job = (attempts: number, live = false): Job =>
   ({
     id: 'j1',
     type: 'evidence.ai_review',
-    payload: { evidence_id: 'e1' },
+    payload: { evidence_id: 'e1', ...(live ? { live_code: true } : {}) },
     attempts,
     max_attempts: 3,
     timeout_seconds: 120,
   }) as unknown as Job;
 
-const ctx = (attempts: number) =>
+const ctx = (attempts: number, live = false) =>
   ({
-    job: job(attempts),
+    job: job(attempts, live),
     signal: new AbortController().signal,
     once: async () => undefined,
   }) as never;
@@ -150,6 +161,42 @@ describe('evidence.ai_review (QA-012)', () => {
       p_status: 'completed',
       p_prompt_version: VIDEO_PROMPT_VERSION,
       p_result: review,
+    });
+  });
+
+  it('reads the one-time code in a live photo, under its own prompt version', async () => {
+    const { db, calls } = fakeDb('photo');
+    let sent: { content: { type: string; text?: string }[] }[] = [];
+    const review = {
+      label_visible: true,
+      label_text: 'FB-000-R001-S01',
+      label_matches: true,
+      reference_card_present: true,
+      visible_changes: [],
+      image_problems: [],
+      summary: 'A panel with its label and a paper showing a code.',
+      code_text: 'K7Q2ZB',
+      code_matches: false,
+    };
+    const ok = claude(async (...args: unknown[]) => {
+      sent = (args[0] as { messages: typeof sent }).messages;
+      return { stop_reason: 'end_turn', parsed_output: review, model: MODEL };
+    });
+    await aiReviewHandler(db, {}, ok)(ctx(1, true));
+    expect(sent[0]?.content.some((c) => c.text?.includes('Expected code: K7Q2ZX'))).toBe(true);
+    expect(calls[0]?.args).toMatchObject({
+      p_status: 'completed',
+      p_prompt_version: LIVE_PROMPT_VERSION,
+      p_result: { code_text: 'K7Q2ZB', code_matches: false },
+    });
+  });
+
+  it('records a live check as unavailable when Claude is not configured', async () => {
+    const { db, calls } = fakeDb('photo');
+    await aiReviewHandler(db, {}, null)(ctx(1, true));
+    expect(calls[0]?.args).toMatchObject({
+      p_status: 'unavailable',
+      p_prompt_version: LIVE_PROMPT_VERSION,
     });
   });
 });

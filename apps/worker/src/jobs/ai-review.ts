@@ -41,6 +41,25 @@ export const ReviewSchema = z.object({
 });
 export type Review = z.infer<typeof ReviewSchema>;
 
+/**
+ * A live photo answering a random evidence request (spec: Detection and audit controls): the same
+ * questions, plus the one-time code the operator holds in frame. A missing or different code flags
+ * the run for the reviewer.
+ */
+export const LIVE_PROMPT_VERSION = 'live-photo-review/v1';
+export const LiveReviewSchema = ReviewSchema.extend({
+  code_text: z
+    .string()
+    .describe('The one-time code written or shown in the photo, exactly as read, or empty'),
+  code_matches: z
+    .boolean()
+    .nullable()
+    .describe(
+      'Whether the code read equals the expected one-time code; null when none is readable',
+    ),
+});
+export type LiveReview = z.infer<typeof LiveReviewSchema>;
+
 const SYSTEM = [
   'You check evidence photos from a factory experiment for a data reviewer.',
   'Report only what you can see. Do not judge whether the experiment succeeded.',
@@ -51,7 +70,7 @@ const SYSTEM = [
 type Recorder = (
   status: 'completed' | 'unavailable',
   modelVersion: string,
-  result: Review | Record<string, never>,
+  result: Review | LiveReview | Record<string, never>,
   detail: string,
 ) => Promise<void>;
 
@@ -60,15 +79,17 @@ export async function reviewPhoto(
   client: Anthropic,
   jpeg: Uint8Array | readonly Uint8Array[],
   expectedSampleId: string | null,
-): Promise<{ review: Review; modelVersion: string } | null> {
+  expectedCode: string | null = null,
+): Promise<{ review: Review | LiveReview; modelVersion: string } | null> {
   const images = jpeg instanceof Uint8Array ? [jpeg] : jpeg;
   const video = images.length > 1;
+  const schema = expectedCode ? LiveReviewSchema : ReviewSchema;
   const response = await client.beta.messages.parse({
     model: MODEL,
     max_tokens: 4000,
     betas: ['server-side-fallback-2026-07-01'],
     fallbacks: 'default',
-    output_config: { effort: 'low', format: betaZodOutputFormat(ReviewSchema) },
+    output_config: { effort: 'low', format: betaZodOutputFormat(schema) },
     system: SYSTEM,
     messages: [
       {
@@ -96,6 +117,14 @@ export async function reviewPhoto(
               ? `Expected sample ID: ${expectedSampleId}`
               : 'No sample ID is expected for this photo.',
           },
+          ...(expectedCode
+            ? [
+                {
+                  type: 'text' as const,
+                  text: `This is a live photo answering a spot check. The operator was asked to hold a one-time code in frame beside the label. Expected code: ${expectedCode}`,
+                },
+              ]
+            : []),
         ],
       },
     ],
@@ -114,7 +143,8 @@ export function aiReviewHandler(
 ): JobHandler {
   return async ({ job }) => {
     const id = String(job.payload.evidence_id ?? '');
-    let promptVersion = PROMPT_VERSION;
+    const liveCode = job.payload.live_code === true;
+    let promptVersion = liveCode ? LIVE_PROMPT_VERSION : PROMPT_VERSION;
     const record: Recorder = async (status, modelVersion, result, detail) => {
       const r = await db.rpc('record_ai_review', {
         p_evidence: id,
@@ -139,6 +169,18 @@ export function aiReviewHandler(
     if (error || !e) throw new Error(`evidence ${id} not found`);
     if (e.kind !== 'photo' && e.kind !== 'video') return;
     if (e.kind === 'video') promptVersion = VIDEO_PROMPT_VERSION;
+    // The one-time code of the request this photo answered.
+    let expectedCode: string | null = null;
+    if (liveCode && e.kind === 'photo') {
+      const q = await db
+        .from('evidence_requests')
+        .select('code')
+        .eq('evidence_id', id)
+        .maybeSingle();
+      if (q.error) throw new Error(`evidence request lookup failed: ${q.error.message}`);
+      expectedCode = (q.data as { code?: string } | null)?.code ?? null;
+      if (!expectedCode) return;
+    }
     const paths =
       e.kind === 'photo'
         ? [`${id}/display.jpg`]
@@ -151,7 +193,7 @@ export function aiReviewHandler(
     }
     const sample = (e.samples as { code?: string } | null)?.code ?? null;
     try {
-      const out = await reviewPhoto(client, jpeg, sample);
+      const out = await reviewPhoto(client, jpeg, sample, expectedCode);
       if (!out) {
         await record('unavailable', '', {}, `Claude declined to review this ${String(e.kind)}`);
         return;
