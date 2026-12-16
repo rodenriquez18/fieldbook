@@ -7,7 +7,7 @@ import { SyntheticMarker } from '@/components/ui/synthetic-marker';
 import { BuildRelease, SimulateDays } from './controls';
 import { ActionForm } from '@/components/design/action-form';
 import { Check, Hidden, TextInput } from '@/components/design/inputs';
-import { setLocationRequirement } from '@/lib/design/actions';
+import { setLocationRequirement, setSupervisorReview } from '@/lib/design/actions';
 import { setRetainedSampleRate } from '@/lib/checklist/actions';
 import { requireActiveUser } from '@/lib/auth/session';
 import { OUTCOME_TONE, QUALITY_TONE } from '@/lib/status';
@@ -39,7 +39,9 @@ export default async function ProgramPage({
   const supabase = await createClient();
   const { data: program } = await supabase
     .from('programs')
-    .select('id, code, name, program_type, retained_sample_every, require_location')
+    .select(
+      'id, code, name, program_type, retained_sample_every, require_location, supervisor_review',
+    )
     .eq('id', id)
     .maybeSingle();
   if (!program) notFound();
@@ -180,6 +182,27 @@ export default async function ProgramPage({
                 name="required"
                 value="true"
                 defaultChecked={program.require_location}
+              />
+            </ActionForm>
+          )}
+        </section>
+
+        <section aria-labelledby="supervisor-step" className="flex flex-col gap-2">
+          <h2 id="supervisor-step" className="text-title font-semibold">
+            {t('supervisor.title')}
+          </h2>
+          <p className="text-dense text-ink-muted">{t('supervisor.help')}</p>
+          <p className="text-body" data-testid="supervisor-state">
+            {program.supervisor_review ? t('supervisor.on') : t('supervisor.off')}
+          </p>
+          {designer && (
+            <ActionForm action={setSupervisorReview} submitLabel={t('supervisor.save')}>
+              <Hidden values={{ programId: program.id }} />
+              <Check
+                label={t('supervisor.require')}
+                name="on"
+                value="true"
+                defaultChecked={program.supervisor_review}
               />
             </ActionForm>
           )}

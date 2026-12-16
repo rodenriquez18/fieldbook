@@ -222,7 +222,9 @@
       "dueBy": "Due by {time}",
       "lateBy": "Late; accepted until {time}",
       "overdue": "Overdue",
-      "dueOn": "Due {date}"
+      "dueOn": "Due {date}",
+      "supervisor_check": "Check run {run} of program {program} before it goes to Tenkara",
+      "supervisor_returned": "Fix run {run}: your supervisor returned it"
     },
     "today": {
       "dueToday": "Due today",
@@ -670,6 +672,14 @@
         "off": "Not recorded",
         "require": "Require photo location (with each manufacturer's consent)",
         "save": "Save location setting"
+      },
+      "supervisor": {
+        "title": "Supervisor check",
+        "help": "Off by default. When on, an operator's production log and check-ins go to their company's supervisor (or owner) first. The supervisor can fix a value with a reason, return the work with a note, or send it to Tenkara; Tenkara reviews it once sent. Deadlines use the time the operator submitted.",
+        "on": "On: operators' work goes to their supervisor first",
+        "off": "Off: work goes straight to Tenkara",
+        "require": "Send operators' work to their supervisor first",
+        "save": "Save supervisor setting"
       }
     },
     "review": {
@@ -857,7 +867,9 @@
       "verifyProduction": "Verify production",
       "verifyProductionHelp": "Milestone terms: verifying production now makes the production share of this run's rate payable. The observations continue, and the run still gets its final review.",
       "productionNote": "Note (optional)",
-      "videoOf": "Video from day {day}"
+      "videoOf": "Video from day {day}",
+      "withSupervisor": "{count, plural, one {# submission on this run is} other {# submissions on this run are}} still with the company's supervisor. You can review the run once they are sent to Tenkara.",
+      "stageSupervisor": "With the supervisor"
     },
     "release": {
       "title": "Program {program} · release {version}",
@@ -1084,6 +1096,35 @@
       "kept": "Kept: {seconds} s, {size} MB",
       "again": "Record again",
       "blocked": "The camera can't record video here. Allow the camera in your browser settings, or use another browser."
+    },
+    "supervisor": {
+      "title": "Supervisor check",
+      "waiting": "{count, plural, one {# submission is} other {# submissions are}} with the supervisor. Tenkara reviews them once they are sent.",
+      "allSent": "Everything on this run has been checked and sent to Tenkara.",
+      "production": "Production log",
+      "observation": "Day {day} check-in · {sample}",
+      "unscheduled": "Unscheduled check · {sample}",
+      "status": {
+        "with_supervisor": "With the supervisor",
+        "returned": "Returned to the operator",
+        "released": "Sent to Tenkara"
+      },
+      "submitted": "Submitted {time}",
+      "decided": {
+        "returned": "returned {time}",
+        "released": "sent {time}"
+      },
+      "note": {
+        "returned": "Supervisor: {note}",
+        "with_supervisor": "Returned earlier: {note}",
+        "released": "Note for Tenkara: {note}"
+      },
+      "release": "Send to Tenkara",
+      "releaseNote": "Note for Tenkara on {what} (optional)",
+      "return": "Return to the operator",
+      "returnNote": "What should be fixed in {what}",
+      "resend": "Send {what} back to the supervisor",
+      "resendHelp": "Fix the values first with Correct (each fix keeps its reason), then send it back."
     }
   },
   "Design": {
@@ -2100,7 +2141,9 @@
       "task_added": "New task: {ref}",
       "field_request_answered": "Tenkara answered your field request: {ref}",
       "payment_released": "A payment was released",
-      "program_closed_early": "Tenkara closed this program early, as of {ref}"
+      "program_closed_early": "Tenkara closed this program early, as of {ref}",
+      "supervisor_check": "Run {ref} is waiting for the supervisor's check",
+      "returned_by_supervisor": "Run {ref} was returned by the supervisor to fix"
     }
   },
   "Equipment": {

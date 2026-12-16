@@ -15,6 +15,7 @@ import { ActionForm } from '@/components/design/action-form';
 import { Hidden, Select, TextArea, TextInput } from '@/components/design/inputs';
 import { reassignRun } from '@/lib/work/custody-actions';
 import { EquipmentWarnings } from '@/components/work/equipment-warnings';
+import { SupervisorCheck } from '@/components/work/supervisor-check';
 import { loadChargeableLots, loadIngredients } from '@/lib/work/batch';
 import { ProductionForm, type Instrument, type ProductionVariable } from './production-form';
 import { InstrumentUpload } from './instrument-upload';
@@ -466,6 +467,8 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
                 })}
               </ul>
             </section>
+
+            <SupervisorCheck runId={run.id} canCheck={canCommit} canRecord={canRecord} />
 
             <RevisionHistory revisions={(revisions ?? []) as RevisionRow[]} />
 

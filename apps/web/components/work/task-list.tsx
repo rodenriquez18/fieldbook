@@ -51,7 +51,7 @@ export async function TaskList({ tasks }: { tasks: readonly Task[] }) {
                   })}
                 </span>
               )}
-              {task.kind === 'correction' && task.note && (
+              {(task.kind === 'correction' || task.kind === 'supervisor_returned') && task.note && (
                 <span className="text-dense text-ink-muted">{task.note}</span>
               )}
             </div>

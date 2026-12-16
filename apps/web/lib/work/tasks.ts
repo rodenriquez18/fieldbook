@@ -22,6 +22,8 @@ export type Task =
       synthetic: boolean;
     }
   | { kind: 'correction'; href: string; run: string; note: string; synthetic: boolean }
+  | { kind: 'supervisor_check'; href: string; run: string; program: string; synthetic: boolean }
+  | { kind: 'supervisor_returned'; href: string; run: string; note: string; synthetic: boolean }
   | {
       kind: 'checklist';
       href: string;
@@ -63,6 +65,7 @@ export async function loadTasks(user: ActiveUser, now = new Date()): Promise<Tas
     { data: samples },
     { data: observations },
     { data: checklist },
+    { data: holds },
   ] = await Promise.all([
     supabase
       .from('agreements')
@@ -94,6 +97,12 @@ export async function loadTasks(user: ActiveUser, now = new Date()): Promise<Tas
       .select('id, title, due_date, programs ( program_type )')
       .eq('status', 'open')
       .order('due_date', { nullsFirst: false }),
+    // The supervisor step (Rod: option A): work waiting for a check, and work sent back.
+    supabase
+      .from('supervisor_holds')
+      .select('run_id, status, note, runs ( code, programs ( code, program_type ) )')
+      .in('status', ['with_supervisor', 'returned'])
+      .order('submitted_at'),
   ]);
 
   const tasks: Task[] = [];
@@ -141,6 +150,30 @@ export async function loadTasks(user: ActiveUser, now = new Date()): Promise<Tas
         synthetic,
       });
     }
+  }
+  // One task per run: a run with several held check-ins is checked in one place.
+  const holdRuns = new Set<string>();
+  for (const h of holds ?? []) {
+    const key = `${h.status}:${h.run_id}`;
+    if (holdRuns.has(key)) continue;
+    holdRuns.add(key);
+    const synthetic = h.runs?.programs?.program_type !== 'real';
+    if (h.status === 'with_supervisor' && commits)
+      tasks.push({
+        kind: 'supervisor_check',
+        href: `/runs/${h.run_id}`,
+        run: h.runs?.code ?? '',
+        program: h.runs?.programs?.code ?? '',
+        synthetic,
+      });
+    if (h.status === 'returned')
+      tasks.push({
+        kind: 'supervisor_returned',
+        href: `/runs/${h.run_id}`,
+        run: h.runs?.code ?? '',
+        note: h.note,
+        synthetic,
+      });
   }
   for (const s of samples ?? [])
     tasks.push({
