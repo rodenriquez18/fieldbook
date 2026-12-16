@@ -1,5 +1,6 @@
 import { getRequestConfig } from 'next-intl/server';
 import { createClient } from '@/lib/supabase/server';
+import { activeMemberships } from '@/lib/auth/memberships';
 import { pickTimeZone } from '@/lib/time-zone';
 
 /**
@@ -13,16 +14,12 @@ export const DEFAULT_LOCALE = 'en';
 async function displayTimeZone(): Promise<string> {
   try {
     const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) return 'UTC';
-    const { data } = await supabase
-      .from('memberships')
-      .select('organizations ( kind, time_zone )')
-      .eq('user_id', user.id)
-      .eq('status', 'active');
-    return pickTimeZone((data ?? []).flatMap((m) => (m.organizations ? [m.organizations] : [])));
+    // Verified locally from the session's signed token (no round trip to Supabase Auth).
+    const { data: claims } = await supabase.auth.getClaims();
+    const userId = claims?.claims.sub;
+    if (!userId) return 'UTC';
+    const memberships = await activeMemberships(userId);
+    return pickTimeZone(memberships.flatMap((m) => (m.organizations ? [m.organizations] : [])));
   } catch {
     return 'UTC';
   }

@@ -89,3 +89,27 @@ test('is installable: manifest with standalone display and icons', async ({ requ
     expect((await request.get(icon.src)).ok(), icon.src).toBe(true);
   }
 });
+
+test('a thin progress bar shows from the tap until the next page is shown', async ({ page }) => {
+  await page.goto('/today');
+  const bar = page.getByTestId('navigation-progress');
+  await expect(bar).toHaveAttribute('data-active', 'false');
+  // Hold the next page's server response for a moment, as a slow connection would.
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((r) => {
+    release = r;
+  });
+  await page.route('**/account**', async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .filter({ visible: true })
+    .getByRole('link', { name: 'Account' })
+    .click();
+  await expect(bar).toHaveAttribute('data-active', 'true');
+  release();
+  await expect(page).toHaveURL(/\/account$/);
+  await expect(bar).toHaveAttribute('data-active', 'false');
+});

@@ -1,7 +1,9 @@
 import 'server-only';
+import { cache } from 'react';
 import { redirect } from 'next/navigation';
 import { requiresMfa, type Role } from '@fieldbook/domain';
 import { createClient } from '@/lib/supabase/server';
+import { activeMemberships } from './memberships';
 
 export interface ActiveMembership {
   readonly id: string;
@@ -24,23 +26,21 @@ export interface ActiveUser {
  * verified by Supabase Auth, their account active, and at least one membership active. Otherwise
  * they are signed out at once and told why. RLS enforces the same rules on every query.
  */
-export async function requireActiveUser(): Promise<ActiveUser> {
+// Shared by the layout and the page within one request (React cache), so the checks run once.
+export const requireActiveUser = cache(async (): Promise<ActiveUser> => {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // getClaims() verifies the session's signed token (locally with the project's signing keys, or
+  // with Supabase Auth where the project still signs with a shared secret). Never getSession().
+  const { data: claims } = await supabase.auth.getClaims();
+  const user = claims?.claims.sub ? { id: claims.claims.sub } : null;
   if (!user) redirect('/sign-in');
 
-  const [{ data: profile }, { data: memberships }] = await Promise.all([
+  const [{ data: profile }, memberships] = await Promise.all([
     supabase.from('profiles').select('email, full_name, is_active').eq('id', user.id).maybeSingle(),
-    supabase
-      .from('memberships')
-      .select('id, status, organizations ( id, code, name, kind ), membership_roles ( role )')
-      .eq('user_id', user.id)
-      .eq('status', 'active'),
+    activeMemberships(user.id),
   ]);
 
-  const active = (memberships ?? []).flatMap((m) =>
+  const active = memberships.flatMap((m) =>
     m.organizations
       ? [
           {
@@ -69,4 +69,4 @@ export async function requireActiveUser(): Promise<ActiveUser> {
   }
 
   return { id: user.id, email: profile.email, fullName: profile.full_name, memberships: active };
-}
+});
