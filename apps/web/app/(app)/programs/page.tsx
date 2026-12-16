@@ -67,6 +67,7 @@ export default async function ProgramsPage() {
             {(programs ?? []).map((p) => (
               <li key={p.id}>
                 <Link
+                  prefetch={false}
                   href={`/programs/${p.id}`}
                   className="flex min-h-14 items-center justify-between gap-3 px-4 py-3 hover:bg-surface-sunken"
                 >

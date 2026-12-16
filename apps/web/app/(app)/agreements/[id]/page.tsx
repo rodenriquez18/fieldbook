@@ -164,6 +164,7 @@ export default async function AgreementPage({ params }: { params: Promise<{ id: 
           <nav aria-label={t('versions')} className="flex flex-wrap gap-3 text-dense">
             {all.map((v) => (
               <Link
+                prefetch={false}
                 key={v.id}
                 href={`/agreements/${v.id}`}
                 aria-current={v.id === a.id ? 'page' : undefined}

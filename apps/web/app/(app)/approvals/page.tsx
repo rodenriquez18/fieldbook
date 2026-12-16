@@ -29,6 +29,7 @@ export default async function ApprovalsPage() {
             {waiting.map((v) => (
               <li key={v.id}>
                 <Link
+                  prefetch={false}
                   href={`/approvals/${v.id}`}
                   className="flex min-h-14 items-center justify-between gap-2 px-4 py-3 hover:bg-surface-sunken"
                 >

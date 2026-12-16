@@ -283,7 +283,11 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
 
         {ingredients.length > 0 && (
           <p>
-            <Link className="text-body text-accent underline" href={`/runs/${run.id}/batch-sheet`}>
+            <Link
+              prefetch={false}
+              className="text-body text-accent underline"
+              href={`/runs/${run.id}/batch-sheet`}
+            >
               {t('batchSheet')}
             </Link>
           </p>
@@ -302,7 +306,11 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
               <p className="text-body text-ink-muted">
                 {t('acceptFirst')}{' '}
                 {agreement && (
-                  <Link className="text-accent underline" href={`/agreements/${agreement.id}`}>
+                  <Link
+                    prefetch={false}
+                    className="text-accent underline"
+                    href={`/agreements/${agreement.id}`}
+                  >
                     {t('openAgreement')}
                   </Link>
                 )}
@@ -509,6 +517,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
                 {(samples ?? []).map((x) => (
                   <li key={x.id}>
                     <Link
+                      prefetch={false}
                       href={`/samples/${x.id}`}
                       className="flex min-h-12 items-center justify-between gap-2 px-4 py-3 hover:bg-surface-sunken"
                     >
@@ -534,6 +543,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
                   {t('downloadLabels')}
                 </a>
                 <Link
+                  prefetch={false}
                   className="inline-flex h-12 items-center rounded-sm bg-accent px-5 text-body font-medium text-on-accent hover:bg-accent-hover"
                   href="/scan"
                 >

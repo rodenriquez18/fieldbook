@@ -69,7 +69,11 @@ export default async function ChecklistItemPage({ params }: { params: Promise<{ 
             {!item.requires_proof ? (
               t('noProofNeeded')
             ) : item.proof_received_at ? (
-              <Link href={`/checklist/${item.id}/proof`} className="text-accent underline">
+              <Link
+                prefetch={false}
+                href={`/checklist/${item.id}/proof`}
+                className="text-accent underline"
+              >
                 {item.proof_file_name ?? t('proof')}
               </Link>
             ) : (

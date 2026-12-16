@@ -18,18 +18,39 @@ export async function evidenceUrls(
   const out = new Map<string, { thumb: string; full: string }>();
   if (rows.length === 0) return out;
   const storage = createAdminClient().storage;
-  for (const e of rows) {
+  // Which stored file each picture uses: the derivative where the worker has made it, else the
+  // original. Signed in one request per bucket, not two requests per photo.
+  const picks = rows.map((e) => {
     const thumb = e.evidence_derivatives.find((d) => d.kind === 'thumbnail');
     const display = e.evidence_derivatives.find((d) => d.kind === 'display');
-    const [t, f] = await Promise.all([
-      thumb
-        ? storage.from('evidence-derivatives').createSignedUrl(thumb.storage_path, 600)
-        : storage.from('evidence-originals').createSignedUrl(e.storage_path, 600),
-      display
-        ? storage.from('evidence-derivatives').createSignedUrl(display.storage_path, 600)
-        : storage.from('evidence-originals').createSignedUrl(e.storage_path, 600),
-    ]);
-    if (t.data && f.data) out.set(e.id, { thumb: t.data.signedUrl, full: f.data.signedUrl });
+    return {
+      id: e.id,
+      thumb: thumb
+        ? { bucket: 'evidence-derivatives', path: thumb.storage_path }
+        : { bucket: 'evidence-originals', path: e.storage_path },
+      full: display
+        ? { bucket: 'evidence-derivatives', path: display.storage_path }
+        : { bucket: 'evidence-originals', path: e.storage_path },
+    };
+  });
+  const signed = new Map<string, string>();
+  for (const bucket of ['evidence-derivatives', 'evidence-originals']) {
+    const paths = [
+      ...new Set(
+        picks.flatMap((p) =>
+          [p.thumb, p.full].filter((f) => f.bucket === bucket).map((f) => f.path),
+        ),
+      ),
+    ];
+    if (paths.length === 0) continue;
+    const { data } = await storage.from(bucket).createSignedUrls(paths, 600);
+    for (const d of data ?? [])
+      if (d.path && d.signedUrl && !d.error) signed.set(`${bucket}/${d.path}`, d.signedUrl);
+  }
+  for (const p of picks) {
+    const thumb = signed.get(`${p.thumb.bucket}/${p.thumb.path}`);
+    const full = signed.get(`${p.full.bucket}/${p.full.path}`);
+    if (thumb && full) out.set(p.id, { thumb, full });
   }
   return out;
 }

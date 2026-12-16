@@ -32,7 +32,7 @@ export default async function GuidePage() {
           <ol className="flex list-decimal flex-col pl-6 text-body">
             {SECTIONS.map((s) => (
               <li key={s.key}>
-                <Link href={`#${s.key}`} className="text-accent underline">
+                <Link prefetch={false} href={`#${s.key}`} className="text-accent underline">
                   {t(`${s.key}.title`)}
                 </Link>
               </li>

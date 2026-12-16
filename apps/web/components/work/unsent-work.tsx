@@ -33,6 +33,23 @@ export function UnsentWork({ userId }: { userId: string }) {
       if (stopped) return;
       setCount(items.length);
       if (!navigator.onLine) return;
+      // Tell the server only when the count changed, or every 15 minutes while work is waiting
+      // (supervisors see when it was last reported). An empty outbox that was already reported
+      // as empty costs nothing: no request on every page or every minute.
+      const key = `fieldbook-unsent-reported-${userId}`;
+      const last = (() => {
+        try {
+          return JSON.parse(localStorage.getItem(key) ?? 'null') as {
+            n: number;
+            at: number;
+          } | null;
+        } catch {
+          return null;
+        }
+      })();
+      const now = Date.now();
+      if (last && last.n === items.length && (items.length === 0 || now - last.at < 15 * 60_000))
+        return;
       const oldest = items
         .map((i) => i.savedAt)
         .filter((d): d is string => Boolean(d))
@@ -42,7 +59,12 @@ export function UnsentWork({ userId }: { userId: string }) {
         deviceLabel: navigator.userAgent.slice(0, 120),
         count: items.length,
         oldest: oldest ?? null,
-      }).catch(() => undefined);
+      })
+        .then((r) => {
+          // Remembered only once the server has it, so a failed report is tried again.
+          if (r.ok) localStorage.setItem(key, JSON.stringify({ n: items.length, at: now }));
+        })
+        .catch(() => undefined);
     };
     void check();
     const timer = window.setInterval(() => void check(), 60_000);

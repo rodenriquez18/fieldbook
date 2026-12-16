@@ -36,7 +36,9 @@ export default function AppError({
           {t('tryAgain')}
         </Button>
         <Button asChild variant="secondary">
-          <Link href="/today">{t('home')}</Link>
+          <Link prefetch={false} href="/today">
+            {t('home')}
+          </Link>
         </Button>
       </div>
     </div>

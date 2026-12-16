@@ -161,7 +161,11 @@ export default async function SamplePage({
           <div>
             <dt className="text-dense text-ink-muted">{t('run')}</dt>
             <dd className="text-body">
-              <Link className="text-accent underline" href={`/runs/${sample.run_id}`}>
+              <Link
+                prefetch={false}
+                className="text-accent underline"
+                href={`/runs/${sample.run_id}`}
+              >
                 {sample.runs?.programs?.code} · {sample.runs?.code}
               </Link>
             </dd>
@@ -188,7 +192,11 @@ export default async function SamplePage({
             <div>
               <dt className="text-dense text-ink-muted">{t('splitFrom')}</dt>
               <dd className="text-body">
-                <Link className="font-mono text-accent underline" href={`/samples/${parent.id}`}>
+                <Link
+                  prefetch={false}
+                  className="font-mono text-accent underline"
+                  href={`/samples/${parent.id}`}
+                >
                   {parent.code}
                 </Link>
               </dd>
@@ -216,6 +224,7 @@ export default async function SamplePage({
                 {t('printLabel')}
               </a>
               <Link
+                prefetch={false}
                 className="inline-flex h-12 items-center rounded-sm bg-accent px-5 text-body font-medium text-on-accent"
                 href={`/scan?expect=${sample.id}`}
               >
@@ -283,6 +292,7 @@ export default async function SamplePage({
               <>
                 <p className="text-body text-ink-muted">{t('scanToStart')}</p>
                 <Link
+                  prefetch={false}
                   className="inline-flex h-12 items-center justify-center rounded-sm bg-accent px-5 text-body font-medium text-on-accent"
                   href={`/scan?expect=${sample.id}`}
                 >
@@ -419,6 +429,7 @@ export default async function SamplePage({
               {children.map((c) => (
                 <li key={c.id}>
                   <Link
+                    prefetch={false}
                     className="font-mono text-body text-accent underline"
                     href={`/samples/${c.id}`}
                   >

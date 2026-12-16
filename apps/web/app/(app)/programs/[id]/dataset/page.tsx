@@ -209,6 +209,7 @@ export default async function DatasetStudioPage({ params }: { params: Promise<{ 
               {(releases ?? []).map((r) => (
                 <li key={r.id}>
                   <Link
+                    prefetch={false}
                     href={`/releases/${r.id}`}
                     className="flex min-h-12 flex-wrap items-center justify-between gap-2 px-4 py-3 hover:bg-surface-sunken"
                   >

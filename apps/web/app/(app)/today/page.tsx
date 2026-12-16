@@ -40,10 +40,14 @@ export default async function TodayPage() {
           </dl>
           <div className="flex flex-wrap gap-3">
             <Button asChild>
-              <Link href="/review">{t('openReview')}</Link>
+              <Link prefetch={false} href="/review">
+                {t('openReview')}
+              </Link>
             </Button>
             <Button asChild variant="secondary">
-              <Link href="/programs">{t('openPrograms')}</Link>
+              <Link prefetch={false} href="/programs">
+                {t('openPrograms')}
+              </Link>
             </Button>
           </div>
         </div>
@@ -100,7 +104,7 @@ export default async function TodayPage() {
               <h2 id="inbox" className="text-body font-semibold">
                 {t('inbox', { count: unread.length })}
               </h2>
-              <Link href="/inbox" className="text-dense text-accent underline">
+              <Link prefetch={false} href="/inbox" className="text-dense text-accent underline">
                 {t('inboxAll')}
               </Link>
             </div>
@@ -109,6 +113,7 @@ export default async function TodayPage() {
         )}
         {renew > 0 && (
           <Link
+            prefetch={false}
             href="/compliance"
             className="rounded-md border border-warn bg-warn-tint px-4 py-3 text-body font-medium text-warn underline"
           >
@@ -117,6 +122,7 @@ export default async function TodayPage() {
         )}
         {sopsToRead > 0 && (
           <Link
+            prefetch={false}
             href="/sops"
             className="rounded-md border border-info bg-info-tint px-4 py-3 text-body font-medium text-accent underline"
           >
@@ -154,13 +160,17 @@ export default async function TodayPage() {
                 </div>
               ))}
             </dl>
-            <Link href="/company/payments" className="text-dense text-accent underline">
+            <Link
+              prefetch={false}
+              href="/company/payments"
+              className="text-dense text-accent underline"
+            >
               {t('earningsLink')}
             </Link>
           </section>
         )}
         <Button asChild block>
-          <Link href="/scan">
+          <Link prefetch={false} href="/scan">
             <ScanLine aria-hidden className="size-5" strokeWidth={1.5} />
             {t('scan')}
           </Link>
@@ -192,10 +202,10 @@ export default async function TodayPage() {
             </ul>
           </section>
         )}
-        <Link href="/materials" className="text-dense text-accent underline">
+        <Link prefetch={false} href="/materials" className="text-dense text-accent underline">
           {t('materials')}
         </Link>
-        <Link href="/guide" className="text-dense text-accent underline">
+        <Link prefetch={false} href="/guide" className="text-dense text-accent underline">
           {shellT('guideLink')}
         </Link>
       </div>

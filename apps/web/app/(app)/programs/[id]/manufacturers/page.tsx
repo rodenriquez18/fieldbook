@@ -62,7 +62,11 @@ export default async function ProgramManufacturersPage({
         }
       />
       <div className="flex max-w-[960px] flex-col gap-8 px-4 py-6 md:px-8">
-        <Link href={`/programs/${id}`} className="text-dense text-accent underline">
+        <Link
+          prefetch={false}
+          href={`/programs/${id}`}
+          className="text-dense text-accent underline"
+        >
           {t('back')}
         </Link>
 
@@ -80,6 +84,7 @@ export default async function ProgramManufacturersPage({
                   className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
                 >
                   <Link
+                    prefetch={false}
                     href={`/programs/${id}/manufacturers/${q.organization_id}`}
                     className="text-body text-accent underline"
                   >

@@ -47,6 +47,7 @@ export default async function ReviewQueuePage({
             {shown.map((r) => (
               <li key={r.id}>
                 <Link
+                  prefetch={false}
                   href={`/review/${r.id}`}
                   className="flex min-h-14 flex-wrap items-center justify-between gap-2 px-4 py-3 hover:bg-surface-sunken"
                 >

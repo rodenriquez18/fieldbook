@@ -31,7 +31,7 @@ export async function Pager({
       className="flex items-center justify-between gap-4 pt-4 text-dense"
     >
       {page > 1 ? (
-        <Link href={href(page - 1)} className="text-accent underline">
+        <Link prefetch={false} href={href(page - 1)} className="text-accent underline">
           {t('previous')}
         </Link>
       ) : (
@@ -39,7 +39,7 @@ export async function Pager({
       )}
       <span className="text-ink-muted">{t('page', { page })}</span>
       {hasNext ? (
-        <Link href={href(page + 1)} className="text-accent underline">
+        <Link prefetch={false} href={href(page + 1)} className="text-accent underline">
           {t('next')}
         </Link>
       ) : (

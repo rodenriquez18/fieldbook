@@ -34,19 +34,23 @@ export default async function AccountPage() {
           </div>
         </dl>
         {isDatafieldAdmin(user) && (
-          <Link href="/jobs" className="text-body text-accent underline">
+          <Link prefetch={false} href="/jobs" className="text-body text-accent underline">
             {t('jobs')}
           </Link>
         )}
         {(isDatafieldAdmin(user) || canDesign(datafieldRoles(user))) && (
-          <Link href="/approved-equipment" className="text-body text-accent underline">
+          <Link
+            prefetch={false}
+            href="/approved-equipment"
+            className="text-body text-accent underline"
+          >
             {t('approvedEquipment')}
           </Link>
         )}
-        <Link href="/sops" className="text-body text-accent underline">
+        <Link prefetch={false} href="/sops" className="text-body text-accent underline">
           {t('sops')}
         </Link>
-        <Link href="/guide" className="text-body text-accent underline">
+        <Link prefetch={false} href="/guide" className="text-body text-accent underline">
           {s('guideLink')}
         </Link>
         {offerViewAs && <ViewAsSwitcher current={demoRole} />}

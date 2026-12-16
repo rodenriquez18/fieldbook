@@ -69,7 +69,7 @@ export default async function PeoplePage({
         title={t('title')}
         actions={
           admin ? (
-            <Link className="text-dense text-accent underline" href="/experts">
+            <Link prefetch={false} className="text-dense text-accent underline" href="/experts">
               {t('expertProfiles')}
             </Link>
           ) : undefined
@@ -80,6 +80,7 @@ export default async function PeoplePage({
           <nav aria-label={t('organizations')} className="flex flex-wrap gap-2">
             {list.map((o) => (
               <Link
+                prefetch={false}
                 key={o.id}
                 href={`/people?org=${o.id}`}
                 aria-current={o.id === current.id ? 'page' : undefined}

@@ -13,7 +13,7 @@ export async function ViewAsBar({ role }: { role: ViewAsRole }) {
       <span className="font-medium text-synthetic">
         {t('viewing', { role: t(`roles.${role}`) })}
       </span>
-      <Link href="/account#view-as" className="text-accent underline">
+      <Link prefetch={false} href="/account#view-as" className="text-accent underline">
         {t('switchLink')}
       </Link>
     </div>

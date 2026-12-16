@@ -64,7 +64,11 @@ export default async function ProgramProgressPage({ params }: { params: Promise<
         }
       />
       <div className="flex max-w-[960px] flex-col gap-8 px-4 py-6 md:px-8">
-        <Link href={`/programs/${id}`} className="text-dense text-accent underline">
+        <Link
+          prefetch={false}
+          href={`/programs/${id}`}
+          className="text-dense text-accent underline"
+        >
           {program.code}
         </Link>
         <p className="text-body text-ink-muted">{t('programIntro')}</p>
@@ -115,7 +119,7 @@ export default async function ProgramProgressPage({ params }: { params: Promise<
             {(runs ?? []).map((r) => (
               <section key={r.id} aria-labelledby={`run-${r.id}`} className="flex flex-col gap-3">
                 <h2 id={`run-${r.id}`} className="text-title font-semibold">
-                  <Link href={`/review/${r.id}`} className="text-accent underline">
+                  <Link prefetch={false} href={`/review/${r.id}`} className="text-accent underline">
                     {r.code}
                   </Link>{' '}
                   <span className="text-body font-normal text-ink-muted">
