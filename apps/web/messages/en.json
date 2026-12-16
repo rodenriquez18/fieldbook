@@ -988,7 +988,7 @@
       "none": "No instrument files yet.",
       "noInstruments": "Add the company's instruments to its equipment register before attaching files.",
       "instrument": "Instrument",
-      "file": "Export file (CSV or text)",
+      "file": "Export file (CSV, text or Excel .xlsx)",
       "fileHelp": "Upload the file exactly as the instrument exported it. You need a connection for this step.",
       "chooseFile": "Choose the instrument and the file.",
       "upload": "Attach file",
