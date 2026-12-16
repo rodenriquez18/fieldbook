@@ -1,6 +1,7 @@
 # Fieldbook worker image (ADR 0003: Railway, Singapore region).
 # Build from the repository root:  docker build -f apps/worker/Dockerfile .
-FROM node:22.23-bookworm-slim AS base
+# Official Node image via its public mirror: Docker Hub refused GitHub runners on Dec 16.
+FROM public.ecr.aws/docker/library/node:22.23-bookworm-slim AS base
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH
 RUN corepack enable
 
@@ -13,7 +14,7 @@ RUN pnpm install --frozen-lockfile --filter @fieldbook/worker...
 RUN pnpm --filter @fieldbook/worker... build
 RUN pnpm deploy --filter @fieldbook/worker --prod --legacy /out
 
-FROM node:22.23-bookworm-slim AS runtime
+FROM public.ecr.aws/docker/library/node:22.23-bookworm-slim AS runtime
 # ffmpeg makes the video derivatives (jobs/video.ts): the scrubbed copy and three frames.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ffmpeg \
