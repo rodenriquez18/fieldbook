@@ -552,7 +552,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
                       <option value="pdf">{t('reprintSheet')}</option>
                       {(samples ?? []).map((x) => (
                         <option key={x.id} value={x.code}>
-                          {t('reprintQr', { code: x.code })}
+                          {t('reprintQr', { sample: x.code.split('-').pop() ?? x.code })}
                         </option>
                       ))}
                     </select>

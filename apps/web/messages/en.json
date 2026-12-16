@@ -394,7 +394,7 @@
       "downloadLabels": "Download labels (PDF)",
       "reprintWhat": "What to reprint or download",
       "reprintSheet": "All labels (PDF sheet)",
-      "reprintQr": "QR code of {code} (PNG image)"
+      "reprintQr": "QR code of sample {sample} (PNG image)"
     },
     "production": {
       "producedAt": "Production date and time",
