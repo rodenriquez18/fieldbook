@@ -16,3 +16,4 @@ export * from './schedule.js';
 export * from './photo-quality.js';
 export * from './release.js';
 export * from './release-v2.js';
+export * from './redaction.js';

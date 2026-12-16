@@ -5241,6 +5241,55 @@ export type Database = {
           },
         ];
       };
+      release_redactions: {
+        Row: {
+          action: string;
+          created_at: string;
+          created_by: string;
+          id: string;
+          key: string;
+          reason: string;
+          release_id: string;
+          target: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          created_at?: string;
+          created_by: string;
+          id?: string;
+          key: string;
+          reason: string;
+          release_id: string;
+          target: string;
+        };
+        Update: {
+          action?: string;
+          created_at?: string;
+          created_by?: string;
+          id?: string;
+          key?: string;
+          reason?: string;
+          release_id?: string;
+          target?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'release_redactions_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'release_redactions_release_id_fkey';
+            columns: ['release_id'];
+            isOneToOne: false;
+            referencedRelation: 'dataset_releases';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       release_samples: {
         Row: {
           included: boolean;
@@ -7125,6 +7174,16 @@ export type Database = {
         };
         Returns: string;
       };
+      redact_release_field: {
+        Args: {
+          p_action: string;
+          p_key: string;
+          p_reason: string;
+          p_release: string;
+          p_target: string;
+        };
+        Returns: undefined;
+      };
       refresh_qualification: {
         Args: { p_qualification: string };
         Returns: Database['public']['Enums']['qualification_status'];
@@ -7271,6 +7330,14 @@ export type Database = {
           p_split_transfer?: boolean;
         };
         Returns: string;
+      };
+      release_redactable: {
+        Args: { p_release: string };
+        Returns: {
+          key: string;
+          name: string;
+          target: string;
+        }[];
       };
       release_to_tenkara: { Args: { p_hold: string; p_note?: string }; Returns: undefined };
       remove_equipment_constraint: { Args: { p_constraint: string }; Returns: undefined };

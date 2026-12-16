@@ -169,6 +169,50 @@ test('split, uses, checks, sign-offs, release, rebuild, correction and recall', 
   for (const secret of [operator.email, owner.email, program.orgCode])
     expect(csv).not.toContain(secret);
 
+  // Data rights review, before any sign-off: the reviewer (an admin with two-step sign-in) has a
+  // confidential field replaced with codes; the release is rebuilt and the report says why.
+  const adm = await withTwoStep(browser, adminUser.email, `/releases/${releaseId}`);
+  const red = adm.getByRole('region', { name: 'Redactions (data rights review)' });
+  await expect(red.getByText('No redactions.')).toBeVisible();
+  await red.getByLabel('What to redact').selectOption('variable:coating_thickness');
+  await red.getByLabel('Remove it, or replace it with codes').selectOption('code');
+  await red
+    .getByLabel('Why (shown in the quality report)')
+    .fill("Film build is the manufacturer's know-how");
+  await red.getByRole('button', { name: 'Redact and rebuild' }).click();
+  await expect(red.getByText('coating_thickness', { exact: true })).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect
+    .poll(
+      async () => {
+        await drainJobs();
+        return must(
+          await db.from('dataset_releases').select('status').eq('id', releaseId).single(),
+          'release',
+        ).status;
+      },
+      { timeout: 90_000, intervals: [1000, 2000, 5000] },
+    )
+    .toBe('built');
+  const coded = await (
+    await des.request.get(`/releases/${releaseId}/files/experiments.csv`)
+  ).text();
+  expect(coded).toContain('COATING_THICKNESS-1');
+  const report = await (
+    await des.request.get(`/releases/${releaseId}/files/quality_report.md`)
+  ).text();
+  expect(report).toContain(
+    "| Field `coating_thickness` | replaced with codes | Film build is the manufacturer's know-how |",
+  );
+  await adm.reload();
+  // Long field names in the redaction form must not widen the page on a phone.
+  expect(await adm.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  );
+  if (testInfo.project.name === 'desktop-chromium')
+    await captureReviewScreenshots(adm, testInfo, 'release-redactions');
+
   // Sign-offs: the expert, then the data rights reviewer (an admin with two-step sign-in).
   await exp.goto(`/releases/${releaseId}`);
   const sign = exp.getByRole('region', { name: 'Sign-offs' });
@@ -177,7 +221,7 @@ test('split, uses, checks, sign-offs, release, rebuild, correction and recall', 
     .fill('One run at 25 °C; valid for that condition only');
   await sign.getByRole('button', { name: 'Give the scientific sign-off' }).click();
   await expect(sign.getByText('Signed')).toHaveCount(1, { timeout: 15_000 });
-  const adm = await withTwoStep(browser, adminUser.email, `/releases/${releaseId}`);
+  await adm.reload();
   const sign2 = adm.getByRole('region', { name: 'Sign-offs' });
   await sign2
     .getByLabel('What was checked and any fields redacted')

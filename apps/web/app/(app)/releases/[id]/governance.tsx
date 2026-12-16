@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import {
   acknowledgeNotice,
   decideCorrection,
+  redactReleaseField,
   requestRebuild,
   signRelease,
 } from '@/lib/releases/actions';
@@ -41,11 +42,13 @@ export async function ReleaseGovernance({
     { data: deliveries },
     { data: cases },
     { data: samples },
+    { data: redactions },
+    { data: redactable },
   ] = await Promise.all([
     supabase
       .from('dataset_releases')
       .select(
-        'id, status, release_kind, intended_uses, buyer, license, compromised_label, held_out_exception, checks, rebuild_checked_at, rebuild_matches, source_path, state_note',
+        'id, status, generator_version, release_kind, intended_uses, buyer, license, compromised_label, held_out_exception, checks, rebuild_checked_at, rebuild_matches, source_path, state_note',
       )
       .eq('id', releaseId)
       .single(),
@@ -65,6 +68,12 @@ export async function ReleaseGovernance({
       .from('release_samples')
       .select('included, side, reason, samples ( code )')
       .eq('release_id', releaseId),
+    supabase
+      .from('release_redactions')
+      .select('id, target, key, action, reason, created_at')
+      .eq('release_id', releaseId)
+      .order('created_at'),
+    supabase.rpc('release_redactable', { p_release: releaseId }),
   ]);
   if (!r) return null;
   const when = (d: string) =>
@@ -123,6 +132,73 @@ export async function ReleaseGovernance({
               </li>
             ))}
           </ul>
+        </section>
+      )}
+
+      {commercial && (
+        <section aria-labelledby="redactions" className="flex flex-col gap-3">
+          <h2 id="redactions" className="text-title font-semibold">
+            {t('redact.title')}
+          </h2>
+          <p className="text-dense text-ink-muted">{t('redact.help')}</p>
+          {(redactions ?? []).length > 0 ? (
+            <ul className="divide-y divide-rule rounded-md border border-rule bg-surface">
+              {(redactions ?? []).map((x) => (
+                <li key={x.id} className="flex flex-col gap-1 px-4 py-3">
+                  <span className="flex flex-wrap items-center justify-between gap-2 text-body">
+                    <span>
+                      {t(`redact.target.${x.target as 'variable' | 'ingredient'}`)}{' '}
+                      <span className="font-mono">{x.key}</span>
+                    </span>
+                    <Badge tone="info">{t(`redact.action.${x.action as 'remove' | 'code'}`)}</Badge>
+                  </span>
+                  <span className="text-dense text-ink-muted">
+                    {x.reason} · {when(x.created_at)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-body text-ink-muted">{t('redact.none')}</p>
+          )}
+          {isAdmin &&
+            r.status === 'built' &&
+            r.generator_version === 'fieldbook-release/2' &&
+            signed.size === 0 &&
+            (redactable ?? []).length > 0 && (
+              <ActionForm action={redactReleaseField} submitLabel={t('redact.submit')} reset>
+                <Hidden values={{ releaseId }} />
+                <div className="grid gap-3 md:grid-cols-2">
+                  <Select
+                    label={t('redact.field')}
+                    className="min-w-0"
+                    name="field"
+                    options={(redactable ?? [])
+                      .filter(
+                        (f) =>
+                          !(redactions ?? []).some((x) => x.target === f.target && x.key === f.key),
+                      )
+                      .map((f) => ({
+                        value: `${f.target}:${f.key}`,
+                        label: `${t(`redact.target.${f.target as 'variable' | 'ingredient'}`)}: ${f.name} (${f.key})`,
+                      }))}
+                  />
+                  <Select
+                    label={t('redact.how')}
+                    className="min-w-0"
+                    name="action"
+                    options={[
+                      { value: 'remove', label: t('redact.action.remove') },
+                      { value: 'code', label: t('redact.action.code') },
+                    ]}
+                  />
+                </div>
+                <TextArea label={t('redact.reason')} name="reason" required />
+              </ActionForm>
+            )}
+          {isAdmin && signed.size > 0 && r.status === 'built' && (
+            <p className="text-dense text-ink-muted">{t('redact.afterSignoff')}</p>
+          )}
         </section>
       )}
 

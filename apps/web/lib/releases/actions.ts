@@ -118,6 +118,32 @@ export async function signRelease(fd: FormData): Promise<ActionResult<null>> {
   );
 }
 
+/** Data rights review: remove a field or ingredient, or replace it with codes, then rebuild. */
+export async function redactReleaseField(fd: FormData): Promise<ActionResult<null>> {
+  const releaseId = text(fd, 'releaseId');
+  const [target, key] = text(fd, 'field').split(':');
+  const parsed = z
+    .object({
+      target: z.enum(['variable', 'ingredient']),
+      key: z.string().regex(/^[a-z][a-z0-9_]{0,39}$/),
+      action: z.enum(['remove', 'code']),
+    })
+    .safeParse({ target, key, action: text(fd, 'action') });
+  if (!uuid.safeParse(releaseId).success || !parsed.success) return invalid();
+  if (!text(fd, 'reason')) return { ok: false, message: 'Give the reason for the redaction.' };
+  return call<null>(
+    'redact_release_field',
+    {
+      p_release: releaseId,
+      p_target: parsed.data.target,
+      p_key: parsed.data.key,
+      p_action: parsed.data.action,
+      p_reason: text(fd, 'reason'),
+    },
+    `/releases/${releaseId}`,
+  );
+}
+
 export async function requestRebuild(fd: FormData): Promise<ActionResult<null>> {
   const releaseId = text(fd, 'releaseId');
   if (!uuid.safeParse(releaseId).success) return invalid();
