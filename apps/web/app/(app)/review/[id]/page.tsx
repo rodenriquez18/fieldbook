@@ -142,8 +142,16 @@ export default async function ReviewRunPage({ params }: { params: Promise<{ id: 
   const openAudit = (audits ?? []).some((a) => a.status === 'open');
   const urls = await evidenceUrls(evidence ?? []);
   const production = (measurements ?? []).filter((m) => m.observation_id === null);
-  const dataStage = run.quality_status === 'pending_review' && run.expert_status !== 'pending';
-  const expertStage = run.expert_status === 'pending';
+  // The supervisor step (Rod: option A): nothing is reviewed while the company is still checking it.
+  const { count: withSupervisor } = await supabase
+    .from('supervisor_holds')
+    .select('id', { count: 'exact', head: true })
+    .eq('run_id', run.id)
+    .neq('status', 'released');
+  const held = (withSupervisor ?? 0) > 0;
+  const dataStage =
+    !held && run.quality_status === 'pending_review' && run.expert_status !== 'pending';
+  const expertStage = !held && run.expert_status === 'pending';
   // Current values a reviewer can attach a correction instruction to.
   const fieldChoices = (measurements ?? []).map((m) => {
     const o = (observations ?? []).find((x) => x.id === m.observation_id);
@@ -206,6 +214,12 @@ export default async function ReviewRunPage({ params }: { params: Promise<{ id: 
             </dd>
           </div>
         </dl>
+
+        {held && (
+          <p role="status" className="rounded-md border border-info bg-surface p-4 text-body">
+            {t('withSupervisor', { count: withSupervisor ?? 0 })}
+          </p>
+        )}
 
         <section className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-3">

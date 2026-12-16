@@ -4802,6 +4802,7 @@ export type Database = {
           required_data_uses: string[];
           retained_sample_every: number | null;
           status: Database['public']['Enums']['program_status'];
+          supervisor_review: boolean;
         };
         ComputedFields: never;
         Insert: {
@@ -4816,6 +4817,7 @@ export type Database = {
           required_data_uses?: string[];
           retained_sample_every?: number | null;
           status?: Database['public']['Enums']['program_status'];
+          supervisor_review?: boolean;
         };
         Update: {
           closed_at?: string | null;
@@ -4829,6 +4831,7 @@ export type Database = {
           required_data_uses?: string[];
           retained_sample_every?: number | null;
           status?: Database['public']['Enums']['program_status'];
+          supervisor_review?: boolean;
         };
         Relationships: [];
       };
@@ -6260,6 +6263,75 @@ export type Database = {
           },
         ];
       };
+      supervisor_holds: {
+        Row: {
+          decided_at: string | null;
+          decided_by: string | null;
+          id: string;
+          kind: string;
+          note: string;
+          observation_id: string | null;
+          run_id: string;
+          status: Database['public']['Enums']['supervisor_hold_status'];
+          submitted_at: string;
+          submitted_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          decided_at?: string | null;
+          decided_by?: string | null;
+          id?: string;
+          kind: string;
+          note?: string;
+          observation_id?: string | null;
+          run_id: string;
+          status?: Database['public']['Enums']['supervisor_hold_status'];
+          submitted_at?: string;
+          submitted_by?: string | null;
+        };
+        Update: {
+          decided_at?: string | null;
+          decided_by?: string | null;
+          id?: string;
+          kind?: string;
+          note?: string;
+          observation_id?: string | null;
+          run_id?: string;
+          status?: Database['public']['Enums']['supervisor_hold_status'];
+          submitted_at?: string;
+          submitted_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'supervisor_holds_decided_by_fkey';
+            columns: ['decided_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'supervisor_holds_observation_id_fkey';
+            columns: ['observation_id'];
+            isOneToOne: false;
+            referencedRelation: 'observations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'supervisor_holds_run_id_fkey';
+            columns: ['run_id'];
+            isOneToOne: false;
+            referencedRelation: 'runs';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'supervisor_holds_submitted_by_fkey';
+            columns: ['submitted_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       supply_requests: {
         Row: {
           carrier: string | null;
@@ -7200,6 +7272,7 @@ export type Database = {
         };
         Returns: string;
       };
+      release_to_tenkara: { Args: { p_hold: string; p_note?: string }; Returns: undefined };
       remove_equipment_constraint: { Args: { p_constraint: string }; Returns: undefined };
       remove_guideline_file: { Args: { p_file: string }; Returns: undefined };
       report_incident: {
@@ -7230,6 +7303,7 @@ export type Database = {
       request_supplies: { Args: { p: Json; p_org: string }; Returns: string };
       requeue_drive_copies: { Args: { p_limit?: number }; Returns: number };
       resend_invite: { Args: { p_invite: string }; Returns: string };
+      resend_to_supervisor: { Args: { p_hold: string }; Returns: undefined };
       resolve_non_conforming: {
         Args: { p_receipt: string; p_resolution: string };
         Returns: undefined;
@@ -7260,6 +7334,7 @@ export type Database = {
         Returns: undefined;
       };
       retry_dead_job: { Args: { p_job: string }; Returns: boolean };
+      return_to_operator: { Args: { p_hold: string; p_note: string }; Returns: undefined };
       reverse_payment: { Args: { p_payment: string; p_reason: string }; Returns: undefined };
       review_production: {
         Args: { p_note?: string; p_revision: number; p_run: string };
@@ -7366,6 +7441,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      set_supervisor_review: { Args: { p_on: boolean; p_program: string }; Returns: undefined };
       shipping_receiving_log: {
         Args: { p_month: string; p_org: string };
         Returns: {
@@ -7545,6 +7621,7 @@ export type Database = {
       signoff_kind: 'scientific' | 'data_rights';
       split_level: 'sample' | 'run' | 'condition' | 'manufacturer' | 'program';
       split_side: 'training' | 'held_out';
+      supervisor_hold_status: 'with_supervisor' | 'returned' | 'released';
       supply_request_status: 'requested' | 'approved' | 'declined' | 'shipped' | 'delivered';
       variable_role: 'independent' | 'controlled' | 'dependent' | 'observed';
       variable_type:
@@ -7803,6 +7880,7 @@ export const Constants = {
       signoff_kind: ['scientific', 'data_rights'],
       split_level: ['sample', 'run', 'condition', 'manufacturer', 'program'],
       split_side: ['training', 'held_out'],
+      supervisor_hold_status: ['with_supervisor', 'returned', 'released'],
       supply_request_status: ['requested', 'approved', 'declined', 'shipped', 'delivered'],
       variable_role: ['independent', 'controlled', 'dependent', 'observed'],
       variable_type: [

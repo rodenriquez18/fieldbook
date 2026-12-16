@@ -15,3 +15,4 @@ milestone report, so Rod can update the master spec.
 | [0005](0005-loading-states.md)          | Loading states without streaming                      | Proposed (option A in place; Rod to confirm) |
 | [0006](0006-manufacturer-portal.md)     | Manufacturer portal (Ben's list)                      | Accepted (Rod, Dec 15, 2026)                 |
 | [0007](0007-video-processing.md)        | Video evidence processed by the background worker     | Accepted (Rod, Dec 16, 2026: worker)         |
+| [0008](0008-supervisor-step.md)         | Supervisor step: hold, check, release                 | Accepted (Rod, Dec 16, 2026: option A)       |

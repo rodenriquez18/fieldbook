@@ -650,6 +650,22 @@ export async function setLocationRequirement(fd: FormData): Promise<ActionResult
   return { ok: true, data: undefined };
 }
 
+/** The supervisor step (Rod: option A): operators' work waits for the company's supervisor. */
+export async function setSupervisorReview(fd: FormData): Promise<ActionResult> {
+  const programId = text(fd, 'programId');
+  if (!uuid.safeParse(programId).success)
+    return { ok: false, message: 'Some values are not valid.' };
+  const { error } = await (
+    await loose()
+  ).rpc('set_supervisor_review', {
+    p_program: programId,
+    p_on: fd.get('on') === 'true',
+  });
+  if (error) return fail(error);
+  revalidatePath(`/programs/${programId}`);
+  return { ok: true, data: undefined };
+}
+
 /** Batch sheet: one ingredient of the recipe, with its amount per batch (decision 0006). */
 export async function saveIngredient(fd: FormData): Promise<ActionResult> {
   const quantity = num(fd, 'quantity');

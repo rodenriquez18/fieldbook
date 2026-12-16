@@ -24,6 +24,12 @@ export default async function ReviewQueuePage({
       'id, code, expert_status, quality_status, programs ( code, program_type ), assignments ( organizations ( code ) ), flags ( risk_weight )',
     )
     .or('quality_status.eq.pending_review,expert_status.eq.pending');
+  // Runs the company's supervisor hasn't sent yet are listed but can't be reviewed (option A).
+  const { data: holds } = await supabase
+    .from('supervisor_holds')
+    .select('run_id')
+    .neq('status', 'released');
+  const held = new Set((holds ?? []).map((h) => h.run_id));
   const queue = (runs ?? [])
     .map((r) => ({ ...r, risk: r.flags.reduce((n, f) => n + f.risk_weight, 0) }))
     .sort((a, b) => b.risk - a.risk || (a.code ?? '').localeCompare(b.code ?? ''));
@@ -48,8 +54,12 @@ export default async function ReviewQueuePage({
                     {r.programs?.code} · {r.code} · {r.assignments?.organizations?.code}
                   </span>
                   <span className="flex items-center gap-2">
-                    <Badge tone="info">
-                      {r.expert_status === 'pending' ? t('stageExpert') : t('stageData')}
+                    <Badge tone={held.has(r.id) ? 'neutral' : 'info'}>
+                      {held.has(r.id)
+                        ? t('stageSupervisor')
+                        : r.expert_status === 'pending'
+                          ? t('stageExpert')
+                          : t('stageData')}
                     </Badge>
                     <Badge tone={r.risk > 0 ? 'warn' : 'neutral'}>
                       {t('risk', { risk: r.risk, flags: r.flags.length })}
