@@ -1900,6 +1900,24 @@
       "expert_annotations": "Expert annotations",
       "evidence_files": "Evidence files (photos)",
       "instrument_series": "Instrument series and attachments"
+    },
+    "redact": {
+      "title": "Redactions (data rights review)",
+      "help": "Before signing, the data rights reviewer can require a field or a batch-sheet ingredient to be removed or replaced with codes (for proprietary formulations, supplier details or confidential methods). The release is rebuilt with it; the quality report says what was hidden and why, never the values.",
+      "none": "No redactions.",
+      "target": {
+        "variable": "Field",
+        "ingredient": "Ingredient"
+      },
+      "action": {
+        "remove": "Remove",
+        "code": "Replace with codes"
+      },
+      "field": "What to redact",
+      "how": "Remove it, or replace it with codes",
+      "reason": "Why (shown in the quality report)",
+      "submit": "Redact and rebuild",
+      "afterSignoff": "Signed releases are not redacted further; build a new release version instead."
     }
   },
   "Storage": {

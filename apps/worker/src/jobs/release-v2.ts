@@ -1,12 +1,14 @@
 import { createHash } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
+  applyRedactions,
   buildRelease,
   buildReleaseV2,
   checkRelease,
   RELEASE_GENERATOR_V2,
   RELEASE_GENERATOR_VERSION,
   type BuiltRelease,
+  type Redaction,
   type ReleaseSnapshot,
   type ReleaseSnapshotV2,
 } from '@fieldbook/domain';
@@ -197,8 +199,23 @@ export async function loadSnapshotV2(
 
   // Batch sheets (decision 0006): the current charges of the included runs and the recipes.
   const batch = await loadBatch(db, includedIds, codeById, usedVersionIds, versionNumber);
+  // Redactions required at the data rights review, applied before the input is pinned.
+  const redactions = (
+    await rows(
+      db
+        .from('release_redactions')
+        .select('target, key, action, reason')
+        .eq('release_id', releaseId),
+      'redactions',
+    )
+  ).map((r) => ({
+    target: r.target as Redaction['target'],
+    key: String(r.key),
+    action: r.action as Redaction['action'],
+    reason: String(r.reason),
+  }));
 
-  return {
+  const snapshot: ReleaseSnapshotV2 = {
     batch,
     release: {
       version: String(release.version),
@@ -246,6 +263,7 @@ export async function loadSnapshotV2(
     })),
     attachments,
   };
+  return applyRedactions(snapshot, redactions);
 }
 
 export async function loadBatch(
@@ -391,6 +409,23 @@ export async function buildV2(db: SupabaseClient, id: string): Promise<void> {
   const ids = await db.rpc('release_identifiers', { p_release: id });
   if (ids.error) throw new Error(`release_identifiers failed: ${ids.error.message}`);
   const checks = checkRelease(snapshot, built, (ids.data ?? []) as string[]);
+  // A rebuild after a redaction must not leave earlier files behind: remove those the new build
+  // no longer has (e.g. instrument attachments), then upload the new ones.
+  const [previous] = await rows(
+    db.from('dataset_releases').select('manifest').eq('id', id),
+    'release',
+  );
+  const before = (
+    ((previous?.manifest as { files?: { path: string }[] } | null)?.files ?? []) as {
+      path: string;
+    }[]
+  ).map((f) => f.path);
+  const now = new Set(built.files.map((f) => f.path));
+  const stale = before.filter((p) => !now.has(p)).map((p) => `${id}/${p}`);
+  if (stale.length) {
+    const rm = await db.storage.from('releases').remove(stale);
+    if (rm.error) throw new Error(`removing earlier files failed: ${rm.error.message}`);
+  }
   await uploadBuilt(db, id, built);
   const source = encodeSnapshot(snapshot);
   const sourcePath = `sources/${id}.json`;

@@ -1,3 +1,4 @@
+import { redactionReport, type Redaction } from './redaction.js';
 import {
   byKeys,
   sha256Hex,
@@ -90,6 +91,11 @@ export interface ReleaseSnapshotV2 {
      * absent in older pinned inputs, so their rebuilds stay byte-identical (QA-036).
      */
     readonly evaluationScores?: boolean;
+    /**
+     * Redactions required at the data rights review, already applied to this input (redaction.ts).
+     * Absent in older pinned inputs, so their rebuilds stay byte-identical (QA-036).
+     */
+    readonly redactions?: readonly Redaction[];
   };
   readonly program: ReleaseSnapshot['program'];
   readonly protocols: readonly ProtocolV2[];
@@ -823,6 +829,7 @@ export async function buildReleaseV2(s: ReleaseSnapshotV2): Promise<BuiltRelease
             '',
           ]
         : []),
+      ...redactionReport(s.release.redactions ?? []),
       'Invalid runs are never included; they are listed here with the reason. Sign-offs are recorded with the release.',
       '',
     ].join('\n'),
