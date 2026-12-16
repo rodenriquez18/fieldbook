@@ -25,10 +25,12 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  // getUser() verifies the token with Supabase Auth (never trust getSession() for access).
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // getClaims() refreshes the session if needed and verifies its signed token: locally with the
+  // project's signing keys (no round trip on every request), or with Supabase Auth where the project
+  // still signs with a shared secret. Never trust getSession() for access. Whether the account and
+  // membership are still active is checked below on every request, from the database (QA-003).
+  const { data: claims } = await supabase.auth.getClaims();
+  const user = claims?.claims.sub ? { id: claims.claims.sub } : null;
 
   const { pathname, search, searchParams } = request.nextUrl;
   // A link from Supabase's default email template lands on the Site URL with ?code=: finish it.
@@ -45,15 +47,15 @@ export async function proxy(request: NextRequest) {
   // notices first, the person still sees why they were signed out.
   // Invite acceptance runs before the person has a membership, so it's exempt (it checks itself).
   if (user && !isPublicPath(pathname) && !pathname.startsWith('/invite/')) {
-    const [{ data: profile }, { count }] = await Promise.all([
-      supabase.from('profiles').select('is_active').eq('id', user.id).maybeSingle(),
-      supabase
-        .from('memberships')
-        .select('id', { count: 'exact', head: true })
-        .eq('user_id', user.id)
-        .eq('status', 'active'),
-    ]);
-    if (!profile?.is_active || !count) {
+    // One query: an active membership of an active account (both must hold).
+    const { data: active } = await supabase
+      .from('memberships')
+      .select('id, profiles!memberships_user_id_fkey!inner ( is_active )')
+      .eq('user_id', user.id)
+      .eq('status', 'active')
+      .eq('profiles.is_active', true)
+      .limit(1);
+    if (!active?.length) {
       const out = redirectOnBrowserHost(request, '/sign-in?reason=disabled', response);
       // Background requests (prefetches, route fetches, server actions) are only turned away. The
       // sign-out happens on a real page load, which the browser marks as a navigation, so the

@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
+import { NavigationProgress } from '@/components/shell/navigation-progress';
 import { AppShell } from '@/components/shell/app-shell';
 import { UnsentWork } from '@/components/work/unsent-work';
 import { canManagePeople, managedCompanies } from '@/lib/auth/permissions';
@@ -23,6 +24,9 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           m.roles.some((r) => ['payment_approver', 'finance', 'admin'].includes(r)),
       )}
     >
+      <Suspense fallback={null}>
+        <NavigationProgress />
+      </Suspense>
       {demoRole && <ViewAsBar role={demoRole} />}
       {isManufacturer(user) && <UnsentWork userId={user.id} />}
       {children}

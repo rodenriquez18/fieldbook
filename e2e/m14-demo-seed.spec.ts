@@ -50,11 +50,13 @@ test('the demo seed builds a labelled synthetic release, once', async ({ page })
     .select('id')
     .eq('program_id', program.data?.id ?? '');
   expect(real.data).toEqual([]);
-  // The synthetic demo people can never sign in.
+  // The synthetic demo people can never sign in. (The role viewer's view-as-<role> accounts share
+  // the domain but are separate, sign-in-able demo accounts; view-as.spec may run first.)
   const people = await db
     .from('profiles')
     .select('is_active')
-    .like('email', '%@demo.fieldbook.example.test');
+    .like('email', '%@demo.fieldbook.example.test')
+    .not('email', 'like', 'view-as-%');
   expect((people.data ?? []).length).toBeGreaterThanOrEqual(5);
   expect((people.data ?? []).every((p) => !p.is_active)).toBe(true);
 
