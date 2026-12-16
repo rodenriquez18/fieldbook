@@ -1,9 +1,13 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { requireActiveUser } from '@/lib/auth/session';
-import { labelsPdf } from '@/lib/work/labels';
+import { labelPng, labelsPdf } from '@/lib/work/labels';
 import { createClient } from '@/lib/supabase/server';
 
-/** The run's sample labels as a PDF. Read as the signed-in user: RLS decides who may print. */
+/**
+ * The run's sample labels: the PDF sheet, or one sample's QR code as a PNG (`?label=<sample ID>`).
+ * `?download=1` saves the PDF instead of opening it. Read as the signed-in user: RLS decides who may
+ * print. A download is a print: the same first-print and supervisor-reprint rules apply.
+ */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const user = await requireActiveUser();
@@ -16,6 +20,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     .eq('id', id)
     .maybeSingle();
   if (!run || run.samples.length === 0) return new NextResponse('Not found', { status: 404 });
+  const wanted = request.nextUrl.searchParams.get('label');
+  const single = wanted && wanted !== 'pdf' ? run.samples.find((x) => x.code === wanted) : null;
+  if (wanted && wanted !== 'pdf' && !single) return new NextResponse('Not found', { status: 404 });
   // The first print is part of logging the run; a reprint needs a supervisor and is logged on every
   // sample (spec: Fallbacks). Staff only view labels, so nothing is recorded for them.
   const recorder = user.memberships.some((m) => m.organizationKind === 'manufacturer');
@@ -26,6 +33,16 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       ...(reason ? { p_reason: reason } : {}),
     });
     if (error) return new NextResponse(error.message, { status: 403 });
+  }
+  if (single) {
+    const png = await labelPng(single.code);
+    return new NextResponse(png as unknown as BodyInit, {
+      headers: {
+        'content-type': 'image/png',
+        'content-disposition': `attachment; filename="${single.code}.png"`,
+        'cache-control': 'private, no-store',
+      },
+    });
   }
   const next = (sampleId: string) => {
     const due = run.observations
@@ -55,7 +72,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   return new NextResponse(pdf as unknown as BodyInit, {
     headers: {
       'content-type': 'application/pdf',
-      'content-disposition': `inline; filename="labels-${run.programs?.code ?? ''}-${run.code ?? ''}.pdf"`,
+      'content-disposition': `${request.nextUrl.searchParams.get('download') === '1' ? 'attachment' : 'inline'}; filename="labels-${run.programs?.code ?? ''}-${run.code ?? ''}.pdf"`,
       'cache-control': 'private, no-store',
     },
   });

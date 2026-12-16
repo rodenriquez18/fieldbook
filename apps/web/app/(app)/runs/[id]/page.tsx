@@ -524,6 +524,12 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
                 >
                   {t('printLabels')}
                 </a>
+                <a
+                  className="inline-flex h-12 items-center rounded-sm border border-rule-strong bg-surface px-5 text-body font-medium hover:bg-surface-sunken"
+                  href={`/runs/${run.id}/labels?download=1`}
+                >
+                  {t('downloadLabels')}
+                </a>
                 <Link
                   className="inline-flex h-12 items-center rounded-sm bg-accent px-5 text-body font-medium text-on-accent hover:bg-accent-hover"
                   href="/scan"
@@ -531,17 +537,31 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
                   {t('scanLabels')}
                 </Link>
               </div>
-              {canCommit && (
+              {(canCommit || !canRecord) && (
                 <form
                   method="get"
                   action={`/runs/${run.id}/labels`}
                   className="flex flex-wrap items-end gap-3"
                 >
                   <label className="flex flex-col gap-1 text-dense font-medium">
+                    {t('reprintWhat')}
+                    <select
+                      name="label"
+                      className="h-12 rounded-sm border border-rule-strong bg-surface px-3 text-body font-normal lg:h-11"
+                    >
+                      <option value="pdf">{t('reprintSheet')}</option>
+                      {(samples ?? []).map((x) => (
+                        <option key={x.id} value={x.code}>
+                          {t('reprintQr', { sample: x.code.split('-').pop() ?? x.code })}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="flex flex-col gap-1 text-dense font-medium">
                     {t('reprintReason')}
                     <input
                       name="reason"
-                      required
+                      required={canCommit}
                       className="h-12 rounded-sm border border-rule-strong bg-surface px-3 text-body font-normal lg:h-11"
                     />
                   </label>
