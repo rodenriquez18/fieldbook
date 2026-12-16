@@ -14,7 +14,10 @@ RUN pnpm --filter @fieldbook/worker... build
 RUN pnpm deploy --filter @fieldbook/worker --prod --legacy /out
 
 FROM node:22.23-bookworm-slim AS runtime
-# ffmpeg and image tools are added in M7 (evidence derivatives), with the job that uses them.
+# ffmpeg makes the video derivatives (jobs/video.ts): the scrubbed copy and three frames.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ffmpeg \
+ && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /out ./
 USER node

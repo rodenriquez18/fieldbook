@@ -3,18 +3,20 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import sharp from 'sharp';
 import { measurePhoto } from '@fieldbook/domain';
 import type { JobHandler } from '../runner.js';
+import { processVideo } from './video.js';
 
 /**
  * evidence.process (spec: Evidence capture; Storage and retention). For one received original:
  * 1. download it and recompute its SHA-256 (a mismatch is flagged by the database);
  * 2. measure photo quality again on the server;
  * 3. write the derivatives: a 400 px thumbnail, a 2,000 px display copy and a metadata-scrubbed
- *    full-size copy for datasets. The original is never modified.
+ *    full-size copy for datasets. A video gets a scrubbed copy and three frames (video.ts).
+ *    The original is never modified.
  * Every step is idempotent: uploads overwrite the same path, the database ignores repeats.
  */
 
 export interface Derivative {
-  readonly kind: 'thumbnail' | 'display' | 'scrubbed';
+  readonly kind: 'thumbnail' | 'display' | 'scrubbed' | 'frame_1' | 'frame_2' | 'frame_3';
   readonly storage_path: string;
   readonly width: number;
   readonly height: number;
@@ -86,12 +88,15 @@ export async function processPhoto(evidenceId: string, original: Uint8Array) {
   return { quality, files };
 }
 
-export function evidenceHandler(db: SupabaseClient): JobHandler {
+export function evidenceHandler(
+  db: SupabaseClient,
+  env: NodeJS.ProcessEnv = process.env,
+): JobHandler {
   return async ({ job }) => {
     const id = String(job.payload.evidence_id ?? '');
     const { data: e, error } = await db
       .from('evidence')
-      .select('id, kind, storage_path')
+      .select('id, kind, storage_path, mime_type')
       .eq('id', id)
       .single();
     if (error || !e) throw new Error(`evidence ${id} not found`);
@@ -108,6 +113,17 @@ export function evidenceHandler(db: SupabaseClient): JobHandler {
         const up = await db.storage
           .from('evidence-derivatives')
           .upload(f.derivative.storage_path, f.bytes, { contentType: 'image/jpeg', upsert: true });
+        if (up.error) throw new Error(`upload ${f.derivative.kind} failed: ${up.error.message}`);
+        derivatives.push(f.derivative);
+      }
+    }
+    if (e.kind === 'video') {
+      const result = await processVideo(id, original, String(e.mime_type), env);
+      quality = result.quality;
+      for (const f of result.files) {
+        const up = await db.storage
+          .from('evidence-derivatives')
+          .upload(f.derivative.storage_path, f.bytes, { contentType: f.contentType, upsert: true });
         if (up.error) throw new Error(`upload ${f.derivative.kind} failed: ${up.error.message}`);
         derivatives.push(f.derivative);
       }

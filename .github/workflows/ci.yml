@@ -38,6 +38,8 @@ jobs:
       - run: pnpm check:spec-copy
       - run: pnpm check:test-matrix
       - run: pnpm check:node-version
+      - name: ffmpeg for the video derivative tests
+        run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg)
       - run: pnpm test
       - run: pnpm build
       # Vercel runs only apps/web's own build script, from a clean checkout (issue #60).
@@ -89,6 +91,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps ${{ matrix.engine }}
+      - name: ffmpeg for the worker jobs the tests run (video derivatives)
+        run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg)
       # Sign-in tests need Auth, the REST API and Mailpit from a fresh local stack.
       - run: pnpm exec supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor
       - name: Local Supabase settings for the build and the tests
@@ -128,6 +132,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: docker build -f apps/worker/Dockerfile -t fieldbook-worker:ci .
+      - name: ffmpeg is in the image (video derivatives)
+        run: docker run --rm --entrypoint ffmpeg fieldbook-worker:ci -hide_banner -version | head -1
       - name: Worker refuses to start without its configuration
         run: |
           set +e

@@ -1,5 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { admin, apiAs, createMember, signInAs } from './support/auth';
+import { buildRelease } from '../packages/domain/src/release';
+import { loadSnapshot } from '../apps/worker/src/jobs/release';
+import { drainJobs } from './support/jobs';
 import { copyProgram000, memberOf } from './support/program';
 import { captureReviewScreenshots } from './support/screenshots';
 
@@ -111,6 +114,93 @@ test('a required video is recorded, sent and played back in review', async ({
   );
   expect(evidence).toHaveLength(1);
   expect(evidence[0]?.mime_type).toMatch(/^video\//);
+
+  // The worker (ffmpeg) makes the scrubbed copy and three frames; Claude's check is queued for the
+  // frames (no key in tests, so it records that no AI review ran).
+  const videoId = must(
+    await db.from('evidence').select('id').eq('run_id', program.runId).eq('kind', 'video').single(),
+    'video id',
+  ).id;
+  await expect
+    .poll(
+      async () => {
+        await drainJobs();
+        const d = await db
+          .from('evidence_derivatives')
+          .select('kind, storage_path')
+          .eq('evidence_id', videoId)
+          .order('kind');
+        return (d.data ?? []).map((x) => x.kind);
+      },
+      { timeout: 60_000 },
+    )
+    .toEqual(['frame_1', 'frame_2', 'frame_3', 'scrubbed']);
+  await expect
+    .poll(
+      async () => {
+        await drainJobs();
+        const r = await db
+          .from('ai_reviews')
+          .select('status, prompt_version')
+          .eq('evidence_id', videoId);
+        return r.data?.[0] ?? null;
+      },
+      { timeout: 30_000 },
+    )
+    .toMatchObject({ status: 'unavailable' });
+
+  // A synthetic release ships the scrubbed video (WebM or MP4, as the browser recorded it), never
+  // the original.
+  const run = must(
+    await db.from('runs').select('revision').eq('id', program.runId).single(),
+    'run',
+  );
+  const release = must(
+    await db
+      .from('dataset_releases')
+      .insert({
+        program_id: program.programId,
+        version: '0.1',
+        release_kind: 'synthetic_demo',
+        generator_version: 'fieldbook-release/1',
+        rules_version: 'e2e',
+      })
+      .select('id')
+      .single(),
+    'release',
+  );
+  must(
+    await db
+      .from('release_items')
+      .insert({
+        release_id: release.id,
+        run_id: program.runId,
+        included: true,
+        reason: 'e2e',
+        source_revision: run.revision,
+        quality_status: 'verified',
+      })
+      .select('run_id'),
+    'release item',
+  );
+  const built = await buildRelease(await loadSnapshot(db, release.id));
+  const videoFile = built.files.find((f) => /\.(webm|mp4)$/.test(f.path));
+  expect(videoFile?.path).toMatch(/^evidence\/FB-.*-day00-\d+\.(webm|mp4)$/);
+  const scrubbedPath = must(
+    await db
+      .from('evidence_derivatives')
+      .select('sha256')
+      .eq('evidence_id', videoId)
+      .eq('kind', 'scrubbed')
+      .single(),
+    'scrubbed',
+  );
+  const { createHash } = await import('node:crypto');
+  expect(
+    createHash('sha256')
+      .update(videoFile?.bytes ?? new Uint8Array())
+      .digest('hex'),
+  ).toBe(scrubbedPath.sha256);
 
   // The data reviewer plays it.
   const reviewer = await createMember(['data_reviewer'], 'datafield');

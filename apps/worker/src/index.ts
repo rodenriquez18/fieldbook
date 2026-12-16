@@ -36,7 +36,7 @@ export function makeHandlers(db: SupabaseClient, env: NodeJS.ProcessEnv = {}): H
   return {
     'drive.copy': driveCopyHandler(db, drive),
     'storage.archive': storageArchiveHandler(db, drive),
-    'evidence.process': evidenceHandler(db),
+    'evidence.process': evidenceHandler(db, env),
     'evidence.ai_review': aiReviewHandler(db, env),
     'instrument.parse': instrumentHandler(db),
     'notify.slack': notifyHandler(db, env),

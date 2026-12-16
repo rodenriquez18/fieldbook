@@ -6,12 +6,14 @@ import type { JobHandler } from '../runner.js';
 
 /**
  * evidence.ai_review (spec: Evidence capture > AI-assisted review). Claude looks at the photo's
- * 2,000 px display copy and returns structured flags. The model, the model that answered and the
+ * 2,000 px display copy (for a video, three frames of its scrubbed copy) and returns structured flags. The model, the model that answered and the
  * prompt version are stored with every result. Claude flags; people decide: nothing waits on this
  * job, and when Claude is down or not configured the evidence is kept and reviewed by people (QA-012).
  */
 export const MODEL = 'claude-opus-5-5';
 export const PROMPT_VERSION = 'evidence-review/v1';
+/** Video: the same questions, asked about three frames (start, middle, end) of the clip. */
+export const VIDEO_PROMPT_VERSION = 'evidence-review-video/v1';
 
 export const ReviewSchema = z.object({
   label_visible: z
@@ -56,9 +58,11 @@ type Recorder = (
 /** Ask Claude about one photo. Returns null when Claude declines (refusal). Throws on API errors. */
 export async function reviewPhoto(
   client: Anthropic,
-  jpeg: Uint8Array,
+  jpeg: Uint8Array | readonly Uint8Array[],
   expectedSampleId: string | null,
 ): Promise<{ review: Review; modelVersion: string } | null> {
+  const images = jpeg instanceof Uint8Array ? [jpeg] : jpeg;
+  const video = images.length > 1;
   const response = await client.beta.messages.parse({
     model: MODEL,
     max_tokens: 4000,
@@ -70,14 +74,22 @@ export async function reviewPhoto(
       {
         role: 'user',
         content: [
-          {
-            type: 'image',
+          ...images.map((img) => ({
+            type: 'image' as const,
             source: {
-              type: 'base64',
-              media_type: 'image/jpeg',
-              data: Buffer.from(jpeg).toString('base64'),
+              type: 'base64' as const,
+              media_type: 'image/jpeg' as const,
+              data: Buffer.from(img).toString('base64'),
             },
-          },
+          })),
+          ...(video
+            ? [
+                {
+                  type: 'text' as const,
+                  text: 'These are three frames (start, middle, end) of one short video. Answer about the video as a whole.',
+                },
+              ]
+            : []),
           {
             type: 'text',
             text: expectedSampleId
@@ -102,13 +114,14 @@ export function aiReviewHandler(
 ): JobHandler {
   return async ({ job }) => {
     const id = String(job.payload.evidence_id ?? '');
+    let promptVersion = PROMPT_VERSION;
     const record: Recorder = async (status, modelVersion, result, detail) => {
       const r = await db.rpc('record_ai_review', {
         p_evidence: id,
         p_status: status,
         p_model: MODEL,
         p_model_version: modelVersion,
-        p_prompt_version: PROMPT_VERSION,
+        p_prompt_version: promptVersion,
         p_result: result,
         p_detail: detail,
       });
@@ -124,15 +137,23 @@ export function aiReviewHandler(
       .eq('id', id)
       .single();
     if (error || !e) throw new Error(`evidence ${id} not found`);
-    if (e.kind !== 'photo') return;
-    const file = await db.storage.from('evidence-derivatives').download(`${id}/display.jpg`);
-    if (file.error) throw new Error(`display copy not found: ${file.error.message}`);
-    const jpeg = new Uint8Array(await file.data.arrayBuffer());
+    if (e.kind !== 'photo' && e.kind !== 'video') return;
+    if (e.kind === 'video') promptVersion = VIDEO_PROMPT_VERSION;
+    const paths =
+      e.kind === 'photo'
+        ? [`${id}/display.jpg`]
+        : [`${id}/frame_1.jpg`, `${id}/frame_2.jpg`, `${id}/frame_3.jpg`];
+    const jpeg: Uint8Array[] = [];
+    for (const path of paths) {
+      const file = await db.storage.from('evidence-derivatives').download(path);
+      if (file.error) throw new Error(`${path} not found: ${file.error.message}`);
+      jpeg.push(new Uint8Array(await file.data.arrayBuffer()));
+    }
     const sample = (e.samples as { code?: string } | null)?.code ?? null;
     try {
       const out = await reviewPhoto(client, jpeg, sample);
       if (!out) {
-        await record('unavailable', '', {}, 'Claude declined to review this photo');
+        await record('unavailable', '', {}, `Claude declined to review this ${String(e.kind)}`);
         return;
       }
       await record('completed', out.modelVersion, out.review, '');
