@@ -46,6 +46,8 @@ export async function copyProgram000(
     invoiceRequired?: boolean;
     recipe?: Recipe;
     milestonePct?: number;
+    /** Observation days that require a video. */
+    videoDays?: number[];
   } = {},
 ): Promise<SliceProgram> {
   const db = admin();
@@ -123,6 +125,16 @@ export async function copyProgram000(
     await db.from('observation_templates').insert(strip(templates.data, version.id)).select('id'),
     'templates',
   );
+  if (options.videoDays?.length)
+    must(
+      await db
+        .from('observation_templates')
+        .update({ video_required: true })
+        .eq('protocol_version_id', version.id)
+        .in('day_offset', options.videoDays)
+        .select('id'),
+      'video days',
+    );
   if (options.recipe) {
     const r = options.recipe;
     must(

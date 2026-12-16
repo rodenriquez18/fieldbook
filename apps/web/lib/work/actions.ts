@@ -187,11 +187,21 @@ export async function scanSample(
 }
 
 const evidenceInput = z.object({
+  kind: z.enum(['photo', 'video']).default('photo'),
   requestId: uuid,
   runId: uuid,
   sampleId: uuid.nullable(),
   observationId: uuid.nullable(),
-  mimeType: z.enum(['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif']),
+  mimeType: z.enum([
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+    'image/heic',
+    'image/heif',
+    'video/mp4',
+    'video/webm',
+    'video/quicktime',
+  ]),
   byteSize: z.number().int().positive().max(52428800),
   sha256: z.string().regex(/^[0-9a-f]{64}$/),
   width: z.number().int().positive().nullable(),
@@ -219,7 +229,7 @@ export async function startEvidenceUpload(
     p_run: e.runId,
     p_sample: e.sampleId,
     p_observation: e.observationId,
-    p_kind: 'photo',
+    p_kind: e.kind,
     p_mime_type: e.mimeType,
     p_byte_size: e.byteSize,
     p_sha256: e.sha256,
@@ -234,7 +244,7 @@ export async function startEvidenceUpload(
   });
   if (!r.ok) return r;
   const row = r.data[0];
-  if (!row) return { ok: false, message: 'The photo could not be registered.' };
+  if (!row) return { ok: false, message: 'The file could not be registered.' };
   // Authorised above by register_evidence (as the user); only now does the server sign the upload.
   const signed = await createAdminClient()
     .storage.from('evidence-originals')

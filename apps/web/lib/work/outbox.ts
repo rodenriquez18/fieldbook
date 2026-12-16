@@ -33,6 +33,20 @@ export interface OutboxPhoto {
   readonly location?: { latitude: number; longitude: number; accuracy: number | null } | null;
 }
 
+/** A recorded clip (spec: in-app video, at most 60 s and 720p), sent before the observation. */
+export interface OutboxVideo {
+  readonly requestId: string;
+  readonly blob: Blob;
+  readonly mimeType: 'video/mp4' | 'video/webm' | 'video/quicktime';
+  readonly sha256: string;
+  readonly width: number | null;
+  readonly height: number | null;
+  readonly durationS: number;
+  readonly capturedAt: string;
+  readonly captureSessionId: string;
+  readonly device: string;
+}
+
 export interface OutboxItem {
   readonly id: string; // the observation submission's request id
   /** The scheduled observation, or null for an unscheduled check of the sample (QA-034). */
@@ -43,6 +57,11 @@ export interface OutboxItem {
   readonly values: Record<string, { value: unknown; unit?: string; note?: string }>;
   readonly note: string;
   readonly photo: OutboxPhoto | null;
+  /** The observation's video, where the design requires one. */
+  readonly video?: OutboxVideo | null;
+  videoEvidenceId?: string;
+  videoUploaded?: boolean;
+  videoConfirmed?: boolean;
   /** When it was saved on this device (for the unsent-work report). */
   readonly savedAt?: string;
   evidenceId?: string;
@@ -98,7 +117,7 @@ export const outbox = {
 /** PUT the original straight to storage through the signed URL, reporting progress. */
 function upload(
   signedUrl: string,
-  photo: OutboxPhoto,
+  photo: { mimeType: string; blob: Blob },
   onProgress: (p: number) => void,
 ): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -162,6 +181,39 @@ export async function send(
       const confirmed = await confirmEvidence(started.data.evidenceId);
       if (!confirmed.ok) return { ok: false, retry: true, message: confirmed.message };
       item.evidenceConfirmed = true;
+      await outbox.put(userId, item);
+    }
+    if (item.video && !item.videoConfirmed) {
+      const v = item.video;
+      const started = await startEvidenceUpload({
+        kind: 'video',
+        requestId: v.requestId,
+        runId: item.runId,
+        sampleId: item.sampleId,
+        observationId: item.observationId,
+        mimeType: v.mimeType,
+        byteSize: v.blob.size,
+        sha256: v.sha256,
+        width: v.width,
+        height: v.height,
+        captureMethod: 'in_app',
+        quality: { duration_s: v.durationS },
+        overrideReason: null,
+        capturedAt: v.capturedAt,
+        captureSessionId: v.captureSessionId,
+        device: v.device,
+      });
+      if (!started.ok) return { ok: false, retry: false, message: started.message };
+      item.videoEvidenceId = started.data.evidenceId;
+      await outbox.put(userId, item);
+      if (!item.videoUploaded) {
+        await upload(started.data.signedUrl, v, onProgress);
+        item.videoUploaded = true;
+        await outbox.put(userId, item);
+      }
+      const confirmed = await confirmEvidence(started.data.evidenceId);
+      if (!confirmed.ok) return { ok: false, retry: true, message: confirmed.message };
+      item.videoConfirmed = true;
       await outbox.put(userId, item);
     }
     onProgress(100);

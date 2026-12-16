@@ -94,7 +94,7 @@ export default async function ReviewRunPage({ params }: { params: Promise<{ id: 
     supabase
       .from('evidence')
       .select(
-        'id, observation_id, storage_path, capture_method, quality_override_reason, sha256_verified_at, status, evidence_derivatives ( kind, storage_path ), ai_reviews ( status, result, detail, model, prompt_version )',
+        'id, kind, observation_id, storage_path, capture_method, quality_override_reason, sha256_verified_at, status, evidence_derivatives ( kind, storage_path ), ai_reviews ( status, result, detail, model, prompt_version )',
       )
       .eq('run_id', id)
       .eq('status', 'received'),
@@ -296,6 +296,22 @@ export default async function ReviewRunPage({ params }: { params: Promise<{ id: 
                   .filter((e) => e.observation_id === o.id)
                   .map((e) => {
                     const u = urls.get(e.id);
+                    if (u && e.kind === 'video')
+                      return (
+                        <div key={e.id} className="flex flex-col gap-1">
+                          <video
+                            src={u.full}
+                            controls
+                            playsInline
+                            preload="metadata"
+                            aria-label={t('videoOf', { day: o.day_offset ?? 0 })}
+                            className="h-48 w-auto rounded-sm border border-rule bg-ink"
+                          />
+                          <span className="text-caption text-ink-muted">
+                            {e.sha256_verified_at ? t('checksumVerified') : t('checksumPending')}
+                          </span>
+                        </div>
+                      );
                     return u ? (
                       <a
                         key={e.id}

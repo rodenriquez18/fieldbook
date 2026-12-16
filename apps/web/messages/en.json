@@ -581,7 +581,10 @@
       "sendNow": "Send now",
       "submit": "Submit observation",
       "safeToLeave": "Tenkara has every value and the photo. It is safe to leave this screen.",
-      "draftRestored": "Your unsent values were restored from this device."
+      "draftRestored": "Your unsent values were restored from this device.",
+      "video": "Video",
+      "videoRequired": "Record the required video before submitting.",
+      "videoHint": "Record the required video: up to 60 seconds, no sound."
     },
     "programs": {
       "title": "Programs",
@@ -853,7 +856,8 @@
       "batchSheet": "Batch sheet",
       "verifyProduction": "Verify production",
       "verifyProductionHelp": "Milestone terms: verifying production now makes the production share of this run's rate payable. The observations continue, and the run still gets its final review.",
-      "productionNote": "Note (optional)"
+      "productionNote": "Note (optional)",
+      "videoOf": "Video from day {day}"
     },
     "release": {
       "title": "Program {program} · release {version}",
@@ -1069,6 +1073,17 @@
       "above": "{machine}: the {parameter} target of {target} is above its limit of {limit}.",
       "below": "{machine}: the {parameter} target of {target} is below its limit of {limit}.",
       "help": "From the machine's register entry. Check the machine and the settings before production, or tell your program manager."
+    },
+    "video": {
+      "viewfinder": "Video viewfinder",
+      "start": "Start video camera",
+      "record": "Record",
+      "stop": "Stop",
+      "recording": "Recording {seconds} s of {max} s",
+      "playback": "Recorded video",
+      "kept": "Kept: {seconds} s, {size} MB",
+      "again": "Record again",
+      "blocked": "The camera can't record video here. Allow the camera in your browser settings, or use another browser."
     }
   },
   "Design": {
@@ -1222,7 +1237,8 @@
       "late": "Late limit (days)",
       "photo": "Photo required",
       "optional": "Optional",
-      "measured": "Measured at this observation"
+      "measured": "Measured at this observation",
+      "video": "Video required (up to 60 seconds)"
     },
     "acceptanceCriteria": "Acceptance criteria",
     "safetyStop": "Safety stop conditions",
@@ -1348,7 +1364,8 @@
       "instruction": "Instruction",
       "equipment": "Approved equipment",
       "noEquipment": "None"
-    }
+    },
+    "video": "video"
   },
   "Approvals": {
     "title": "Approvals",

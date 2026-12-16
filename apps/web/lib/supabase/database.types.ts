@@ -4064,6 +4064,7 @@ export type Database = {
           photo_required: boolean;
           protocol_version_id: string;
           variable_keys: string[];
+          video_required: boolean;
           window_days: number;
         };
         ComputedFields: never;
@@ -4075,6 +4076,7 @@ export type Database = {
           photo_required?: boolean;
           protocol_version_id: string;
           variable_keys?: string[];
+          video_required?: boolean;
           window_days?: number;
         };
         Update: {
@@ -4085,6 +4087,7 @@ export type Database = {
           photo_required?: boolean;
           protocol_version_id?: string;
           variable_keys?: string[];
+          video_required?: boolean;
           window_days?: number;
         };
         Relationships: [

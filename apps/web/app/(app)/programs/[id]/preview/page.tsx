@@ -50,7 +50,7 @@ export default async function PreviewPage({ params }: { params: Promise<{ id: st
         .limit(1),
       supabase
         .from('observation_templates')
-        .select('day_offset, variable_keys, photo_required')
+        .select('day_offset, variable_keys, photo_required, video_required')
         .eq('protocol_version_id', version.id)
         .order('day_offset'),
       supabase
@@ -131,6 +131,7 @@ export default async function PreviewPage({ params }: { params: Promise<{ id: st
                 .filter((v) => o.variable_keys.includes(v.key))
                 .map((v) => toFormVariable(v))}
               photoRequired={o.photo_required}
+              videoRequired={o.video_required}
               photoProtocol={version.photo_protocol}
               preview
             />
