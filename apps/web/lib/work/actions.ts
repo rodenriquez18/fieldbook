@@ -207,7 +207,7 @@ const evidenceInput = z.object({
   width: z.number().int().positive().nullable(),
   height: z.number().int().positive().nullable(),
   captureMethod: z.enum(['in_app', 'file_picker']),
-  quality: z.record(z.string(), z.number()),
+  quality: z.record(z.string(), z.union([z.number(), z.string().max(200)])),
   overrideReason: z.string().max(500).nullable(),
   capturedAt: z.string().datetime({ offset: true }),
   captureSessionId: uuid,

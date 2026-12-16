@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { measurePhoto, photoProblems } from './photo-quality.js';
+import { labelProblem, measurePhoto, photoProblems } from './photo-quality.js';
 
 function image(w: number, h: number, pixel: (x: number, y: number) => number): Uint8ClampedArray {
   const data = new Uint8ClampedArray(w * h * 4);
@@ -56,5 +56,18 @@ describe('measurePhoto', () => {
 
   it('refuses data that does not match its size', () => {
     expect(() => measurePhoto(new Uint8ClampedArray(4), 2, 2, 100)).toThrow(RangeError);
+  });
+});
+
+describe('labelProblem', () => {
+  it('flags another sample’s label always, and a missing label only where required', () => {
+    expect(labelProblem('FB-000-R001-S02', 'FB-000-R001-S01', false)).toBe('wrong_label');
+    expect(labelProblem('FB-000-R001-S02', 'FB-000-R001-S01', true)).toBe('wrong_label');
+    expect(labelProblem(null, 'FB-000-R001-S01', true)).toBe('no_label');
+    expect(labelProblem('  ', 'FB-000-R001-S01', true)).toBe('no_label');
+    expect(labelProblem(null, 'FB-000-R001-S01', false)).toBeNull();
+    expect(labelProblem('FB-000-R001-S01', 'FB-000-R001-S01', true)).toBeNull();
+    // A photo with no sample to compare against (production, incidents) is never "wrong".
+    expect(labelProblem('FB-000-R001-S01', null, false)).toBeNull();
   });
 });

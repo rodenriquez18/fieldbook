@@ -876,6 +876,7 @@ export default async function DesignPage({ params }: { params: Promise<{ id: str
                   {t('window', { window: o.window_days, late: o.late_limit_days })} ·{' '}
                   {o.variable_keys.join(', ')}
                   {o.photo_required ? ` · ${t('photo')}` : ''}
+                  {o.label_in_photo ? ` · ${t('labelInPhoto')}` : ''}
                   {o.video_required ? ` · ${t('video')}` : ''}
                   {o.optional ? ` · ${t('optional')}` : ''}
                 </span>
@@ -910,6 +911,7 @@ export default async function DesignPage({ params }: { params: Promise<{ id: str
                 />
                 <div className="flex flex-col">
                   <Check label={t('obs.photo')} name="photo_required" defaultChecked />
+                  <Check label={t('obs.label')} name="label_in_photo" />
                   <Check label={t('obs.video')} name="video_required" />
                   <Check label={t('obs.optional')} name="optional" />
                 </div>

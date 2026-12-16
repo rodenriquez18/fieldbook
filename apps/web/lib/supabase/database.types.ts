@@ -4059,6 +4059,7 @@ export type Database = {
         Row: {
           day_offset: number;
           id: string;
+          label_in_photo: boolean;
           late_limit_days: number;
           optional: boolean;
           photo_required: boolean;
@@ -4071,6 +4072,7 @@ export type Database = {
         Insert: {
           day_offset: number;
           id?: string;
+          label_in_photo?: boolean;
           late_limit_days?: number;
           optional?: boolean;
           photo_required?: boolean;
@@ -4082,6 +4084,7 @@ export type Database = {
         Update: {
           day_offset?: number;
           id?: string;
+          label_in_photo?: boolean;
           late_limit_days?: number;
           optional?: boolean;
           photo_required?: boolean;

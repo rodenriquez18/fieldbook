@@ -429,6 +429,8 @@ export async function saveObservationTemplate(fd: FormData): Promise<ActionResul
       variable_keys: fd.getAll('variable_keys').map(String),
       photo_required: fd.get('photo_required') === 'on',
       video_required: fd.get('video_required') === 'on',
+      // The sample's label must be readable in the photo (only with a photo).
+      label_in_photo: fd.get('photo_required') === 'on' && fd.get('label_in_photo') === 'on',
       optional: fd.get('optional') === 'on',
     })
     .select('id')
