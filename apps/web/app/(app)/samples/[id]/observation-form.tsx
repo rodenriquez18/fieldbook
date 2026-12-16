@@ -40,6 +40,10 @@ export function ObservationForm(props: {
   photoRequired: boolean;
   /** The design requires a short video at this observation. */
   videoRequired?: boolean;
+  /** The sample's code: the camera looks for its QR label (spec: Quality check, "Label visible"). */
+  sampleCode?: string;
+  /** The check-in requires the sample's label in the photo. */
+  labelRequired?: boolean;
   photoProtocol: string;
   /** The program records photo location and the company consented. */
   withLocation?: boolean;
@@ -215,6 +219,8 @@ export function ObservationForm(props: {
                 onPhoto={setPhoto}
                 protocol={props.photoProtocol}
                 withLocation={props.withLocation ?? false}
+                expectedLabel={props.sampleCode ?? null}
+                labelRequired={props.labelRequired ?? false}
               />
               {errors.photo && <p className="text-dense text-bad">{errors.photo}</p>}
             </section>

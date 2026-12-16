@@ -82,7 +82,7 @@ export default async function SamplePage({
     supabase
       .from('observations')
       .select(
-        'id, kind, day_offset, status, status_reason, window_start, window_end, late_until, submitted_at, received_at, late, extension_note, extended_at, observation_templates ( variable_keys, photo_required, video_required )',
+        'id, kind, day_offset, status, status_reason, window_start, window_end, late_until, submitted_at, received_at, late, extension_note, extended_at, observation_templates ( variable_keys, photo_required, video_required, label_in_photo )',
       )
       .eq('sample_id', id)
       .order('day_offset', { nullsFirst: false })
@@ -273,6 +273,8 @@ export default async function SamplePage({
                   variables={formVars}
                   photoRequired={open.observation_templates?.photo_required ?? false}
                   videoRequired={open.observation_templates?.video_required ?? false}
+                  sampleCode={sample.code}
+                  labelRequired={open.observation_templates?.label_in_photo ?? false}
                   photoProtocol={sample.runs?.protocol_versions?.photo_protocol ?? ''}
                   withLocation={withLocation}
                 />

@@ -23,7 +23,13 @@ export interface PhotoQuality {
 }
 
 export type PhotoProblem =
-  'exposure' | 'crushed_shadows' | 'blown_highlights' | 'too_small' | 'blurry';
+  | 'exposure'
+  | 'crushed_shadows'
+  | 'blown_highlights'
+  | 'too_small'
+  | 'blurry'
+  | 'no_label'
+  | 'wrong_label';
 
 /**
  * Measure an RGBA image. `rgba` is a (possibly downscaled) copy of the photo; `longEdge` is the
@@ -90,4 +96,21 @@ export function photoProblems(q: PhotoQuality): PhotoProblem[] {
   if (q.long_edge < PHOTO_RULES.longEdgeMin) problems.push('too_small');
   if (q.sharpness < q.sharpness_threshold) problems.push('blurry');
   return problems;
+}
+
+/**
+ * The sample label check (spec: Quality check, "Label visible: QR code detected in the frame;
+ * required when the protocol asks for it"). `read` is the QR text found in the photo, if any.
+ * Another sample's label is always a problem; no label is one only where the check-in requires it.
+ * The database applies the same rule when the photo is registered.
+ */
+export function labelProblem(
+  read: string | null,
+  expected: string | null,
+  required: boolean,
+): 'no_label' | 'wrong_label' | null {
+  const code = read?.trim() || null;
+  if (code !== null && expected !== null && code !== expected) return 'wrong_label';
+  if (code === null && required) return 'no_label';
+  return null;
 }

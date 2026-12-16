@@ -452,9 +452,16 @@
         "crushed_shadows": "Shadows are too dark; add light.",
         "blown_highlights": "Parts are washed out; avoid glare and flash.",
         "too_small": "The photo is too small; move closer or use a better camera.",
-        "blurry": "The photo is blurry; hold still and tap to focus."
+        "blurry": "The photo is blurry; hold still and tap to focus.",
+        "no_label": "The sample's QR label isn't in the photo; turn the label toward the camera.",
+        "wrong_label": "This is another sample's label; check you have the right container."
       },
-      "locationNotice": "This program records where each photo is taken. Your company agreed to this; your phone may ask for permission."
+      "locationNotice": "This program records where each photo is taken. Your company agreed to this; your phone may ask for permission.",
+      "live": {
+        "checking": "Checking the picture…",
+        "good": "Looks good.",
+        "goodWithLabel": "Looks good. Label {label} in view."
+      }
     },
     "sample": {
       "run": "Run",
@@ -1279,7 +1286,8 @@
       "photo": "Photo required",
       "optional": "Optional",
       "measured": "Measured at this observation",
-      "video": "Video required (up to 60 seconds)"
+      "video": "Video required (up to 60 seconds)",
+      "label": "Sample's QR label must be in the photo"
     },
     "acceptanceCriteria": "Acceptance criteria",
     "safetyStop": "Safety stop conditions",
@@ -1406,7 +1414,8 @@
       "equipment": "Approved equipment",
       "noEquipment": "None"
     },
-    "video": "video"
+    "video": "video",
+    "labelInPhoto": "label in photo"
   },
   "Approvals": {
     "title": "Approvals",

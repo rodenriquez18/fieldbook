@@ -24,7 +24,7 @@ export interface OutboxPhoto {
   readonly width: number | null;
   readonly height: number | null;
   readonly captureMethod: 'in_app' | 'file_picker';
-  readonly quality: Record<string, number>;
+  readonly quality: Record<string, number | string>;
   readonly overrideReason: string | null;
   readonly capturedAt: string;
   readonly captureSessionId: string;

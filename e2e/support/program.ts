@@ -48,6 +48,8 @@ export async function copyProgram000(
     milestonePct?: number;
     /** Observation days that require a video. */
     videoDays?: number[];
+    /** Observation days whose photo must show the sample's QR label. */
+    labelDays?: number[];
   } = {},
 ): Promise<SliceProgram> {
   const db = admin();
@@ -134,6 +136,16 @@ export async function copyProgram000(
         .in('day_offset', options.videoDays)
         .select('id'),
       'video days',
+    );
+  if (options.labelDays?.length)
+    must(
+      await db
+        .from('observation_templates')
+        .update({ label_in_photo: true })
+        .eq('protocol_version_id', version.id)
+        .in('day_offset', options.labelDays)
+        .select('id'),
+      'label days',
     );
   if (options.recipe) {
     const r = options.recipe;
