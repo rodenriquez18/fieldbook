@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { SyntheticMarker } from '@/components/ui/synthetic-marker';
 import { requireActiveUser } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
+import { EquipmentWarnings } from '@/components/work/equipment-warnings';
 import { loadChargeableLots, loadIngredients } from '@/lib/work/batch';
 import { ChargeCorrection } from './charge-correction';
 import { PrintButton } from './print-button';
@@ -281,6 +282,8 @@ export default async function BatchSheetPage({ params }: { params: Promise<{ id:
             </ol>
           )}
         </section>
+
+        <EquipmentWarnings runId={run.id} />
 
         <section aria-labelledby="qc" className="flex flex-col gap-3">
           <h2 id="qc" className="text-title font-semibold">

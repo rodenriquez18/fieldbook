@@ -7275,6 +7275,18 @@ export type Database = {
       };
       revoke_invite: { Args: { p_invite: string }; Returns: undefined };
       revoke_release_download_link: { Args: { p_link: string }; Returns: undefined };
+      run_equipment_warnings: {
+        Args: { p_run: string };
+        Returns: {
+          equipment_id: string;
+          equipment_name: string;
+          max_value: number;
+          min_value: number;
+          parameter: string;
+          target: number;
+          unit: string;
+        }[];
+      };
       run_location_wanted: { Args: { p_run: string }; Returns: boolean };
       run_rate: {
         Args: { p_run: string };
