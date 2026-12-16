@@ -35,8 +35,6 @@ const cell = (m: Row): Cell =>
       ? Boolean(m.value_boolean)
       : (str(m.value_text) ?? null);
 const iso = (v: unknown): string | null => (v ? new Date(String(v)).toISOString() : null);
-const ext = (mime: string) =>
-  ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' })[mime] ?? 'bin';
 
 export async function loadSnapshot(
   db: SupabaseClient,
@@ -151,7 +149,7 @@ export async function loadSnapshot(
   const obsById = new Map(observations.map((o) => [String(o.id), o]));
   const evidenceById = new Map(evidence.map((e) => [String(e.id), e]));
 
-  // Scrubbed copies of every included photo; the build waits until the worker has made them all.
+  // Scrubbed copies of every included photo and video; the build waits until the worker has made them all.
   const scrubbed = evidence.length
     ? await rows(
         db
@@ -166,7 +164,7 @@ export async function loadSnapshot(
       )
     : [];
   const evidenceFiles = [];
-  for (const e of evidence.filter((x) => x.kind === 'photo')) {
+  for (const e of evidence.filter((x) => x.kind === 'photo' || x.kind === 'video')) {
     const d = scrubbed.find((x) => String(x.evidence_id) === String(e.id));
     if (!d) throw new Error(`evidence ${String(e.id)} has no scrubbed copy yet; retrying later`);
     const dl = await db.storage.from('evidence-derivatives').download(String(d.storage_path));
@@ -179,7 +177,8 @@ export async function loadSnapshot(
       dayOffset: obs && obs.kind === 'scheduled' ? Number(obs.day_offset) : null,
       kind: String(e.kind),
       originalSha256: String(e.sha256),
-      extension: ext('image/jpeg'),
+      // Photos ship as the scrubbed JPEG, videos as the scrubbed .webm or .mp4 (video.ts).
+      extension: String(d.storage_path).split('.').pop() ?? 'bin',
       bytes: new Uint8Array(await dl.data.arrayBuffer()),
     });
   }

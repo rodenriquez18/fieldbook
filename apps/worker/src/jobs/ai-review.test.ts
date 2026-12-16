@@ -2,11 +2,12 @@ import Anthropic from '@anthropic-ai/sdk';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { describe, expect, it } from 'vitest';
 import type { Job } from '../queue.js';
-import { aiReviewHandler, MODEL, PROMPT_VERSION } from './ai-review.js';
+import { aiReviewHandler, MODEL, PROMPT_VERSION, VIDEO_PROMPT_VERSION } from './ai-review.js';
 
 /** A database double: records rpc calls and serves one photo's row and display copy. */
-function fakeDb() {
+function fakeDb(kind: 'photo' | 'video' = 'photo') {
   const calls: { fn: string; args: Record<string, unknown> }[] = [];
+  const downloads: string[] = [];
   const db = {
     rpc: async (fn: string, args: Record<string, unknown>) => {
       calls.push({ fn, args });
@@ -16,7 +17,7 @@ function fakeDb() {
       select: () => ({
         eq: () => ({
           single: async () => ({
-            data: { id: 'e1', kind: 'photo', samples: { code: 'FB-000-R001-S01' } },
+            data: { id: 'e1', kind, samples: { code: 'FB-000-R001-S01' } },
             error: null,
           }),
         }),
@@ -24,14 +25,14 @@ function fakeDb() {
     }),
     storage: {
       from: () => ({
-        download: async () => ({
-          data: new Blob([new Uint8Array([0xff, 0xd8, 0xff])]),
-          error: null,
-        }),
+        download: async (path: string) => {
+          downloads.push(path);
+          return { data: new Blob([new Uint8Array([0xff, 0xd8, 0xff])]), error: null };
+        },
       }),
     },
   };
-  return { db: db as unknown as SupabaseClient, calls };
+  return { db: db as unknown as SupabaseClient, calls, downloads };
 }
 
 const job = (attempts: number): Job =>
@@ -51,7 +52,7 @@ const ctx = (attempts: number) =>
     once: async () => undefined,
   }) as never;
 
-function claude(parse: () => Promise<unknown>): Anthropic {
+function claude(parse: (...args: unknown[]) => Promise<unknown>): Anthropic {
   return { beta: { messages: { parse } } } as unknown as Anthropic;
 }
 
@@ -121,6 +122,34 @@ describe('evidence.ai_review (QA-012)', () => {
     expect(calls[0]?.args).toMatchObject({
       p_status: 'unavailable',
       p_detail: 'Claude declined to review this photo',
+    });
+  });
+
+  it('checks a video on its three frames, with its own prompt version', async () => {
+    const { db, calls, downloads } = fakeDb('video');
+    let sent: { content: { type: string; text?: string }[] }[] = [];
+    const review = {
+      label_visible: true,
+      label_text: 'FB-000-R001-S01',
+      label_matches: true,
+      reference_card_present: true,
+      visible_changes: [],
+      image_problems: [],
+      summary: 'A panel turned slowly in front of the camera.',
+    };
+    const ok = claude(async (...args: unknown[]) => {
+      sent = (args[0] as { messages: typeof sent }).messages;
+      return { stop_reason: 'end_turn', parsed_output: review, model: MODEL };
+    });
+    await aiReviewHandler(db, {}, ok)(ctx(1));
+    expect(downloads).toEqual(['e1/frame_1.jpg', 'e1/frame_2.jpg', 'e1/frame_3.jpg']);
+    const content = sent[0]?.content ?? [];
+    expect(content.filter((c) => c.type === 'image')).toHaveLength(3);
+    expect(content.some((c) => c.text?.includes('three frames'))).toBe(true);
+    expect(calls[0]?.args).toMatchObject({
+      p_status: 'completed',
+      p_prompt_version: VIDEO_PROMPT_VERSION,
+      p_result: review,
     });
   });
 });
