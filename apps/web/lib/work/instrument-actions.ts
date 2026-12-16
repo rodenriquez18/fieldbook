@@ -15,7 +15,14 @@ import type { ActionResult } from './actions';
  * maps an instrument's columns once per program.
  */
 const uuid = z.string().uuid();
-const MIME = ['text/csv', 'text/plain', 'text/tab-separated-values', 'application/vnd.ms-excel'];
+const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const MIME = [
+  'text/csv',
+  'text/plain',
+  'text/tab-separated-values',
+  'application/vnd.ms-excel',
+  XLSX,
+];
 
 async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<ActionResult<T>> {
   await requireActiveUser();
@@ -51,8 +58,14 @@ export async function registerInstrumentFile(input: {
       sha256: z.string().regex(/^[0-9a-f]{64}$/),
     })
     .safeParse(input);
-  if (!parsed.success) return { ok: false, message: 'Choose a CSV or text file of up to 20 MB.' };
-  const p = parsed.data;
+  if (!parsed.success)
+    return { ok: false, message: 'Choose a CSV, text or Excel (.xlsx) file of up to 20 MB.' };
+  // A browser that doesn't know .xlsx sends no type; the name says what it is.
+  const p = {
+    ...parsed.data,
+    mimeType:
+      input.mimeType === '' && /\.xlsx$/i.test(parsed.data.fileName) ? XLSX : parsed.data.mimeType,
+  };
   const r = await rpc<{ id: string; storage_path: string }[]>('register_instrument_file', {
     p_run: p.runId,
     p_request_id: p.requestId,

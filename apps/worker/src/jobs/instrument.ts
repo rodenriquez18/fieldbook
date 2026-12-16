@@ -1,9 +1,11 @@
 import { createHash } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { JobHandler } from '../runner.js';
+import { looksLikeZip, readXlsxRows, XLSX_MIME } from './xlsx.js';
 
 /**
- * instrument.parse (spec: Measurements and instrument data). For one received instrument file:
+ * instrument.parse (spec: Measurements and instrument data). For one received instrument file (CSV,
+ * tab-separated or text, or an Excel .xlsx read from its first worksheet):
  * 1. download the original (never modified) and recompute its SHA-256;
  * 2. without a column mapping for this instrument and program, report the columns found, so a
  *    designer can map them;
@@ -115,7 +117,37 @@ export function parseInstrumentFile(
   mapping: Mapping | null,
   timeZone: string,
 ): ParseResult {
-  const rows = splitRows(text);
+  return parseInstrumentRows(splitRows(text), mapping, timeZone);
+}
+
+/**
+ * Read an instrument file's bytes: an Excel workbook (.xlsx, by type or by its zip signature) is
+ * read from its first worksheet, anything else as delimited text.
+ */
+export function parseInstrumentBytes(
+  bytes: Uint8Array,
+  mimeType: string,
+  mapping: Mapping | null,
+  timeZone: string,
+): ParseResult {
+  if (mimeType === XLSX_MIME || looksLikeZip(bytes)) {
+    let rows: string[][];
+    try {
+      rows = readXlsxRows(bytes);
+    } catch (err) {
+      const why = err instanceof Error ? err.message : 'unreadable';
+      return { status: 'failed', detail: `The Excel file could not be read (${why})` };
+    }
+    return parseInstrumentRows(rows, mapping, timeZone);
+  }
+  return parseInstrumentFile(new TextDecoder().decode(bytes), mapping, timeZone);
+}
+
+export function parseInstrumentRows(
+  rows: string[][],
+  mapping: Mapping | null,
+  timeZone: string,
+): ParseResult {
   const header = rows[0];
   if (!header || rows.length < 2) return { status: 'failed', detail: 'The file has no data rows' };
   if (!mapping) return { status: 'needs_mapping', columns: header.filter((h) => h !== '') };
@@ -169,6 +201,7 @@ export function instrumentHandler(db: SupabaseClient): JobHandler {
     if (ctx.error || !ctx.data) throw new Error(`instrument file ${id} not found`);
     const c = ctx.data as {
       storage_path: string;
+      mime_type?: string;
       status: string;
       time_zone: string | null;
       mapping: Mapping | null;
@@ -177,11 +210,7 @@ export function instrumentHandler(db: SupabaseClient): JobHandler {
     const download = await db.storage.from('instrument-files').download(c.storage_path);
     if (download.error) throw new Error(`download failed: ${download.error.message}`);
     const bytes = new Uint8Array(await download.data.arrayBuffer());
-    const result = parseInstrumentFile(
-      new TextDecoder().decode(bytes),
-      c.mapping,
-      c.time_zone ?? 'UTC',
-    );
+    const result = parseInstrumentBytes(bytes, c.mime_type ?? '', c.mapping, c.time_zone ?? 'UTC');
     const rec = await db.rpc('record_instrument_parse', {
       p_file: id,
       p_sha256: sha256(bytes),

@@ -186,7 +186,7 @@ test('calibration, instrument file, column mapping, excursion and calibration ex
   // The oven logger export is attached to the run.
   const files = op.getByRole('region', { name: 'Instrument files' });
   await files.getByLabel('Instrument', { exact: true }).selectOption({ label: 'Oven logger OL-7' });
-  await files.getByLabel('Export file (CSV or text)').setInputFiles({
+  await files.getByLabel('Export file (CSV, text or Excel .xlsx)').setInputFiles({
     name: 'oven-ol7.csv',
     mimeType: 'text/csv',
     buffer: Buffer.from(CSV),
