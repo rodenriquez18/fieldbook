@@ -63,7 +63,11 @@ export async function SupervisorCheck({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-body">
                   {o?.sample_id ? (
-                    <Link className="text-accent underline" href={`/samples/${o.sample_id}`}>
+                    <Link
+                      prefetch={false}
+                      className="text-accent underline"
+                      href={`/samples/${o.sample_id}`}
+                    >
                       {what}
                     </Link>
                   ) : (

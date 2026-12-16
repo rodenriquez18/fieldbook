@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { FakeQueue } from './fake-queue.js';
-import { runLoop, runOnce, type Handlers } from './runner.js';
+import { idleDelay, runLoop, runOnce, type Handlers } from './runner.js';
 
 describe('runOnce', () => {
   it('is idle when nothing is due', async () => {
@@ -121,5 +121,48 @@ describe('runLoop', () => {
       },
     );
     expect(kinds).toEqual(['succeeded', 'succeeded', 'idle']);
+  });
+});
+
+describe('idle backoff', () => {
+  it('doubles the wait while the queue stays empty, up to the maximum, and resets after work', () => {
+    expect([0, 1, 2, 3, 4, 5, 6, 50].map((n) => idleDelay(n, 2000, 30_000))).toEqual([
+      2000, 2000, 4000, 8000, 16_000, 30_000, 30_000, 30_000,
+    ]);
+    // Without a maximum, the pace never changes (as before).
+    expect(idleDelay(9, 2000, 2000)).toBe(2000);
+  });
+
+  it('polls an idle queue far less often, and resets once a job arrives', async () => {
+    const q = new FakeQueue();
+    const stop = new AbortController();
+    let polls = 0;
+    const claim = q.claim.bind(q);
+    q.claim = async (w, t) => {
+      polls++;
+      return claim(w, t);
+    };
+    const started = Date.now();
+    const kinds: string[] = [];
+    const loop = runLoop(
+      q,
+      { 'test.echo': async () => {} },
+      {
+        worker: 'w',
+        pollIntervalMs: 10,
+        maxIdleMs: 80,
+        signal: stop.signal,
+        onOutcome: (o) => kinds.push(o.kind),
+      },
+    );
+    await new Promise((r) => setTimeout(r, 400));
+    // Fixed 10 ms polling would make ~40 polls in 400 ms; the backoff makes about 8.
+    expect(polls).toBeLessThan(12);
+    q.add('test.echo');
+    await new Promise((r) => setTimeout(r, 150));
+    stop.abort();
+    await loop;
+    expect(kinds).toContain('succeeded');
+    expect(Date.now() - started).toBeGreaterThan(400);
   });
 });

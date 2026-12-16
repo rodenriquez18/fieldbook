@@ -119,16 +119,32 @@ export default async function ProgramPage({
       />
       <div className="flex max-w-[1200px] flex-col gap-8 px-4 py-6 md:px-8">
         <nav aria-label={p('sections')} className="flex flex-wrap gap-x-6">
-          <Link href={`/programs/${id}/manufacturers`} className="text-dense text-accent underline">
+          <Link
+            prefetch={false}
+            href={`/programs/${id}/manufacturers`}
+            className="text-dense text-accent underline"
+          >
             {m('link')}
           </Link>
-          <Link href={`/programs/${id}/dataset`} className="text-dense text-accent underline">
+          <Link
+            prefetch={false}
+            href={`/programs/${id}/dataset`}
+            className="text-dense text-accent underline"
+          >
             {p('datasetStudio')}
           </Link>
-          <Link href={`/storage/${id}`} className="text-dense text-accent underline">
+          <Link
+            prefetch={false}
+            href={`/storage/${id}`}
+            className="text-dense text-accent underline"
+          >
             {p('storage')}
           </Link>
-          <Link href={`/programs/${id}/progress`} className="text-dense text-accent underline">
+          <Link
+            prefetch={false}
+            href={`/programs/${id}/progress`}
+            className="text-dense text-accent underline"
+          >
             {p('link')}
           </Link>
         </nav>
@@ -313,7 +329,11 @@ export default async function ProgramPage({
                 className="flex flex-wrap items-center justify-between gap-2 px-4 py-3"
               >
                 <span className="text-body">
-                  <Link className="font-mono text-accent underline" href={`/review/${r.id}`}>
+                  <Link
+                    prefetch={false}
+                    className="font-mono text-accent underline"
+                    href={`/review/${r.id}`}
+                  >
                     {r.code}
                   </Link>{' '}
                   · {r.design_conditions?.code} ·{' '}
@@ -351,7 +371,11 @@ export default async function ProgramPage({
                 {sortedRuns.map((r) => (
                   <tr key={r.id} className="h-10 hover:bg-accent-tint/40">
                     <td className="px-3 py-1">
-                      <Link className="font-mono text-accent underline" href={`/review/${r.id}`}>
+                      <Link
+                        prefetch={false}
+                        className="font-mono text-accent underline"
+                        href={`/review/${r.id}`}
+                      >
                         {r.code}
                       </Link>
                     </td>
@@ -426,6 +450,7 @@ export default async function ProgramPage({
               {(releases ?? []).map((r) => (
                 <li key={r.id}>
                   <Link
+                    prefetch={false}
                     href={`/releases/${r.id}`}
                     className="flex min-h-12 items-center justify-between gap-2 px-4 py-3 hover:bg-surface-sunken"
                   >

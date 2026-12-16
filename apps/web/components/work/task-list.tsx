@@ -16,6 +16,7 @@ export async function TaskList({ tasks }: { tasks: readonly Task[] }) {
       {tasks.map((task) => (
         <li key={`${task.kind}:${task.href}:${'day' in task ? task.day : ''}`}>
           <Link
+            prefetch={false}
             href={task.href}
             className="flex min-h-14 items-center gap-3 px-4 py-3 hover:bg-surface-sunken"
           >

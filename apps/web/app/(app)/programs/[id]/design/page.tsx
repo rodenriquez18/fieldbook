@@ -379,10 +379,18 @@ export default async function DesignPage({ params }: { params: Promise<{ id: str
               status: t(`protocolStatus.${current.status}`),
             })}
           </Badge>
-          <Link className="text-dense text-accent underline" href={`/programs/${id}/preview`}>
+          <Link
+            prefetch={false}
+            className="text-dense text-accent underline"
+            href={`/programs/${id}/preview`}
+          >
             {t('preview')}
           </Link>
-          <Link className="text-dense text-accent underline" href={`/programs/${id}`}>
+          <Link
+            prefetch={false}
+            className="text-dense text-accent underline"
+            href={`/programs/${id}`}
+          >
             {t('runsAndReleases')}
           </Link>
           {(versions ?? []).length > 1 && (

@@ -31,7 +31,11 @@ export default async function InviteProblemPage({
       >
         {t(`reason.${known}`)}
       </p>
-      <Link href="/sign-in" className="text-dense text-accent underline-offset-4 hover:underline">
+      <Link
+        prefetch={false}
+        href="/sign-in"
+        className="text-dense text-accent underline-offset-4 hover:underline"
+      >
         {t('signIn')}
       </Link>
     </main>

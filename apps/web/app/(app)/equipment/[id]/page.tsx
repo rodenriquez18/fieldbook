@@ -85,7 +85,7 @@ export default async function EquipmentPage({ params }: { params: Promise<{ id: 
           {manager && (
             <>
               {' · '}
-              <Link href="/company" className="text-accent underline">
+              <Link prefetch={false} href="/company" className="text-accent underline">
                 {t('back')}
               </Link>
             </>

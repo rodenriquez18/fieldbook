@@ -49,7 +49,7 @@ export default async function SamplesPage({
         title={shell('title')}
         actions={
           <Button asChild size="dense">
-            <Link href="/scan">
+            <Link prefetch={false} href="/scan">
               <ScanLine aria-hidden className="size-4" strokeWidth={1.5} />
               {t('scanLabel')}
             </Link>
@@ -64,6 +64,7 @@ export default async function SamplesPage({
             {samples.map((x) => (
               <li key={x.id}>
                 <Link
+                  prefetch={false}
                   href={`/samples/${x.id}`}
                   className="flex min-h-14 flex-wrap items-center justify-between gap-2 px-4 py-3 hover:bg-surface-sunken"
                 >
@@ -102,7 +103,11 @@ export default async function SamplesPage({
                 {samples.map((x) => (
                   <tr key={x.id} className="h-10 hover:bg-accent-tint/40">
                     <td className="px-3 py-1">
-                      <Link href={`/samples/${x.id}`} className="font-mono text-accent underline">
+                      <Link
+                        prefetch={false}
+                        href={`/samples/${x.id}`}
+                        className="font-mono text-accent underline"
+                      >
                         {x.code}
                       </Link>{' '}
                       {x.runs?.programs?.program_type !== 'real' && (

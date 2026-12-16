@@ -11,7 +11,7 @@ export default async function NotFound() {
     <main className="flex max-w-[640px] flex-col gap-4 px-4 py-10 md:px-8">
       <h1 className="text-page font-semibold">{t('notFoundTitle')}</h1>
       <p className="text-body">{t('notFoundBody')}</p>
-      <Link href="/today" className="text-body text-accent underline">
+      <Link prefetch={false} href="/today" className="text-body text-accent underline">
         {t('home')}
       </Link>
     </main>

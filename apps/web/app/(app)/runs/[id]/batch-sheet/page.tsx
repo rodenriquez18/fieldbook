@@ -105,7 +105,11 @@ export default async function BatchSheetPage({ params }: { params: Promise<{ id:
       />
       <div className="flex max-w-[1000px] flex-col gap-8 px-4 py-6 md:px-8 print:px-0">
         <p className="print:hidden">
-          <Link className="text-body text-accent underline" href={`/runs/${run.id}`}>
+          <Link
+            prefetch={false}
+            className="text-body text-accent underline"
+            href={`/runs/${run.id}`}
+          >
             {t('backToRun')}
           </Link>
         </p>

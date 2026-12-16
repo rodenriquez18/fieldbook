@@ -40,6 +40,7 @@ export default async function PaymentsPage() {
             {(rows ?? []).map((r) => (
               <li key={r.assignment_id}>
                 <Link
+                  prefetch={false}
                   href={`/payments/${r.assignment_id}`}
                   className="flex min-h-12 flex-wrap items-center justify-between gap-2 px-4 py-3 hover:bg-surface-sunken"
                 >

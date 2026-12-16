@@ -92,7 +92,11 @@ export default async function StoragePage({ params }: { params: Promise<{ id: st
       <PageHeader title={t('title', { code: program.code })} />
       <div className="flex max-w-[1200px] flex-col gap-8 px-4 py-6 md:px-8">
         <p className="text-dense text-ink-muted">{t('intro')}</p>
-        <Link href={`/programs/${id}`} className="text-dense text-accent underline">
+        <Link
+          prefetch={false}
+          href={`/programs/${id}`}
+          className="text-dense text-accent underline"
+        >
           {t('back', { code: program.code })}
         </Link>
 

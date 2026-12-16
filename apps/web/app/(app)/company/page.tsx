@@ -141,12 +141,17 @@ export default async function CompanyPage() {
       <PageHeader title={t('title')} />
       <div className="flex max-w-[960px] flex-col gap-8 px-4 py-6 md:px-8">
         <Link
+          prefetch={false}
           href="/company/payments"
           className="self-start text-body font-medium text-accent underline"
         >
           {t('paymentsLink')}
         </Link>
-        <Link href="/compliance" className="self-start text-body font-medium text-accent underline">
+        <Link
+          prefetch={false}
+          href="/compliance"
+          className="self-start text-body font-medium text-accent underline"
+        >
           {c('link')}
         </Link>
         <p className="text-body text-ink-muted">
@@ -251,6 +256,7 @@ export default async function CompanyPage() {
                   </ul>
                   {agreement && (
                     <Link
+                      prefetch={false}
                       href={`/agreements/${agreement.id}`}
                       className="text-dense text-accent underline"
                     >
@@ -399,7 +405,11 @@ export default async function CompanyPage() {
                         {eq(`owner.${e.owner}`)}
                       </Badge>
                       {e.approved_equipment_id && <Badge tone="ok">{eq('onApprovedList')}</Badge>}
-                      <Link href={`/equipment/${e.id}`} className="text-accent underline">
+                      <Link
+                        prefetch={false}
+                        href={`/equipment/${e.id}`}
+                        className="text-accent underline"
+                      >
                         {eq('openRegister', { name: e.name })}
                       </Link>
                     </div>

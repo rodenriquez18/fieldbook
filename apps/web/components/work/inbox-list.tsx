@@ -20,6 +20,7 @@ export async function InboxList({ items }: { items: readonly InboxItem[] }) {
       {items.map((i) => (
         <li key={i.id}>
           <Link
+            prefetch={false}
             href={i.link}
             className="flex min-h-12 flex-wrap items-center justify-between gap-2 px-4 py-2 hover:bg-surface-sunken"
           >

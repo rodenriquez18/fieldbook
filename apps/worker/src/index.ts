@@ -118,7 +118,10 @@ export async function main(env: NodeJS.ProcessEnv): Promise<void> {
   stop.signal.addEventListener('abort', () => clearInterval(ticker));
   await runLoop(supabaseQueue(db), makeHandlers(db, env), {
     worker,
+    // 2 s after work, backing off to 30 s while the queue stays empty: an idle worker polls about
+    // 3,000 times a day instead of 43,000 (database work and cost), and new work waits 30 s at most.
     pollIntervalMs: Number(env.WORKER_POLL_INTERVAL_MS ?? 2000),
+    maxIdleMs: Number(env.WORKER_MAX_IDLE_MS ?? 30_000),
     signal: stop.signal,
     onOutcome: (o) => {
       if (o.kind === 'idle') return;

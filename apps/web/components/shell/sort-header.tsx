@@ -32,6 +32,7 @@ export function SortHeader<K extends string>({
       className={cn('px-3 py-2 font-medium', numeric && 'text-right')}
     >
       <Link
+        prefetch={false}
         href={`${path}?${query.toString()}`}
         scroll={false}
         className={cn(

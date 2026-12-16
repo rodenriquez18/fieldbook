@@ -225,7 +225,11 @@ export default async function ReviewRunPage({ params }: { params: Promise<{ id: 
           <div className="flex flex-wrap items-center gap-3">
             <h2 className="text-title font-semibold">{t('production')}</h2>
             {run.production_verified_at && <Badge tone="ok">{t('productionVerified')}</Badge>}
-            <Link className="text-dense text-accent underline" href={`/runs/${run.id}/batch-sheet`}>
+            <Link
+              prefetch={false}
+              className="text-dense text-accent underline"
+              href={`/runs/${run.id}/batch-sheet`}
+            >
               {t('batchSheet')}
             </Link>
           </div>

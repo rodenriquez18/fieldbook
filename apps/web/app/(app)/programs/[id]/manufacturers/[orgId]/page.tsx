@@ -191,7 +191,11 @@ export default async function QualificationPage({
       />
       <div className="flex max-w-[960px] flex-col gap-8 px-4 py-6 md:px-8">
         <div className="flex flex-wrap items-center gap-3">
-          <Link href={`/programs/${id}/manufacturers`} className="text-dense text-accent underline">
+          <Link
+            prefetch={false}
+            href={`/programs/${id}/manufacturers`}
+            className="text-dense text-accent underline"
+          >
             {t('title', { program: program.code })}
           </Link>
           <Badge tone={QUAL_TONE[q.status] ?? 'neutral'}>
@@ -498,12 +502,14 @@ export default async function QualificationPage({
         )}
 
         <Link
+          prefetch={false}
           href={`/compliance?org=${orgId}`}
           className="self-start text-body text-accent underline"
         >
           {comp('link')}
         </Link>
         <Link
+          prefetch={false}
           href={`/materials?org=${orgId}`}
           className="self-start text-body text-accent underline"
         >
@@ -519,7 +525,7 @@ export default async function QualificationPage({
             <ul className="flex flex-wrap gap-2 text-dense">
               {assignment.runs.map((r) => (
                 <li key={r.id}>
-                  <Link href={`/runs/${r.id}`} className="text-accent underline">
+                  <Link prefetch={false} href={`/runs/${r.id}`} className="text-accent underline">
                     {r.code}
                   </Link>
                   {rates.get(r.id) !== undefined && r.currency && (
@@ -560,6 +566,7 @@ export default async function QualificationPage({
                 {(checklist ?? []).map((item) => (
                   <li key={item.id}>
                     <Link
+                      prefetch={false}
                       href={`/checklist/${item.id}`}
                       className="flex min-h-12 flex-wrap items-center justify-between gap-2 px-4 py-2 hover:bg-surface-sunken"
                     >
@@ -681,6 +688,7 @@ export default async function QualificationPage({
                   >
                     <span className="flex flex-col">
                       <Link
+                        prefetch={false}
                         href={`/agreements/${a.id}`}
                         className="text-body text-accent underline"
                       >

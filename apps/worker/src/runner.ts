@@ -84,28 +84,49 @@ export async function runOnce(
 
 export interface LoopOptions {
   readonly worker: string;
+  /** The wait after an empty poll; it doubles while the queue stays empty, up to maxIdleMs. */
   readonly pollIntervalMs: number;
+  /** The longest wait between polls of an empty queue (default: no backoff). */
+  readonly maxIdleMs?: number;
   readonly signal: AbortSignal;
   readonly onOutcome?: (outcome: RunOutcome) => void;
   readonly onError?: (error: unknown) => void;
 }
 
-/** Run jobs until the signal aborts; sleeps only when the queue is empty or errors. */
+/** The wait before the next poll, given how many empty polls came in a row (exponential). */
+export function idleDelay(emptyPolls: number, base: number, max: number): number {
+  if (emptyPolls <= 0) return base;
+  return Math.min(Math.max(base, max), base * 2 ** Math.min(emptyPolls - 1, 20));
+}
+
+/**
+ * Run jobs until the signal aborts; sleeps only when the queue is empty or errors. An idle queue is
+ * polled less and less often (base, 2×, 4×… up to maxIdleMs), so an idle worker costs almost no
+ * database work; the first job found resets the pace, and the next poll is immediate.
+ */
 export async function runLoop(
   queue: QueueClient,
   handlers: Handlers,
   opts: LoopOptions,
 ): Promise<void> {
+  let empty = 0;
+  const max = opts.maxIdleMs ?? opts.pollIntervalMs;
   while (!opts.signal.aborted) {
     try {
       const outcome = await runOnce(queue, handlers, opts.worker);
       opts.onOutcome?.(outcome);
-      if (outcome.kind !== 'idle') continue;
+      if (outcome.kind !== 'idle') {
+        empty = 0;
+        continue;
+      }
+      empty++;
     } catch (e) {
       opts.onError?.(e);
+      empty++;
     }
+    const wait = idleDelay(empty, opts.pollIntervalMs, max);
     await new Promise<void>((resolve) => {
-      const t = setTimeout(resolve, opts.pollIntervalMs);
+      const t = setTimeout(resolve, wait);
       opts.signal.addEventListener(
         'abort',
         () => {
