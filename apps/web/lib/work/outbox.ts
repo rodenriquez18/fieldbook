@@ -8,6 +8,7 @@ import {
   submitObservation,
 } from './actions';
 import { fromStored, toStored, type StoredItem } from './outbox-codec';
+import { resumableUpload, TUS_CHUNK } from './tus';
 
 /**
  * The on-device outbox (spec: Operator experience > Saved on the device vs received by Datafield).
@@ -61,6 +62,9 @@ export interface OutboxItem {
   readonly video?: OutboxVideo | null;
   videoEvidenceId?: string;
   videoUploaded?: boolean;
+  /** A resumable upload in progress (its server URL), so a retry continues it. */
+  videoUploadUrl?: string;
+  photoUploadUrl?: string;
   videoConfirmed?: boolean;
   /** When it was saved on this device (for the unsent-work report). */
   readonly savedAt?: string;
@@ -113,6 +117,34 @@ export const outbox = {
       fromStored,
     ),
 };
+
+/**
+ * Send the original to storage: resumable (TUS) for every video and for photos over one chunk, so a
+ * dropped connection continues where it stopped; a single PUT for ordinary photos.
+ */
+async function store(
+  userId: string,
+  item: OutboxItem,
+  which: 'photo' | 'video',
+  signedUrl: string,
+  file: { mimeType: string; blob: Blob },
+  onProgress: (p: number) => void,
+): Promise<void> {
+  if (which === 'photo' && file.blob.size <= TUS_CHUNK) return upload(signedUrl, file, onProgress);
+  const key = which === 'video' ? 'videoUploadUrl' : 'photoUploadUrl';
+  await resumableUpload({
+    signedUrl,
+    blob: file.blob,
+    mimeType: file.mimeType,
+    uploadUrl: item[key],
+    onUploadUrl: async (url) => {
+      item[key] = url;
+      await outbox.put(userId, item);
+    },
+    onProgress,
+    apiKey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+  });
+}
 
 /** PUT the original straight to storage through the signed URL, reporting progress. */
 function upload(
@@ -174,7 +206,7 @@ export async function send(
       // Best effort: a refusal (consent withdrawn meanwhile) leaves the photo flagged, not lost.
       if (p.location) await recordEvidenceLocation(started.data.evidenceId, p.location);
       if (!item.uploaded) {
-        await upload(started.data.signedUrl, p, onProgress);
+        await store(userId, item, 'photo', started.data.signedUrl, p, onProgress);
         item.uploaded = true;
         await outbox.put(userId, item);
       }
@@ -207,7 +239,7 @@ export async function send(
       item.videoEvidenceId = started.data.evidenceId;
       await outbox.put(userId, item);
       if (!item.videoUploaded) {
-        await upload(started.data.signedUrl, v, onProgress);
+        await store(userId, item, 'video', started.data.signedUrl, v, onProgress);
         item.videoUploaded = true;
         await outbox.put(userId, item);
       }

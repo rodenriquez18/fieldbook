@@ -98,9 +98,28 @@ test('a required video is recorded, sent and played back in review', async ({
   await expect(page.getByText('Record the required video before submitting.')).toBeHidden();
   await captureReviewScreenshots(page, testInfo, 'video-recorded');
 
+  // The video goes up as a resumable upload. Cut the connection on its first chunk: the
+  // observation stays saved on this device, and sending again asks the server how far it got
+  // (HEAD) and continues the same upload instead of starting over.
+  const tus: string[] = [];
+  let cut = false;
+  await page.route('**/storage/v1/upload/resumable/sign**', async (route) => {
+    const method = route.request().method();
+    tus.push(method);
+    if (method === 'PATCH' && !cut) {
+      cut = true;
+      await route.abort('connectionreset');
+      return;
+    }
+    await route.continue();
+  });
   await page.getByRole('button', { name: 'Submit observation' }).click();
+  await expect(page.getByText('Saved on this device').first()).toBeVisible({ timeout: 30_000 });
+  await page.getByRole('button', { name: 'Send now' }).click();
   const received = page.getByRole('status').filter({ hasText: 'It is safe to leave this screen.' });
   await expect(received).toBeVisible({ timeout: 30_000 });
+  expect(tus).toEqual(['POST', 'PATCH', 'HEAD', 'PATCH']);
+  await page.unroute('**/storage/v1/upload/resumable/sign**');
   await expect(received.getByText(/^Received/)).toBeVisible();
 
   // The server holds a received video for that observation.
