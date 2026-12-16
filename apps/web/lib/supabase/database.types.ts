@@ -1603,6 +1603,67 @@ export type Database = {
           },
         ];
       };
+      device_tests: {
+        Row: {
+          area: string;
+          area_label: string;
+          camera_ok: boolean;
+          device: string;
+          id: string;
+          latency_ms: number | null;
+          organization_id: string;
+          photo_quality: NonNullable<Json>;
+          tested_at: string;
+          tested_by: string;
+          upload_kbps: number | null;
+          upload_ok: boolean;
+        };
+        ComputedFields: never;
+        Insert: {
+          area: string;
+          area_label?: string;
+          camera_ok: boolean;
+          device: string;
+          id?: string;
+          latency_ms?: number | null;
+          organization_id: string;
+          photo_quality?: NonNullable<Json>;
+          tested_at?: string;
+          tested_by: string;
+          upload_kbps?: number | null;
+          upload_ok: boolean;
+        };
+        Update: {
+          area?: string;
+          area_label?: string;
+          camera_ok?: boolean;
+          device?: string;
+          id?: string;
+          latency_ms?: number | null;
+          organization_id?: string;
+          photo_quality?: NonNullable<Json>;
+          tested_at?: string;
+          tested_by?: string;
+          upload_kbps?: number | null;
+          upload_ok?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'device_tests_organization_id_fkey';
+            columns: ['organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'organizations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'device_tests_tested_by_fkey';
+            columns: ['tested_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       disputes: {
         Row: {
           decided_at: string | null;
@@ -7084,6 +7145,7 @@ export type Database = {
         Returns: string;
       };
       record_device_check: { Args: { p: Json; p_org: string }; Returns: string };
+      record_device_test: { Args: { p: Json; p_org: string }; Returns: string };
       record_drive_copy: {
         Args: {
           p_copy: string;
