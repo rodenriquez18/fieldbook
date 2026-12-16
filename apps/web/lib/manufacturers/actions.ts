@@ -124,6 +124,53 @@ export async function recordCalibration(fd: FormData): Promise<ActionResult<stri
   );
 }
 
+/** A device and connectivity test run on this phone where it stands (measured, not typed). */
+export async function recordDeviceTest(input: {
+  organizationId: string;
+  area: 'production' | 'storage' | 'other';
+  areaLabel: string;
+  device: string;
+  cameraOk: boolean;
+  photoQuality: Record<string, number>;
+  uploadOk: boolean;
+  uploadKbps: number | null;
+  latencyMs: number | null;
+}): Promise<ActionResult<string>> {
+  const parsed = z
+    .object({
+      organizationId: uuid,
+      area: z.enum(['production', 'storage', 'other']),
+      areaLabel: z.string().max(120),
+      device: z.string().min(1).max(200),
+      cameraOk: z.boolean(),
+      photoQuality: z.record(z.string(), z.number()),
+      uploadOk: z.boolean(),
+      uploadKbps: z.number().int().min(0).max(10_000_000).nullable(),
+      latencyMs: z.number().int().min(0).max(600_000).nullable(),
+    })
+    .safeParse(input);
+  if (!parsed.success) return invalid();
+  if (parsed.data.area === 'other' && !parsed.data.areaLabel.trim())
+    return invalid('Name the area you are testing in.');
+  const p = parsed.data;
+  return done(
+    await call<string>('record_device_test', {
+      p_org: p.organizationId,
+      p: {
+        area: p.area,
+        area_label: p.areaLabel.trim(),
+        device: p.device,
+        camera_ok: p.cameraOk,
+        photo_quality: p.photoQuality,
+        upload_ok: p.uploadOk,
+        upload_kbps: p.uploadKbps,
+        latency_ms: p.latencyMs,
+      },
+    }),
+    '/company',
+  );
+}
+
 export async function recordDeviceCheck(fd: FormData): Promise<ActionResult<string>> {
   const org = text(fd, 'organizationId');
   if (!uuid.safeParse(org).success) return invalid();

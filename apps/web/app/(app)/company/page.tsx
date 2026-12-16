@@ -19,6 +19,7 @@ import {
 import { calibrationState, ITEM_TONE, QUAL_TONE } from '@/lib/manufacturers/labels';
 import { CertificateUpload } from '@/components/work/certificate-upload';
 import { createClient } from '@/lib/supabase/server';
+import { DeviceTest } from '@/components/work/device-test';
 
 /**
  * The manufacturer's own records (spec: Manufacturer qualification > capability profile, device
@@ -44,6 +45,7 @@ export default async function CompanyPage() {
     { data: caps },
     { data: equipment },
     { data: checks },
+    { data: deviceTests },
     { data: quals },
     { data: agreements },
     { data: backlogs },
@@ -65,6 +67,15 @@ export default async function CompanyPage() {
       .eq('organization_id', org)
       .order('checked_at', { ascending: false })
       .limit(1),
+    // Measured device tests (spec: "test capture and upload from the actual work areas").
+    supabase
+      .from('device_tests')
+      .select(
+        'id, area, area_label, device, camera_ok, upload_ok, upload_kbps, latency_ms, tested_at, profiles ( full_name, email )',
+      )
+      .eq('organization_id', org)
+      .order('tested_at', { ascending: false })
+      .limit(20),
     supabase
       .from('program_qualifications')
       .select(
@@ -106,6 +117,12 @@ export default async function CompanyPage() {
     ).values(),
   ];
   const check = checks?.[0];
+  // A test passed in both the production and the storage area pre-ticks the check's boxes.
+  const tests = deviceTests ?? [];
+  const testedIn = (ok: (x: (typeof tests)[number]) => boolean) =>
+    ['production', 'storage'].every((a) => tests.some((x) => x.area === a && ok(x)));
+  const captureTested = testedIn((x) => x.camera_ok);
+  const uploadTested = testedIn((x) => x.upload_ok);
   const checkPassed =
     check &&
     check.camera_available &&
@@ -488,7 +505,56 @@ export default async function CompanyPage() {
               })}
             </p>
           )}
-          <ActionForm action={recordDeviceCheck} submitLabel={t('record')}>
+          <DeviceTest organizationId={org} />
+          {tests.length > 0 && (
+            <ul
+              aria-label={t('deviceTests')}
+              className="divide-y divide-rule rounded-md border border-rule bg-surface"
+            >
+              {tests.map((x) => (
+                <li key={x.id} className="flex flex-col gap-1 px-4 py-3">
+                  <span className="flex flex-wrap items-center justify-between gap-2 text-body">
+                    <span>
+                      {x.area === 'other'
+                        ? x.area_label
+                        : t(`deviceTest.area.${x.area as 'production' | 'storage'}`)}
+                    </span>
+                    <span className="flex flex-wrap gap-1">
+                      <Badge tone={x.camera_ok ? 'ok' : 'warn'}>
+                        {x.camera_ok ? t('deviceTest.badgeCamera') : t('deviceTest.badgeNoCamera')}
+                      </Badge>
+                      <Badge tone={x.upload_ok ? 'ok' : 'warn'}>
+                        {x.upload_kbps === null
+                          ? t('deviceTest.badgeNoUpload')
+                          : t('deviceTest.badgeUpload', {
+                              mbps: (x.upload_kbps / 1000).toFixed(1),
+                            })}
+                      </Badge>
+                    </span>
+                  </span>
+                  <span className="text-dense text-ink-muted">
+                    {format.dateTime(new Date(x.tested_at), {
+                      dateStyle: 'medium',
+                      timeStyle: 'short',
+                    })}
+                    {' · '}
+                    {x.profiles?.full_name || x.profiles?.email}
+                    {x.latency_ms !== null
+                      ? ` · ${t('deviceTest.latency', { ms: x.latency_ms })}`
+                      : ''}
+                    {' · '}
+                    <span className="break-all">{x.device}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {/* Re-created when tests change, so new passing tests show as ticked boxes. */}
+          <ActionForm
+            key={`device-${tests.length}-${captureTested}-${uploadTested}`}
+            action={recordDeviceCheck}
+            submitLabel={t('record')}
+          >
             <Hidden values={{ organizationId: org }} />
             <div className="grid gap-3 md:grid-cols-2">
               <TextInput
@@ -512,10 +578,14 @@ export default async function CompanyPage() {
               />
             </div>
             <div className="flex flex-wrap gap-x-6">
-              <Check label={t('camera')} name="camera_available" />
+              <Check
+                label={t('camera')}
+                name="camera_available"
+                defaultChecked={tests.some((x) => x.camera_ok)}
+              />
               <Check label={t('photoAllowed')} name="photography_allowed" />
-              <Check label={t('captureOk')} name="test_capture_ok" />
-              <Check label={t('uploadOk')} name="test_upload_ok" />
+              <Check label={t('captureOk')} name="test_capture_ok" defaultChecked={captureTested} />
+              <Check label={t('uploadOk')} name="test_upload_ok" defaultChecked={uploadTested} />
             </div>
           </ActionForm>
         </section>

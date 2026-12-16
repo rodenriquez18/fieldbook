@@ -1642,7 +1642,7 @@
     "notCalibrated": "No calibration certificate",
     "expired": "Calibration expired: new runs pause until it's renewed",
     "device": "Device and connectivity check",
-    "deviceHelp": "Do a test capture and upload from the actual production and storage areas, then record the result.",
+    "deviceHelp": "Test each phone or tablet in the production and storage areas with the test below; passing tests in both areas tick \"test capture\" and \"test upload\". Then record the check.",
     "devices": "Devices in use",
     "os": "Operating systems",
     "camera": "Camera available on these devices",
@@ -1704,7 +1704,39 @@
       "withdraw": "Withdraw consent",
       "ownerOnly": "Only the company owner can give or withdraw consent."
     },
-    "closedEarly": "Tenkara closed {program} early on {date}: {reason}. Runs not yet produced are closed, and observations due after that date no longer count. Produced runs are still reviewed and paid."
+    "closedEarly": "Tenkara closed {program} early on {date}: {reason}. Runs not yet produced are closed, and observations due after that date no longer count. Produced runs are still reviewed and paid.",
+    "deviceTests": "Device tests",
+    "deviceTest": {
+      "title": "Test this device here",
+      "help": "Stand where the work happens and run the test. It opens the camera, checks the picture, and sends 1 MB to Tenkara to time the connection. Nothing is kept but the result.",
+      "where": "Where are you?",
+      "area": {
+        "production": "Production area",
+        "storage": "Storage area",
+        "other": "Somewhere else"
+      },
+      "areaLabel": "Name the area",
+      "nameArea": "Name the area you are testing in.",
+      "run": "Run the device test",
+      "step": {
+        "camera": "Checking the camera…",
+        "upload": "Testing the connection…",
+        "saving": "Saving the result…",
+        "idle": "Run the device test",
+        "done": "Run the device test"
+      },
+      "cameraOk": "Camera works.",
+      "cameraNo": "The camera didn't open. Allow the camera for this site, or use another device.",
+      "uploadOk": "Upload works: {mbps} Mbit/s.",
+      "uploadSlow": "Upload is slow: {mbps} Mbit/s (at least {min} Mbit/s is needed to send photos quickly). Try nearer the Wi-Fi, or plan where photos will be sent from.",
+      "uploadFailed": "The upload didn't go through. Check the Wi-Fi or mobile signal here.",
+      "latency": "Round trip {ms} ms",
+      "saved": "Result saved for your company.",
+      "badgeCamera": "Camera works",
+      "badgeNoCamera": "No camera",
+      "badgeUpload": "Upload {mbps} Mbit/s",
+      "badgeNoUpload": "Upload failed"
+    }
   },
   "Payments": {
     "title": "Payments",
