@@ -2467,9 +2467,10 @@
     "role": "Role",
     "switch": "View as this role",
     "switching": "Switching…",
-    "back": "To come back as yourself, sign out and sign in with your own email.",
+    "back": "To come back as yourself, choose “Back to my account” in the bar at the top of any screen. No email or second sign-in needed.",
     "viewing": "Demo view: you are signed in as the {role} demo account.",
     "switchLink": "Switch role",
+    "backButton": "Back to my account",
     "roles": {
       "operator": "Operator",
       "supervisor": "Supervisor",

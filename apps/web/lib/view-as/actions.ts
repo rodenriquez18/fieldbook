@@ -14,6 +14,7 @@ import {
   viewAsEnvironment,
   type ViewAsRole,
 } from './roles';
+import { forgetOwnSession, keepOwnSession, ownSession } from './return-session';
 
 const NAMES: Record<ViewAsRole, string> = {
   operator: 'Operator',
@@ -158,11 +159,35 @@ export async function switchView(fd: FormData): Promise<ActionResult> {
   // Swap this browser's session for the demo account's.
   const link = await db.auth.admin.generateLink({ type: 'magiclink', email });
   if (link.error) return fail(link.error.message);
-  await supabase.auth.signOut({ scope: 'local' });
+  if (inDemoView) {
+    // Leaving one demo account for another: that session is done with.
+    await supabase.auth.signOut({ scope: 'local' });
+  } else {
+    // Leaving your own account: keep its session for "Back to my account" instead of ending it.
+    const { data: own } = await supabase.auth.getSession();
+    if (own.session) await keepOwnSession(own.session.refresh_token);
+  }
   const signedIn = await supabase.auth.verifyOtp({
     type: 'magiclink',
     token_hash: link.data.properties.hashed_token,
   });
   if (signedIn.error) redirect('/sign-in?reason=link');
   redirect('/today');
+}
+
+/**
+ * Leave the demo account and continue as yourself, with the session you had before switching.
+ * Only from a demo account; if your own session has ended meanwhile, you sign in again.
+ */
+export async function returnToOwnAccount(): Promise<void> {
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getUser();
+  if (typeof auth.user?.app_metadata?.view_as !== 'string') redirect('/account');
+  const refreshToken = await ownSession();
+  await supabase.auth.signOut({ scope: 'local' });
+  await forgetOwnSession();
+  if (!refreshToken) redirect('/sign-in?next=/account');
+  const restored = await supabase.auth.refreshSession({ refresh_token: refreshToken });
+  if (restored.error || !restored.data.session) redirect('/sign-in?next=/account');
+  redirect('/account');
 }
