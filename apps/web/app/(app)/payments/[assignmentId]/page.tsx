@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { getFormatter, getTranslations } from 'next-intl/server';
 import { ActionForm } from '@/components/design/action-form';
 import { Hidden, Select, TextArea } from '@/components/design/inputs';
+import { SlaSection } from '@/components/payments/sla-section';
 import { ReleaseForm } from '@/components/payments/document-upload';
 import { PageHeader } from '@/components/shell/page-header';
 import { Badge } from '@/components/ui/badge';
@@ -96,6 +97,8 @@ export default async function AssignmentPaymentsPage({
             </dd>
           </div>
         </dl>
+
+        <SlaSection assignmentId={assignmentId} canDeduct={approver} />
 
         {approver && o.outstanding_minor > 0 && (
           <section aria-labelledby="approve" className="flex flex-col gap-3">

@@ -1522,7 +1522,17 @@
       "submit": "Close early",
       "closed": "Closed early on {date}: {reason}"
     },
-    "earlyClose": "Early-close terms"
+    "earlyClose": "Early-close terms",
+    "sla": {
+      "title": "Service levels (optional; blank suggests no deduction)",
+      "productionDays": "Production due within (days of committing)",
+      "lateProduction": "Late production (% of rate per day)",
+      "lateObservation": "Late observation (% of rate each)",
+      "missedObservation": "Missed observation (% of rate each)",
+      "correction": "Sent back for correction (% of rate each time)",
+      "invalid": "Run found invalid (% of rate)",
+      "cap": "Cap per run (% of rate)"
+    }
   },
   "Company": {
     "title": "Company profile",
@@ -2340,5 +2350,28 @@
       "payment_approver": "Payment approver (asks for two-step sign-in)",
       "finance": "Finance (asks for two-step sign-in)"
     }
+  },
+  "Sla": {
+    "title": "Service levels and deductions",
+    "help": "Breaches are worked out from the records and priced with the rates in the agreement, up to its cap per run. A payment approver decides each deduction and gives a reason the manufacturer sees.",
+    "run": "Run",
+    "breach": "Breach",
+    "rate": "Rate (of the run's rate)",
+    "amount": "Suggested",
+    "noRate": "No rate in the agreement",
+    "kind": {
+      "late_production": "Production {n, plural, one {# day} other {# days}} late",
+      "late_observation": "{n, plural, one {# observation} other {# observations}} submitted late",
+      "missed_observation": "{n, plural, one {# observation} other {# observations}} missed",
+      "correction": "Sent back for correction {n, plural, one {once} other {# times}}",
+      "invalid": "Run found invalid"
+    },
+    "suggestion": "suggested deduction still open: {suggested} (already deducted: {deducted}).",
+    "record": "Record deduction",
+    "runLabel": "Run",
+    "suggestedShort": "suggested {amount}",
+    "amountLabel": "Amount to deduct",
+    "reasonLabel": "Reason (the manufacturer sees it)",
+    "deductions": "Deductions"
   }
 }
