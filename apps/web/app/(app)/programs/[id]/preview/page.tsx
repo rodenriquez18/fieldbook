@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { PageHeader } from '@/components/shell/page-header';
 import { SyntheticMarker } from '@/components/ui/synthetic-marker';
 import { ProductionForm } from '../../../runs/[id]/production-form';
+import { RunSteps } from '../../../runs/[id]/run-steps';
 import { ObservationForm } from '../../../samples/[id]/observation-form';
 import { requireActiveUser } from '@/lib/auth/session';
 import { loadIngredients } from '@/lib/work/batch';
@@ -66,11 +67,21 @@ export default async function PreviewPage({ params }: { params: Promise<{ id: st
         .order('sort_order'),
     ]);
   const condition = conds?.[0];
-  const ingredients = await loadIngredients(supabase, version.id, condition?.formula);
+  const [ingredients, { data: steps }] = await Promise.all([
+    loadIngredients(supabase, version.id, condition?.formula),
+    supabase
+      .from('process_steps')
+      .select('id, step_number, title, instruction, timed, planned_seconds, variable_keys')
+      .eq('protocol_version_id', version.id)
+      .order('step_number'),
+  ]);
   const targets = (condition?.targets ?? {}) as Record<string, unknown>;
-  const production = (vars ?? [])
+  const productionAll = (vars ?? [])
     .filter((v) => v.stage !== 'observation')
     .map((v) => toFormVariable(v, targets));
+  // Fields recorded at a step are asked there, not in the production log (ADR 0009).
+  const stepKeys = new Set((steps ?? []).flatMap((x) => x.variable_keys));
+  const production = productionAll.filter((v) => !stepKeys.has(v.key));
   return (
     <>
       <PageHeader
@@ -104,6 +115,15 @@ export default async function PreviewPage({ params }: { params: Promise<{ id: st
                 <GuidelineFiles files={guideFiles ?? []} />
               </div>
             </details>
+          )}
+          {(steps ?? []).length > 0 && (
+            <RunSteps
+              runId={program.id}
+              steps={steps ?? []}
+              records={[]}
+              variables={productionAll}
+              preview
+            />
           )}
           <ProductionForm
             runId={program.id}

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getFormatter, getTranslations } from 'next-intl/server';
+import { formatDuration } from '@/lib/work/steps';
 import { PageHeader } from '@/components/shell/page-header';
 import { Badge } from '@/components/ui/badge';
 import { SyntheticMarker } from '@/components/ui/synthetic-marker';
@@ -51,7 +52,9 @@ export default async function BatchSheetPage({ params }: { params: Promise<{ id:
       .order('created_at'),
     supabase
       .from('process_steps')
-      .select('id, step_number, instruction, approved_equipment ( name, model )')
+      .select(
+        'id, step_number, instruction, title, timed, planned_seconds, variable_keys, approved_equipment ( name, model )',
+      )
       .eq('protocol_version_id', run.protocol_version_id)
       .order('step_number'),
     supabase
@@ -270,7 +273,23 @@ export default async function BatchSheetPage({ params }: { params: Promise<{ id:
                 <li key={st.id} className="flex gap-3 text-body">
                   <span className="w-6 shrink-0 font-semibold tabular-nums">{st.step_number}.</span>
                   <span>
+                    {st.title && <span className="font-semibold">{st.title}: </span>}
                     {st.instruction}
+                    {(st.timed || st.planned_seconds !== null || st.variable_keys.length > 0) && (
+                      <span className="block text-dense text-ink-muted">
+                        {[
+                          st.timed ? t('stepTimed') : null,
+                          st.planned_seconds !== null
+                            ? t('stepPlanned', { time: formatDuration(st.planned_seconds) })
+                            : null,
+                          st.variable_keys.length > 0
+                            ? t('stepRecords', { count: st.variable_keys.length })
+                            : null,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </span>
+                    )}
                     {st.approved_equipment && (
                       <span className="block text-dense text-ink-muted">
                         {t('onEquipment', {

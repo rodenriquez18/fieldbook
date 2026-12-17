@@ -39,7 +39,7 @@ import { GuidelineFileUpload } from '@/components/work/guideline-file-upload';
 import { createClient } from '@/lib/supabase/server';
 import { canDesign, datafieldRoles } from '@/lib/work/staff';
 
-const ROLES = ['independent', 'controlled', 'dependent', 'observed'] as const;
+const ROLES = ['independent', 'controlled', 'dependent', 'observed', 'judgment'] as const;
 const TYPES = [
   'number',
   'integer',
@@ -826,6 +826,9 @@ export default async function DesignPage({ params }: { params: Promise<{ id: str
           versionId={v}
           editable={editable}
           conditions={conditions}
+          fields={variables
+            .filter((x) => x.stage !== 'observation')
+            .map((x) => ({ key: x.key, name: x.name, judgment: x.role === 'judgment' }))}
         />
 
         {/* 5. Sampling plan */}

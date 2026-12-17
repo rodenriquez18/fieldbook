@@ -396,7 +396,9 @@
       "downloadLabels": "Download labels (PDF)",
       "reprintWhat": "What to reprint or download",
       "reprintSheet": "All labels (PDF sheet)",
-      "reprintQr": "QR code of sample {sample} (PNG image)"
+      "reprintQr": "QR code of sample {sample} (PNG image)",
+      "stepsHeading": "Steps",
+      "stepsFirst": "{count, plural, one {Record # step above before logging production.} other {Record # steps above before logging production.}}"
     },
     "production": {
       "producedAt": "Production date and time",
@@ -618,7 +620,8 @@
         "independent": "Independent",
         "controlled": "Controlled",
         "dependent": "Dependent",
-        "observed": "Observed"
+        "observed": "Observed",
+        "judgment": "Judgment"
       },
       "conditions": "Conditions: {list}",
       "schedule": "Observations on days {days}",
@@ -1086,7 +1089,10 @@
       "limits": "Expected range",
       "resultColumn": "Result",
       "yes": "Yes",
-      "no": "No"
+      "no": "No",
+      "stepTimed": "Timed in the app",
+      "stepPlanned": "planned {time}",
+      "stepRecords": "{count, plural, one {records # value} other {records # values}}"
     },
     "equipmentWarnings": {
       "title": "Check the machine limits",
@@ -1133,6 +1139,33 @@
       "returnNote": "What should be fixed in {what}",
       "resend": "Send {what} back to the supervisor",
       "resendHelp": "Fix the values first with Correct (each fix keeps its reason), then send it back."
+    },
+    "steps": {
+      "title": "Steps of this run",
+      "planned": "Planned: {time}",
+      "current": "Next step",
+      "start": "Start",
+      "finish": "Finish",
+      "restart": "Start again",
+      "startFinishFirst": "Tap Start when the step begins and Finish when it ends.",
+      "note": "Note for {step} (optional)",
+      "save": "Save step {step}",
+      "sending": "Sending…",
+      "done": "Recorded at {time}",
+      "doneTimed": "Done: {start} to {end} ({took})"
+    },
+    "stepTimeline": {
+      "title": "Steps as recorded",
+      "step": "Step",
+      "start": "Start",
+      "finish": "Finish",
+      "took": "Took",
+      "clock": "Device clock",
+      "planned": "planned {time}",
+      "inSync": "In step",
+      "ahead": "{time} ahead (corrected)",
+      "behind": "{time} behind (corrected)",
+      "help": "Times are on the server’s clock: each device’s own time, corrected by the gap it reported when the step was sent."
     }
   },
   "Design": {
@@ -1238,7 +1271,8 @@
       "independent": "Independent",
       "controlled": "Controlled",
       "dependent": "Dependent",
-      "observed": "Observed"
+      "observed": "Observed",
+      "judgment": "Judgment (the operator’s call)"
     },
     "types": {
       "number": "Number with unit",
@@ -1314,7 +1348,8 @@
       "too_few_replicates": "Too few replicates",
       "no_control": "No control condition",
       "variables_move_together": "Variables that always move together",
-      "unobserved_outcome": "Unobserved outcome"
+      "unobserved_outcome": "Unobserved outcome",
+      "judgment_without_moment": "Judgment call without its moment"
     },
     "acknowledged": "Acknowledged: {reason}",
     "acknowledge": "Acknowledge",
@@ -1413,7 +1448,18 @@
       "stepNumber": "Step",
       "instruction": "Instruction",
       "equipment": "Approved equipment",
-      "noEquipment": "None"
+      "noEquipment": "None",
+      "stepTitle": "Short title (optional)",
+      "stepTitleHelp": "Shown on the run screen, e.g. Hand squeeze call.",
+      "timed": "Timed: the operator taps start and finish",
+      "plannedSeconds": "Planned time (seconds, optional)",
+      "recordsFields": "Record at this step",
+      "recordsFieldsHelp": "Production fields recorded at the moment this step happens, with its time. Judgment calls belong here.",
+      "noFields": "Add production or judgment fields above to record them at a step.",
+      "judgmentTag": "judgment",
+      "timedTag": "Timed",
+      "planned": "planned {time}",
+      "records": "Records: {fields}"
     },
     "video": "video",
     "labelInPhoto": "label in photo"

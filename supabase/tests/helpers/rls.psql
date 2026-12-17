@@ -127,6 +127,7 @@ begin
   delete from public.instrument_mappings;
   delete from public.deviations;
   delete from public.measurements;
+  delete from public.run_step_records;
   delete from public.observations;
   delete from public.custody_events;
   delete from public.samples;

@@ -3777,11 +3777,13 @@ export type Database = {
           out_of_expected_range: boolean;
           outside_tolerance: boolean;
           received_at: string;
+          recorded_at: string | null;
           recorded_by: string | null;
           run_id: string;
           sample_id: string | null;
           source: string;
           stage: Database['public']['Enums']['record_stage'];
+          step_record_id: string | null;
           superseded_by: string | null;
           target_value: number | null;
           unit: string | null;
@@ -3804,11 +3806,13 @@ export type Database = {
           out_of_expected_range?: boolean;
           outside_tolerance?: boolean;
           received_at?: string;
+          recorded_at?: string | null;
           recorded_by?: string | null;
           run_id: string;
           sample_id?: string | null;
           source?: string;
           stage: Database['public']['Enums']['record_stage'];
+          step_record_id?: string | null;
           superseded_by?: string | null;
           target_value?: number | null;
           unit?: string | null;
@@ -3830,11 +3834,13 @@ export type Database = {
           out_of_expected_range?: boolean;
           outside_tolerance?: boolean;
           received_at?: string;
+          recorded_at?: string | null;
           recorded_by?: string | null;
           run_id?: string;
           sample_id?: string | null;
           source?: string;
           stage?: Database['public']['Enums']['record_stage'];
+          step_record_id?: string | null;
           superseded_by?: string | null;
           target_value?: number | null;
           unit?: string | null;
@@ -3885,6 +3891,13 @@ export type Database = {
             columns: ['sample_id'];
             isOneToOne: false;
             referencedRelation: 'samples';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'measurements_step_record_id_fkey';
+            columns: ['step_record_id'];
+            isOneToOne: false;
+            referencedRelation: 'run_step_records';
             referencedColumns: ['id'];
           },
           {
@@ -4664,23 +4677,35 @@ export type Database = {
           approved_equipment_id: string | null;
           id: string;
           instruction: string;
+          planned_seconds: number | null;
           protocol_version_id: string;
           step_number: number;
+          timed: boolean;
+          title: string;
+          variable_keys: string[];
         };
         ComputedFields: never;
         Insert: {
           approved_equipment_id?: string | null;
           id?: string;
           instruction: string;
+          planned_seconds?: number | null;
           protocol_version_id: string;
           step_number: number;
+          timed?: boolean;
+          title?: string;
+          variable_keys?: string[];
         };
         Update: {
           approved_equipment_id?: string | null;
           id?: string;
           instruction?: string;
+          planned_seconds?: number | null;
           protocol_version_id?: string;
           step_number?: number;
+          timed?: boolean;
+          title?: string;
+          variable_keys?: string[];
         };
         Relationships: [
           {
@@ -5646,6 +5671,68 @@ export type Database = {
             columns: ['variable_id'];
             isOneToOne: false;
             referencedRelation: 'variables';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      run_step_records: {
+        Row: {
+          device_offset_ms: number;
+          ended_at: string | null;
+          id: string;
+          note: string;
+          received_at: string;
+          recorded_by: string;
+          request_id: string;
+          run_id: string;
+          started_at: string | null;
+          step_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          device_offset_ms: number;
+          ended_at?: string | null;
+          id?: string;
+          note?: string;
+          received_at?: string;
+          recorded_by: string;
+          request_id: string;
+          run_id: string;
+          started_at?: string | null;
+          step_id: string;
+        };
+        Update: {
+          device_offset_ms?: number;
+          ended_at?: string | null;
+          id?: string;
+          note?: string;
+          received_at?: string;
+          recorded_by?: string;
+          request_id?: string;
+          run_id?: string;
+          started_at?: string | null;
+          step_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'run_step_records_recorded_by_fkey';
+            columns: ['recorded_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'run_step_records_run_id_fkey';
+            columns: ['run_id'];
+            isOneToOne: false;
+            referencedRelation: 'runs';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'run_step_records_step_id_fkey';
+            columns: ['step_id'];
+            isOneToOne: false;
+            referencedRelation: 'process_steps';
             referencedColumns: ['id'];
           },
         ];
@@ -7228,6 +7315,19 @@ export type Database = {
         Args: { p_copy: string; p_error: string; p_sha256: string };
         Returns: Database['public']['Enums']['restore_status'];
       };
+      record_run_step: {
+        Args: {
+          p_device_now: string;
+          p_ended_at: string;
+          p_note?: string;
+          p_request_id: string;
+          p_run: string;
+          p_started_at: string;
+          p_step: string;
+          p_values: Json;
+        };
+        Returns: string;
+      };
       record_shipment: { Args: { p: Json; p_org: string; p_samples: string[] }; Returns: string };
       record_unscheduled_observation: {
         Args: {
@@ -7755,7 +7855,7 @@ export type Database = {
       split_side: 'training' | 'held_out';
       supervisor_hold_status: 'with_supervisor' | 'returned' | 'released';
       supply_request_status: 'requested' | 'approved' | 'declined' | 'shipped' | 'delivered';
-      variable_role: 'independent' | 'controlled' | 'dependent' | 'observed';
+      variable_role: 'independent' | 'controlled' | 'dependent' | 'observed' | 'judgment';
       variable_type:
         | 'number'
         | 'integer'
@@ -8014,7 +8114,7 @@ export const Constants = {
       split_side: ['training', 'held_out'],
       supervisor_hold_status: ['with_supervisor', 'returned', 'released'],
       supply_request_status: ['requested', 'approved', 'declined', 'shipped', 'delivered'],
-      variable_role: ['independent', 'controlled', 'dependent', 'observed'],
+      variable_role: ['independent', 'controlled', 'dependent', 'observed', 'judgment'],
       variable_type: [
         'number',
         'integer',

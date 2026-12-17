@@ -159,6 +159,49 @@ export async function logProduction(input: {
 }
 
 /**
+ * Record one step of a run at the moment it happens (ADR 0009): its start and finish as the device
+ * read them, the values recorded at it (judgment calls among them), and the device's clock now, so
+ * the server keeps the gap between the two clocks. The request id makes a retry return the same record.
+ */
+export async function recordRunStep(input: {
+  runId: string;
+  stepId: string;
+  requestId: string;
+  startedAt: string | null;
+  endedAt: string | null;
+  deviceNow: string;
+  values: Record<string, { value: unknown; unit?: string; note?: string; equipment_id?: string }>;
+  note?: string;
+}): Promise<ActionResult<string>> {
+  const time = z.string().datetime({ offset: true });
+  const parsed = z
+    .object({
+      runId: uuid,
+      stepId: uuid,
+      requestId: uuid,
+      startedAt: time.nullable(),
+      endedAt: time.nullable(),
+      deviceNow: time,
+      values,
+      note: z.string().max(1000).optional(),
+    })
+    .safeParse(input);
+  if (!parsed.success) return invalid();
+  const r = await rpc<string>('record_run_step', {
+    p_run: parsed.data.runId,
+    p_step: parsed.data.stepId,
+    p_request_id: parsed.data.requestId,
+    p_started_at: parsed.data.startedAt,
+    p_ended_at: parsed.data.endedAt,
+    p_values: parsed.data.values,
+    p_device_now: parsed.data.deviceNow,
+    p_note: parsed.data.note ?? '',
+  });
+  revalidatePath(`/runs/${parsed.data.runId}`);
+  return r;
+}
+
+/**
  * Scan a label. With `expectedSampleId` (the task being worked on), another sample is refused
  * before anything is recorded and the message names both (QA-008).
  */

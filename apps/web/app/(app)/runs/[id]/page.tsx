@@ -18,6 +18,8 @@ import { EquipmentWarnings } from '@/components/work/equipment-warnings';
 import { SupervisorCheck } from '@/components/work/supervisor-check';
 import { loadChargeableLots, loadIngredients } from '@/lib/work/batch';
 import { ProductionForm, type Instrument, type ProductionVariable } from './production-form';
+import { RunSteps, type RunStep } from './run-steps';
+import { stepNeedsRecord } from '@/lib/work/steps';
 import { InstrumentUpload } from './instrument-upload';
 import { InstrumentFiles, type InstrumentFileRow, type SeriesRow } from './instrument-files';
 import { canDesign, datafieldRoles } from '@/lib/work/staff';
@@ -33,6 +35,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
   const { id } = await params;
   const user = await requireActiveUser();
   const t = await getTranslations('Work.run');
+  const fields = await getTranslations('Work.fields');
   const s = await getTranslations('Status');
   const format = await getFormatter();
   const supabase = await createClient();
@@ -167,11 +170,26 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
       .order('opened_at', { ascending: false })
       .limit(1),
   ]);
-  // The batch sheet (decision 0006): this condition's recipe and the company's chargeable lots.
-  const [ingredients, lots] = await Promise.all([
+  // The batch sheet (decision 0006): this condition's recipe and the company's chargeable lots;
+  // the run's steps and what has been recorded at them (ADR 0009).
+  const [ingredients, lots, { data: steps }, { data: stepRecords }] = await Promise.all([
     loadIngredients(supabase, run.protocol_version_id, run.design_conditions?.formula),
     run.stage === 'committed' && org ? loadChargeableLots(supabase, org) : Promise.resolve([]),
+    supabase
+      .from('process_steps')
+      .select('id, step_number, title, instruction, timed, planned_seconds, variable_keys')
+      .eq('protocol_version_id', run.protocol_version_id)
+      .order('step_number'),
+    supabase
+      .from('run_step_records')
+      .select('step_id, started_at, ended_at, device_offset_ms, note')
+      .eq('run_id', id),
   ]);
+  const runSteps: RunStep[] = steps ?? [];
+  const stepKeys = new Set(runSteps.flatMap((x) => x.variable_keys));
+  const stepsToRecord = runSteps.filter(
+    (x) => stepNeedsRecord(x) && !(stepRecords ?? []).some((r) => r.step_id === x.id),
+  ).length;
   const today = new Date().toISOString().slice(0, 10);
   const instruments: Instrument[] = (equipment ?? []).map((e) => ({
     id: e.id,
@@ -237,9 +255,11 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
     run.quality_status === 'invalid' &&
     dispute?.status !== 'open';
   const targets = (run.design_conditions?.targets ?? {}) as Record<string, number>;
-  const formVariables: ProductionVariable[] = (variables ?? []).map((v) =>
+  const allFormVariables: ProductionVariable[] = (variables ?? []).map((v) =>
     toFormVariable(v, targets),
   );
+  // Values recorded at a step aren't asked again in the production log.
+  const formVariables = allFormVariables.filter((v) => !stepKeys.has(v.key));
   const byVariable = new Map((measurements ?? []).map((m) => [m.variable_id, m]));
   const agreementAccepted = Boolean(agreement?.agreement_acceptances);
 
@@ -353,6 +373,23 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
               </p>
             )}
             <GuidelinesGate versionId={run.protocol_version_id} userId={user.id}>
+              {runSteps.length > 0 && (
+                <div className="flex flex-col gap-3">
+                  <h3 className="text-body font-semibold">{t('stepsHeading')}</h3>
+                  <RunSteps
+                    runId={run.id}
+                    steps={runSteps}
+                    records={stepRecords ?? []}
+                    variables={allFormVariables}
+                    userId={user.id}
+                  />
+                  {stepsToRecord > 0 && (
+                    <p role="status" className="text-dense text-ink-muted">
+                      {t('stepsFirst', { count: stepsToRecord })}
+                    </p>
+                  )}
+                </div>
+              )}
               <ProductionForm
                 runId={run.id}
                 variables={formVariables}
@@ -389,6 +426,19 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
 
         {run.stage === 'produced' && (
           <>
+            {runSteps.length > 0 && (
+              <section aria-labelledby="run-steps" className="flex flex-col gap-3">
+                <h2 id="run-steps" className="text-title font-semibold">
+                  {t('stepsHeading')}
+                </h2>
+                <RunSteps
+                  runId={run.id}
+                  steps={runSteps}
+                  records={stepRecords ?? []}
+                  variables={allFormVariables}
+                />
+              </section>
+            )}
             <section className="flex flex-col gap-3">
               <h2 className="text-title font-semibold">{t('productionHeading')}</h2>
               {run.production_verified_at && (
@@ -425,7 +475,10 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
                           {m?.value_number !== null && m?.value_number !== undefined ? (
                             <Measure value={String(m.value_number)} unit={v.unit ?? ''} />
                           ) : (
-                            (m?.value_text ?? String(m?.value_boolean ?? ''))
+                            (m?.value_text ??
+                            (typeof m?.value_boolean === 'boolean'
+                              ? fields(m.value_boolean ? 'yes' : 'no')
+                              : ''))
                           )}
                         </span>
                         {m?.equipment?.name && (
