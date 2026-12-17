@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { StepTimeline } from '@/components/work/step-timeline';
 import { notFound } from 'next/navigation';
 import { ActionForm } from '@/components/design/action-form';
 import { Hidden, TextInput } from '@/components/design/inputs';
@@ -49,7 +50,7 @@ export default async function ReviewRunPage({ params }: { params: Promise<{ id: 
   const { data: run } = await supabase
     .from('runs')
     .select(
-      'id, code, stage, revision, program_id, quality_status, expert_status, outcome, proposed_outcome, produced_at, payment_terms, production_verified_at, programs ( code, name, program_type ), design_conditions ( code, label ), assignments ( organizations ( code ) )',
+      'id, code, stage, revision, program_id, protocol_version_id, quality_status, expert_status, outcome, proposed_outcome, produced_at, payment_terms, production_verified_at, programs ( code, name, program_type ), design_conditions ( code, label ), assignments ( organizations ( code ) )',
     )
     .eq('id', id)
     .maybeSingle();
@@ -220,6 +221,8 @@ export default async function ReviewRunPage({ params }: { params: Promise<{ id: 
             {t('withSupervisor', { count: withSupervisor ?? 0 })}
           </p>
         )}
+
+        <StepTimeline runId={run.id} versionId={run.protocol_version_id} />
 
         <section className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-3">

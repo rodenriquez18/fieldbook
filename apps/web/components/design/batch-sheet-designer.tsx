@@ -1,6 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 import { ActionForm } from '@/components/design/action-form';
-import { Hidden, Select, TextInput } from '@/components/design/inputs';
+import { Check, Hidden, Select, TextInput } from '@/components/design/inputs';
 import {
   deleteIngredient,
   deleteProcessStep,
@@ -9,6 +9,7 @@ import {
   setConditionFormula,
 } from '@/lib/design/actions';
 import { createClient } from '@/lib/supabase/server';
+import { formatDuration } from '@/lib/work/steps';
 
 /**
  * The recipe part of the batch sheet (decision 0006): ingredients with the amount per batch, each
@@ -20,11 +21,14 @@ export async function BatchSheetDesigner({
   versionId,
   editable,
   conditions,
+  fields = [],
 }: {
   programId: string;
   versionId: string;
   editable: boolean;
   conditions: readonly { id: string; code: string; formula: unknown }[];
+  /** Setup and production fields a step can record (ADR 0009). */
+  fields?: readonly { key: string; name: string; judgment: boolean }[];
 }) {
   const t = await getTranslations('Design.batch');
   const supabase = await createClient();
@@ -37,7 +41,9 @@ export async function BatchSheetDesigner({
       .order('key'),
     supabase
       .from('process_steps')
-      .select('id, step_number, instruction, approved_equipment(name, model)')
+      .select(
+        'id, step_number, instruction, title, timed, planned_seconds, variable_keys, approved_equipment(name, model)',
+      )
       .eq('protocol_version_id', versionId)
       .order('step_number'),
     supabase
@@ -164,7 +170,30 @@ export async function BatchSheetDesigner({
           {(steps.data ?? []).map((s) => (
             <li key={s.id} className="flex flex-wrap items-start justify-between gap-2 px-4 py-3">
               <span className="text-body">
-                <span className="font-semibold tabular-nums">{s.step_number}.</span> {s.instruction}
+                <span className="font-semibold tabular-nums">{s.step_number}.</span>{' '}
+                {s.title && <span className="font-semibold">{s.title}: </span>}
+                {s.instruction}
+                {(s.timed || s.planned_seconds !== null) && (
+                  <span className="block text-dense text-ink-muted">
+                    {[
+                      s.timed ? t('timedTag') : null,
+                      s.planned_seconds !== null
+                        ? t('planned', { time: formatDuration(s.planned_seconds) })
+                        : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </span>
+                )}
+                {s.variable_keys.length > 0 && (
+                  <span className="block text-dense text-ink-muted">
+                    {t('records', {
+                      fields: s.variable_keys
+                        .map((k) => fields.find((f) => f.key === k)?.name ?? k)
+                        .join(', '),
+                    })}
+                  </span>
+                )}
                 {s.approved_equipment && (
                   <span className="block text-dense text-ink-muted">
                     {t('onEquipment', {
@@ -196,6 +225,12 @@ export async function BatchSheetDesigner({
               defaultValue={String((steps.data ?? []).length + 1)}
             />
             <TextInput label={t('instruction')} name="instruction" required />
+            <TextInput
+              label={t('stepTitle')}
+              name="title"
+              help={t('stepTitleHelp')}
+              maxLength={120}
+            />
             <Select
               label={t('equipment')}
               name="approved_equipment_id"
@@ -207,7 +242,27 @@ export async function BatchSheetDesigner({
                 })),
               ]}
             />
+            <TextInput label={t('plannedSeconds')} name="planned_seconds" inputMode="numeric" />
+            <Check label={t('timed')} name="timed" />
           </div>
+          <fieldset className="flex flex-col gap-1">
+            <legend className="text-dense font-medium">{t('recordsFields')}</legend>
+            <p className="text-dense text-ink-muted">{t('recordsFieldsHelp')}</p>
+            {fields.length === 0 ? (
+              <p className="text-dense text-ink-muted">{t('noFields')}</p>
+            ) : (
+              <div className="grid gap-x-4 md:grid-cols-2">
+                {fields.map((f) => (
+                  <Check
+                    key={f.key}
+                    name="variable_keys"
+                    value={f.key}
+                    label={f.judgment ? `${f.name} (${t('judgmentTag')})` : f.name}
+                  />
+                ))}
+              </div>
+            )}
+          </fieldset>
         </ActionForm>
       )}
     </section>

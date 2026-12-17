@@ -50,6 +50,16 @@ export async function copyProgram000(
     videoDays?: number[];
     /** Observation days whose photo must show the sample's QR label. */
     labelDays?: number[];
+    /** Extra fields for the copy, e.g. judgment calls (ADR 0009). */
+    extraVariables?: Row[];
+    /** Steps with timing and the fields recorded at them (ADR 0009). */
+    runSteps?: {
+      instruction: string;
+      title?: string;
+      timed?: boolean;
+      planned_seconds?: number;
+      variable_keys?: string[];
+    }[];
   } = {},
 ): Promise<SliceProgram> {
   const db = admin();
@@ -127,6 +137,32 @@ export async function copyProgram000(
     await db.from('observation_templates').insert(strip(templates.data, version.id)).select('id'),
     'templates',
   );
+  if (options.extraVariables?.length)
+    must(
+      await db
+        .from('variables')
+        .insert(options.extraVariables.map((v) => ({ ...v, protocol_version_id: version.id })))
+        .select('id'),
+      'extra variables',
+    );
+  if (options.runSteps?.length)
+    must(
+      await db
+        .from('process_steps')
+        .insert(
+          options.runSteps.map((st, n) => ({
+            protocol_version_id: version.id,
+            step_number: n + 1,
+            instruction: st.instruction,
+            title: st.title ?? '',
+            timed: st.timed ?? false,
+            planned_seconds: st.planned_seconds ?? null,
+            variable_keys: st.variable_keys ?? [],
+          })),
+        )
+        .select('id'),
+      'run steps',
+    );
   if (options.videoDays?.length)
     must(
       await db

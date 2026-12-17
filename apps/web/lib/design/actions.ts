@@ -237,7 +237,7 @@ export async function saveVariable(fd: FormData): Promise<ActionResult> {
     .object({
       key: z.string().regex(KEY, 'Key: lowercase letters, digits and _ (start with a letter).'),
       name: z.string().min(1, 'Name the variable.'),
-      role: z.enum(['independent', 'controlled', 'dependent', 'observed']),
+      role: z.enum(['independent', 'controlled', 'dependent', 'observed', 'judgment']),
       data_type: z.enum([
         'number',
         'integer',
@@ -721,14 +721,27 @@ export async function setConditionFormula(fd: FormData): Promise<ActionResult> {
   return { ok: true, data: undefined };
 }
 
-/** Batch sheet: a numbered processing instruction, optionally on Tenkara-approved equipment. */
+/**
+ * Batch sheet: a numbered processing instruction, optionally on Tenkara-approved equipment. A step
+ * can be timed (the operator taps start and finish), have a planned duration, and record production
+ * fields at the moment it happens, judgment calls among them (ADR 0009).
+ */
 export async function saveProcessStep(fd: FormData): Promise<ActionResult> {
   const n = num(fd, 'step_number');
   if (n === null || !Number.isInteger(n) || n < 1 || n > 99)
     return { ok: false, message: 'Step: a whole number from 1 to 99.' };
   if (!text(fd, 'instruction')) return { ok: false, message: 'Write the instruction.' };
+  if (text(fd, 'title').length > 120)
+    return { ok: false, message: 'Title: 120 characters at most.' };
   const equipment = text(fd, 'approved_equipment_id');
   if (equipment && !uuid.safeParse(equipment).success) return invalid();
+  const seconds = num(fd, 'planned_seconds');
+  if (seconds !== null && (!Number.isInteger(seconds) || seconds < 1 || seconds > 86400))
+    return { ok: false, message: 'Planned time: whole seconds from 1 to 86,400, or empty.' };
+  const keys = fd
+    .getAll('variable_keys')
+    .map((k) => String(k))
+    .filter((k) => /^[a-z][a-z0-9_]{0,39}$/.test(k));
   const { error } = await (
     await loose()
   )
@@ -738,6 +751,10 @@ export async function saveProcessStep(fd: FormData): Promise<ActionResult> {
       step_number: n,
       instruction: text(fd, 'instruction'),
       approved_equipment_id: equipment || null,
+      title: text(fd, 'title'),
+      timed: fd.get('timed') === 'on',
+      planned_seconds: seconds,
+      variable_keys: keys,
     })
     .select('id')
     .single();
