@@ -4694,12 +4694,14 @@ export type Database = {
           equipment_required: boolean;
           id: string;
           instruction: string;
+          photo_required: boolean;
           planned_seconds: number | null;
           protocol_version_id: string;
           step_number: number;
           timed: boolean;
           title: string;
           variable_keys: string[];
+          video_required: boolean;
         };
         ComputedFields: never;
         Insert: {
@@ -4707,24 +4709,28 @@ export type Database = {
           equipment_required?: boolean;
           id?: string;
           instruction: string;
+          photo_required?: boolean;
           planned_seconds?: number | null;
           protocol_version_id: string;
           step_number: number;
           timed?: boolean;
           title?: string;
           variable_keys?: string[];
+          video_required?: boolean;
         };
         Update: {
           approved_equipment_id?: string | null;
           equipment_required?: boolean;
           id?: string;
           instruction?: string;
+          photo_required?: boolean;
           planned_seconds?: number | null;
           protocol_version_id?: string;
           step_number?: number;
           timed?: boolean;
           title?: string;
           variable_keys?: string[];
+          video_required?: boolean;
         };
         Relationships: [
           {
@@ -5690,6 +5696,40 @@ export type Database = {
             columns: ['variable_id'];
             isOneToOne: false;
             referencedRelation: 'variables';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      run_step_evidence: {
+        Row: {
+          created_at: string;
+          evidence_id: string;
+          step_record_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          evidence_id: string;
+          step_record_id: string;
+        };
+        Update: {
+          created_at?: string;
+          evidence_id?: string;
+          step_record_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'run_step_evidence_evidence_id_fkey';
+            columns: ['evidence_id'];
+            isOneToOne: true;
+            referencedRelation: 'evidence';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'run_step_evidence_step_record_id_fkey';
+            columns: ['step_record_id'];
+            isOneToOne: false;
+            referencedRelation: 'run_step_records';
             referencedColumns: ['id'];
           },
         ];
@@ -7338,6 +7378,7 @@ export type Database = {
         Args: {
           p_device_now: string;
           p_ended_at: string;
+          p_evidence?: string[];
           p_note?: string;
           p_request_id: string;
           p_run: string;

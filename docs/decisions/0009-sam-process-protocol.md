@@ -54,6 +54,14 @@ Changes that needed no business decision, in build order:
    labelled as estimates; a program made from it is a draft needing the usual approval. Units added:
    kg/kg, g/min, kN, kp, mEq.
 
+8. **Sensors at each step** (#166): a logger's clock offset; readings during each step and at the
+   moment of a judgment call; `step_sensors.csv`.
+9. **Supplier certificate per lot** (#167): an ingredient can require a received lot with its
+   certificate on file.
+10. **Photos and short videos at a step**: a step can require a photo (the scale at weighing, the
+    labels) and/or a short video (the hand squeeze call); sent from the step card, attached when the
+    step is saved, counted on the reviewer's timeline.
+
 ## Still open (need Rod or Sam)
 
 Run order and amendments, operator and expert predictions, outside lab accounts, voice notes and

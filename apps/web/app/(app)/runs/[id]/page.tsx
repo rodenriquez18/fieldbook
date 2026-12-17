@@ -18,7 +18,7 @@ import { EquipmentWarnings } from '@/components/work/equipment-warnings';
 import { SupervisorCheck } from '@/components/work/supervisor-check';
 import { loadChargeableLots, loadIngredients } from '@/lib/work/batch';
 import { ProductionForm, type Instrument, type ProductionVariable } from './production-form';
-import { RunSteps, type RunStep } from './run-steps';
+import { RunSteps, type RunStep, type RunStepRecord } from './run-steps';
 import { stepNeedsRecord } from '@/lib/work/steps';
 import { InstrumentUpload } from './instrument-upload';
 import { InstrumentFiles, type InstrumentFileRow, type SeriesRow } from './instrument-files';
@@ -179,15 +179,31 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
     run.stage === 'committed' && org ? loadChargeableLots(supabase, org) : Promise.resolve([]),
     supabase
       .from('process_steps')
-      .select('id, step_number, title, instruction, timed, planned_seconds, variable_keys')
+      .select(
+        'id, step_number, title, instruction, timed, planned_seconds, variable_keys, photo_required, video_required',
+      )
       .eq('protocol_version_id', run.protocol_version_id)
       .order('step_number'),
     supabase
       .from('run_step_records')
-      .select('step_id, started_at, ended_at, device_offset_ms, note')
+      .select(
+        'step_id, started_at, ended_at, device_offset_ms, note, run_step_evidence ( evidence ( kind ) )',
+      )
       .eq('run_id', id),
   ]);
   const runSteps: RunStep[] = steps ?? [];
+  const stepRecordRows: RunStepRecord[] = (stepRecords ?? []).map((r) => {
+    const kinds = (r.run_step_evidence ?? []).map((x) => x.evidence?.kind);
+    return {
+      step_id: r.step_id,
+      started_at: r.started_at,
+      ended_at: r.ended_at,
+      device_offset_ms: r.device_offset_ms,
+      note: r.note,
+      photos: kinds.filter((k) => k === 'photo').length,
+      videos: kinds.filter((k) => k === 'video').length,
+    };
+  });
   const stepKeys = new Set(runSteps.flatMap((x) => x.variable_keys));
   const stepsToRecord = runSteps.filter(
     (x) => stepNeedsRecord(x) && !(stepRecords ?? []).some((r) => r.step_id === x.id),
@@ -381,9 +397,11 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
                   <RunSteps
                     runId={run.id}
                     steps={runSteps}
-                    records={stepRecords ?? []}
+                    records={stepRecordRows}
                     variables={allFormVariables}
                     userId={user.id}
+                    photoProtocol={photoProtocol}
+                    withLocation={withLocation}
                   />
                   {stepsToRecord > 0 && (
                     <p role="status" className="text-dense text-ink-muted">
@@ -436,7 +454,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
                 <RunSteps
                   runId={run.id}
                   steps={runSteps}
-                  records={stepRecords ?? []}
+                  records={stepRecordRows}
                   variables={allFormVariables}
                 />
               </section>

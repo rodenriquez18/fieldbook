@@ -19,7 +19,9 @@ export async function StepTimeline({ runId, versionId }: { runId: string; versio
       .order('step_number'),
     supabase
       .from('run_step_records')
-      .select('step_id, started_at, ended_at, device_offset_ms, note')
+      .select(
+        'step_id, started_at, ended_at, device_offset_ms, note, run_step_evidence ( evidence ( kind ) )',
+      )
       .eq('run_id', runId),
     // Logger readings during each step and at its end (ADR 0009).
     supabase.rpc('step_sensor_summary', { p_run: runId }),
@@ -62,6 +64,18 @@ export async function StepTimeline({ runId, versionId }: { runId: string; versio
                   <td className="px-3 py-2">
                     {stepLabel(s)}
                     {r.note && <span className="block text-ink-muted">{r.note}</span>}
+                    {(r.run_step_evidence ?? []).length > 0 && (
+                      <span className="block text-ink-muted">
+                        {t('media', {
+                          photos: (r.run_step_evidence ?? []).filter(
+                            (x) => x.evidence?.kind === 'photo',
+                          ).length,
+                          videos: (r.run_step_evidence ?? []).filter(
+                            (x) => x.evidence?.kind === 'video',
+                          ).length,
+                        })}
+                      </span>
+                    )}
                   </td>
                   <td className="px-3 py-2 font-mono tabular-nums">
                     {onServer(r.started_at, r.device_offset_ms)}
