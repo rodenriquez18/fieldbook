@@ -103,47 +103,63 @@ export async function loadSnapshot(
   const runIds = runs.map((r) => String(r.id));
   const runCode = new Map(runs.map((r) => [String(r.id), String(r.code)]));
 
-  const [measurements, samples, observations, evidence, annotations, predictions, flags] =
-    await Promise.all([
-      // Current values only: a corrected value is replaced by its latest revision.
-      rows(
-        db.from('measurements').select('*').in('run_id', includedRunIds).is('superseded_by', null),
-        'measurements',
-      ),
-      rows(
-        db
-          .from('samples')
-          .select('id, code, run_id, sample_group_id, storage_condition, status')
-          .in('run_id', includedRunIds),
-        'samples',
-      ),
-      rows(
-        db
-          .from('observations')
-          .select('*')
-          .in('run_id', includedRunIds)
-          .not('submitted_at', 'is', null),
-        'observations',
-      ),
-      rows(
-        db
-          .from('evidence')
-          .select('id, run_id, sample_id, observation_id, kind, sha256, status')
-          .in('run_id', includedRunIds)
-          .eq('status', 'received'),
-        'evidence',
-      ),
-      rows(db.from('expert_annotations').select('*').in('run_id', includedRunIds), 'annotations'),
-      rows(
-        db
-          .from('model_predictions')
-          .select('*')
-          .eq('program_id', programId)
-          .not('locked_at', 'is', null),
-        'predictions',
-      ),
-      rows(db.from('flags').select('run_id').in('run_id', runIds), 'flags'),
-    ]);
+  const [
+    measurements,
+    samples,
+    observations,
+    evidence,
+    annotations,
+    predictions,
+    flags,
+    stepRecords,
+  ] = await Promise.all([
+    // Current values only: a corrected value is replaced by its latest revision.
+    rows(
+      db.from('measurements').select('*').in('run_id', includedRunIds).is('superseded_by', null),
+      'measurements',
+    ),
+    rows(
+      db
+        .from('samples')
+        .select('id, code, run_id, sample_group_id, storage_condition, status')
+        .in('run_id', includedRunIds),
+      'samples',
+    ),
+    rows(
+      db
+        .from('observations')
+        .select('*')
+        .in('run_id', includedRunIds)
+        .not('submitted_at', 'is', null),
+      'observations',
+    ),
+    rows(
+      db
+        .from('evidence')
+        .select('id, run_id, sample_id, observation_id, kind, sha256, status')
+        .in('run_id', includedRunIds)
+        .eq('status', 'received'),
+      'evidence',
+    ),
+    rows(db.from('expert_annotations').select('*').in('run_id', includedRunIds), 'annotations'),
+    rows(
+      db
+        .from('model_predictions')
+        .select('*')
+        .eq('program_id', programId)
+        .not('locked_at', 'is', null),
+      'predictions',
+    ),
+    rows(db.from('flags').select('run_id').in('run_id', runIds), 'flags'),
+    // Steps recorded on the runs (ADR 0009), to name the step each value was recorded at.
+    rows(
+      db
+        .from('run_step_records')
+        .select('id, process_steps ( step_number )')
+        .in('run_id', includedRunIds),
+      'step records',
+    ),
+  ]);
   const groupById = new Map(groups.map((g) => [String(g.id), String(g.name)]));
   const sampleById = new Map(samples.map((s) => [String(s.id), s]));
   const obsById = new Map(observations.map((o) => [String(o.id), o]));
@@ -184,6 +200,12 @@ export async function loadSnapshot(
   }
 
   const flagCount = (id: string) => flags.filter((f) => String(f.run_id) === id).length;
+  const stepNumber = new Map(
+    stepRecords.map((x) => [
+      String(x.id),
+      Number((x.process_steps as { step_number: number } | null)?.step_number ?? 0),
+    ]),
+  );
   const itemByRun = new Map(items.map((i) => [String(i.run_id), i]));
 
   return {
@@ -263,6 +285,13 @@ export async function loadSnapshot(
             note: String(m.note ?? ''),
             outsideTolerance: Boolean(m.outside_tolerance),
             outOfExpectedRange: Boolean(m.out_of_expected_range),
+            // Only for values recorded at a step, so earlier inputs stay byte-identical (QA-036).
+            ...(m.step_record_id && stepNumber.has(String(m.step_record_id))
+              ? {
+                  step: stepNumber.get(String(m.step_record_id)) ?? 0,
+                  recordedAt: iso(m.recorded_at) ?? '',
+                }
+              : {}),
           })),
         flagCount: flagCount(id),
       };

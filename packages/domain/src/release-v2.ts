@@ -54,7 +54,26 @@ export interface BatchRecipeV2 {
     readonly n: number;
     readonly instruction: string;
     readonly equipment: string | null;
+    /** Timing and fields recorded at the step (ADR 0009); absent for steps without them. */
+    readonly title?: string;
+    readonly timed?: boolean;
+    readonly plannedSeconds?: number | null;
+    readonly fields?: readonly string[];
   }[];
+}
+
+/** One step as recorded on one run (ADR 0009), times on the server's clock. */
+export interface RunStepV2 {
+  readonly runCode: string;
+  readonly step: number;
+  readonly title: string;
+  readonly timed: boolean;
+  readonly plannedSeconds: number | null;
+  readonly startedAt: string | null;
+  readonly endedAt: string | null;
+  /** Device clock minus server clock when the step was sent. */
+  readonly deviceOffsetMs: number;
+  readonly note: string;
 }
 
 /** One ingredient charged on one run: amount and lot, and where the lot came from. */
@@ -133,6 +152,11 @@ export interface ReleaseSnapshotV2 {
     readonly recipes: readonly BatchRecipeV2[];
     readonly charges: readonly BatchChargeV2[];
   };
+  /**
+   * Steps as recorded (ADR 0009). Absent in inputs pinned before steps existed, so their rebuilds
+   * stay byte-identical (QA-036); files are written only when an included run recorded steps.
+   */
+  readonly steps?: readonly RunStepV2[];
   /** Instrument exports as uploaded (checked for identifiers before release, QA-049). */
   readonly attachments: readonly {
     readonly runCode: string;
@@ -330,6 +354,38 @@ export async function buildReleaseV2(s: ReleaseSnapshotV2): Promise<BuiltRelease
     .filter((r) => usedVersions.has(r.version))
     .sort(byKeys((r) => r.version));
 
+  const runSteps = (s.steps ?? [])
+    .filter((x) => included.has(x.runCode))
+    .sort(
+      byKeys(
+        (x) => x.runCode,
+        (x) => x.step,
+      ),
+    );
+  const roleOf = new Map(
+    protocols.flatMap((p) =>
+      p.variables.map((v): [string, string] => [`${p.version}:${v.key}`, v.role]),
+    ),
+  );
+  const stepValues = runs
+    .filter((r) => r.included)
+    .flatMap((r) =>
+      r.measurements
+        .filter((m) => m.step !== undefined)
+        .map((m) => ({
+          run: r,
+          m,
+          role: roleOf.get(`${r.protocolVersion}:${m.variableKey}`) ?? '',
+        })),
+    )
+    .sort(
+      byKeys(
+        (x) => x.run.code,
+        (x) => x.m.step ?? 0,
+        (x) => x.m.variableKey,
+      ),
+    );
+
   const files: ReleaseFile[] = [];
   const text = (path: string, body: string) => files.push({ path, bytes: encoder.encode(body) });
   const notices = [banner, compromised].filter(Boolean).map((b) => `**${b}**`);
@@ -355,6 +411,12 @@ export async function buildReleaseV2(s: ReleaseSnapshotV2): Promise<BuiltRelease
         ? [
             '- `batch_sheets.csv`: per run and ingredient, the formula amount, the amount charged and its lot',
             "- `batch_recipes.json`: each protocol version's recipe and numbered process steps",
+          ]
+        : []),
+      ...(runSteps.length
+        ? [
+            '- `run_steps.csv`: each timed or recording step of a run: start, finish and duration on one clock',
+            '- `step_values.csv`: the values recorded at a step, judgment calls among them, with the moment',
           ]
         : []),
       ...(has('instrument_series')
@@ -593,11 +655,88 @@ export async function buildReleaseV2(s: ReleaseSnapshotV2): Promise<BuiltRelease
             specification: i.specification,
             by_condition: i.byCondition,
           })),
-          process_steps: [...r.steps]
-            .sort(byKeys((x) => x.n))
-            .map((x) => ({ step: x.n, instruction: x.instruction, equipment: x.equipment })),
+          process_steps: [...r.steps].sort(byKeys((x) => x.n)).map((x) => ({
+            step: x.n,
+            instruction: x.instruction,
+            equipment: x.equipment,
+            ...(x.title !== undefined
+              ? {
+                  title: x.title,
+                  timed: x.timed ?? false,
+                  planned_seconds: x.plannedSeconds ?? null,
+                  fields: [...(x.fields ?? [])],
+                }
+              : {}),
+          })),
         })),
       }),
+    );
+  }
+
+  if (runSteps.length) {
+    const seconds = (a: string | null, b: string | null) =>
+      a && b ? Math.round((Date.parse(b) - Date.parse(a)) / 1000) : null;
+    text(
+      'run_steps.csv',
+      toCsv(
+        [
+          'run',
+          'protocol_version',
+          'step',
+          'title',
+          'timed',
+          'planned_seconds',
+          'started_at',
+          'ended_at',
+          'seconds',
+          'device_offset_ms',
+          'note',
+          'synthetic',
+        ],
+        runSteps.map((x): Cell[] => [
+          x.runCode,
+          versionOf.get(x.runCode) ?? null,
+          x.step,
+          x.title,
+          x.timed,
+          x.plannedSeconds,
+          x.startedAt,
+          x.endedAt,
+          seconds(x.startedAt, x.endedAt),
+          x.deviceOffsetMs,
+          x.note,
+          synthetic,
+        ]),
+      ),
+    );
+    text(
+      'step_values.csv',
+      toCsv(
+        [
+          'run',
+          'protocol_version',
+          'step',
+          'field',
+          'role',
+          'value',
+          'unit',
+          'recorded_at',
+          'note',
+          'synthetic',
+        ],
+        stepValues.map(({ run, m, role }): Cell[] => [
+          run.code,
+          run.protocolVersion,
+          m.step ?? null,
+          m.variableKey,
+          role,
+          m.value,
+          m.unit,
+          m.recordedAt ?? null,
+          m.note,
+          synthetic,
+        ]),
+      ),
     );
   }
 
@@ -783,6 +922,16 @@ export async function buildReleaseV2(s: ReleaseSnapshotV2): Promise<BuiltRelease
       '- `*_target` / `*_actual`: the design target and the value actually achieved; a deviation has a note.',
       '- `level` (annotations): observed_fact, interpretation, hypothesis or supported_causal_conclusion.',
       '- `synthetic`: true for synthetic demo data.',
+      ...(runSteps.length
+        ? [
+            '',
+            '## Steps and judgment calls',
+            '',
+            '- Times are on the server’s clock: the device’s own time corrected by `device_offset_ms` (device minus server) when the step was sent.',
+            '- `seconds`: from start to finish of a timed step; `planned_seconds`: what the protocol planned.',
+            '- `role` = `judgment`: the operator’s own call at that moment (for example whether a mix is done, what they saw and felt, how sure on 1 to 5). A call that later proves wrong is still valid data.',
+          ]
+        : []),
       ...(charges.length
         ? [
             '',

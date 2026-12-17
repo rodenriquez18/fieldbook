@@ -313,6 +313,65 @@ describe('release generator v2', () => {
     expect(await read(withBatch, 'data_dictionary.md')).toContain('## Batch sheets');
   });
 
+  it('steps and judgment calls (ADR 0009): timings on one clock and the values recorded at each step', async () => {
+    const [first] = fixture.runs;
+    if (!first) throw new Error('fixture has runs');
+    const step = (runCode: string, n: number) => ({
+      runCode,
+      step: n,
+      title: n === 1 ? 'Dry mix' : 'Hand squeeze call',
+      timed: n === 1,
+      plannedSeconds: n === 1 ? 120 : null,
+      startedAt: n === 1 ? '2026-12-01T08:00:00.000Z' : null,
+      endedAt: n === 1 ? '2026-12-01T08:02:05.000Z' : '2026-12-01T08:04:00.000Z',
+      deviceOffsetMs: 30000,
+      note: n === 1 ? 'Small lumps' : '',
+    });
+    const withSteps: ReleaseSnapshotV2 = {
+      ...fixture,
+      runs: [
+        {
+          ...first,
+          measurements: [
+            ...first.measurements.map((m) => ({
+              ...m,
+              step: 2,
+              recordedAt: '2026-12-01T08:04:00.000Z',
+            })),
+          ],
+        },
+        ...fixture.runs.slice(1),
+        { ...first, code: 'R009', included: false },
+      ],
+      steps: [step(first.code, 2), step(first.code, 1), step('R009', 1)],
+    };
+    const steps = await read(withSteps, 'run_steps.csv');
+    const lines = steps.trim().split('\n');
+    expect(lines[0]).toBe(
+      'run,protocol_version,step,title,timed,planned_seconds,started_at,ended_at,seconds,device_offset_ms,note,synthetic',
+    );
+    expect(lines).toHaveLength(3);
+    expect(lines[1]).toContain(`${first.code},`);
+    expect(lines[1]).toContain(',1,Dry mix,true,120,');
+    expect(lines[1]).toContain(',125,30000,Small lumps,');
+    expect(steps).not.toContain('R009');
+    const values = await read(withSteps, 'step_values.csv');
+    expect(values).toContain(`${first.code},`);
+    expect(values).toContain(',2,cure_temperature,independent,');
+    expect(values).toContain('2026-12-01T08:04:00.000Z');
+    expect(await read(withSteps, 'README.md')).toContain('run_steps.csv');
+    expect(await read(withSteps, 'data_dictionary.md')).toContain('## Steps and judgment calls');
+  });
+
+  it('without steps nothing changes: same manifest as before steps existed (QA-036)', async () => {
+    const a = await buildReleaseV2(fixture);
+    const b = await buildReleaseV2({ ...fixture, steps: [] });
+    expect(b.manifestSha256).toBe(a.manifestSha256);
+    expect(b.files.some((f) => f.path === 'run_steps.csv' || f.path === 'step_values.csv')).toBe(
+      false,
+    );
+  });
+
   it('without charges nothing changes: same files, same manifest as before batch sheets (QA-036)', async () => {
     const a = await buildReleaseV2(fixture);
     const b = await buildReleaseV2({ ...fixture, batch: { recipes: [], charges: [] } });

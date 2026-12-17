@@ -87,6 +87,9 @@ export interface ReleaseSnapshot {
       readonly note: string;
       readonly outsideTolerance: boolean;
       readonly outOfExpectedRange: boolean;
+      /** The step it was recorded at and when, on the server's clock (ADR 0009); absent otherwise. */
+      readonly step?: number;
+      readonly recordedAt?: string;
     }[];
     readonly flagCount: number;
   }[];

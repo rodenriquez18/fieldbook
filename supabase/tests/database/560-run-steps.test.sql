@@ -13,7 +13,7 @@ select pg_temp.staff_fixture();
 select pg_temp.slice_fixture('synthetic', '901', 'MFR-901');
 select pg_temp.slice_fixture('synthetic', '902', 'MFR-902');
 
-select plan(36);
+select plan(40);
 
 -- The published version gets two judgment fields and two steps (set-up bypasses the lock).
 alter table public.variables disable trigger variables_locked;
@@ -160,6 +160,25 @@ select is((select count(*)::int from public.measurements m join public.variables
 select throws_like($$ select public.record_run_step(pg_temp.id('901.run'), pg_temp.id('step3'), gen_random_uuid(),
                         null, now(), '{}', now()) $$,
   '%is produced and its steps can''t be recorded%', 'no steps after production is logged');
+
+-- A corrected value keeps its step and its moment; a corrected production value stays unlinked.
+insert into t select 'm_sure', m.id from public.measurements m join public.variables v on v.id = m.variable_id
+ where m.run_id = pg_temp.id('901.run') and v.key = 'squeeze_sure';
+insert into t select 'm_thick', m.id from public.measurements m join public.variables v on v.id = m.variable_id
+ where m.run_id = pg_temp.id('901.run') and v.key = 'thickness';
+select lives_ok($$ select public.correct_measurement(pg_temp.id('m_sure'), '{"value": 3}', 'Misread my own note') $$,
+  'the operator corrects the confidence of the call, with a reason');
+select results_eq($$ select m.value_number, m.step_record_id = pg_temp.id('rec2'),
+                            m.recorded_at = (select recorded_at from public.measurements where id = pg_temp.id('m_sure'))
+                       from public.measurements m join public.variables v on v.id = m.variable_id
+                      where m.run_id = pg_temp.id('901.run') and v.key = 'squeeze_sure' and m.superseded_by is null $$,
+  $$ values (3::numeric, true, true) $$,
+  'the corrected value keeps the step and the moment of the call');
+select lives_ok($$ select public.correct_measurement(pg_temp.id('m_thick'), '{"value": 101}', 'Second reading') $$,
+  'a production value is corrected as before');
+select is((select m.step_record_id from public.measurements m join public.variables v on v.id = m.variable_id
+            where m.run_id = pg_temp.id('901.run') and v.key = 'thickness' and m.superseded_by is null), null::uuid,
+  'and stays unlinked to any step');
 reset role;
 
 -- ===================== Records stay as sent; who reads them =====================

@@ -11,6 +11,7 @@ import {
   type Redaction,
   type ReleaseSnapshot,
   type ReleaseSnapshotV2,
+  type RunStepV2,
 } from '@fieldbook/domain';
 import type { JobHandler } from '../runner.js';
 import { loadSnapshot } from './release.js';
@@ -199,6 +200,8 @@ export async function loadSnapshotV2(
 
   // Batch sheets (decision 0006): the current charges of the included runs and the recipes.
   const batch = await loadBatch(db, includedIds, codeById, usedVersionIds, versionNumber);
+  // Steps as recorded (ADR 0009), on the server's clock.
+  const steps = await loadSteps(db, includedIds, codeById);
   // Redactions required at the data rights review, applied before the input is pinned.
   const redactions = (
     await rows(
@@ -217,6 +220,7 @@ export async function loadSnapshotV2(
 
   const snapshot: ReleaseSnapshotV2 = {
     batch,
+    ...(steps.length ? { steps } : {}),
     release: {
       version: String(release.version),
       kind: release.release_kind as 'synthetic_demo' | 'commercial',
@@ -264,6 +268,46 @@ export async function loadSnapshotV2(
     attachments,
   };
   return applyRedactions(snapshot, redactions);
+}
+
+/** The steps recorded on the included runs, times moved to the server's clock (ADR 0009). */
+export async function loadSteps(
+  db: SupabaseClient,
+  includedIds: string[],
+  codeById: Map<string, string>,
+): Promise<RunStepV2[]> {
+  if (!includedIds.length) return [];
+  const recs = await rows(
+    db
+      .from('run_step_records')
+      .select(
+        'run_id, started_at, ended_at, device_offset_ms, note, process_steps ( step_number, title, timed, planned_seconds )',
+      )
+      .in('run_id', includedIds),
+    'step records',
+  );
+  const onServer = (v: unknown, offset: number) =>
+    v ? new Date(Date.parse(String(v)) - offset).toISOString() : null;
+  return recs.map((r) => {
+    const st = r.process_steps as {
+      step_number: number;
+      title: string;
+      timed: boolean;
+      planned_seconds: number | null;
+    } | null;
+    const offset = Number(r.device_offset_ms ?? 0);
+    return {
+      runCode: codeById.get(String(r.run_id)) ?? '',
+      step: Number(st?.step_number ?? 0),
+      title: String(st?.title ?? ''),
+      timed: Boolean(st?.timed),
+      plannedSeconds: st?.planned_seconds ?? null,
+      startedAt: onServer(r.started_at, offset),
+      endedAt: onServer(r.ended_at, offset),
+      deviceOffsetMs: offset,
+      note: String(r.note ?? ''),
+    };
+  });
 }
 
 export async function loadBatch(
@@ -318,7 +362,9 @@ export async function loadBatch(
       rows(
         db
           .from('process_steps')
-          .select('step_number, instruction, approved_equipment ( name, model )')
+          .select(
+            'step_number, instruction, title, timed, planned_seconds, variable_keys, approved_equipment ( name, model )',
+          )
           .eq('protocol_version_id', vid),
         'steps',
       ),
@@ -348,10 +394,21 @@ export async function loadBatch(
       })),
       steps: steps.map((x) => {
         const e = x.approved_equipment as { name: string; model: string } | null;
+        const keys = (x.variable_keys as string[] | null) ?? [];
+        const plain = !x.title && !x.timed && x.planned_seconds === null && keys.length === 0;
         return {
           n: Number(x.step_number),
           instruction: String(x.instruction),
           equipment: e ? [e.name, e.model].filter(Boolean).join(' ') : null,
+          // Timing and fields only where a step has them, so earlier inputs stay byte-identical.
+          ...(plain
+            ? {}
+            : {
+                title: String(x.title ?? ''),
+                timed: Boolean(x.timed),
+                plannedSeconds: x.planned_seconds === null ? null : Number(x.planned_seconds),
+                fields: [...keys].sort(),
+              }),
         };
       }),
     });
