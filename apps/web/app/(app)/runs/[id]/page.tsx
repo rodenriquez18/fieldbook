@@ -137,7 +137,9 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
       .order('name'),
     supabase
       .from('instrument_files')
-      .select('id, file_name, status, status_detail, equipment_id, created_at, equipment ( name )')
+      .select(
+        'id, file_name, status, status_detail, equipment_id, created_at, clock_offset_s, equipment ( name )',
+      )
       .eq('run_id', id)
       .order('created_at', { ascending: false }),
     supabase
@@ -688,6 +690,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
               series={(series ?? []) as SeriesRow[]}
               canMap={canMap}
               numericVariables={numericVariables ?? []}
+              canSetClock={canRecord && run.quality_status !== 'verified'}
             />
             {canRecord && (run.stage === 'committed' || run.stage === 'produced') && (
               <InstrumentUpload runId={run.id} instruments={instruments} />

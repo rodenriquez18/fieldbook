@@ -1,10 +1,10 @@
 import { getFormatter, getTranslations } from 'next-intl/server';
 import { ActionForm } from '@/components/design/action-form';
-import { Hidden, Select } from '@/components/design/inputs';
+import { Hidden, Select, TextInput } from '@/components/design/inputs';
 import { Badge } from '@/components/ui/badge';
 import { Measure } from '@/components/ui/measure';
 import { type Tone } from '@/lib/status';
-import { saveInstrumentMapping } from '@/lib/work/instrument-actions';
+import { saveInstrumentMapping, setInstrumentClockOffset } from '@/lib/work/instrument-actions';
 
 export interface InstrumentFileRow {
   id: string;
@@ -13,6 +13,7 @@ export interface InstrumentFileRow {
   status_detail: string;
   equipment_id: string;
   created_at: string;
+  clock_offset_s: number;
   equipment: { name: string } | null;
 }
 
@@ -66,6 +67,7 @@ export async function InstrumentFiles({
   series,
   canMap,
   numericVariables,
+  canSetClock = false,
 }: {
   runId: string;
   programId: string;
@@ -73,6 +75,8 @@ export async function InstrumentFiles({
   series: readonly SeriesRow[];
   canMap: boolean;
   numericVariables: readonly { key: string; name: string }[];
+  /** The company may note the logger's clock offset until the run is verified (ADR 0009). */
+  canSetClock?: boolean;
 }) {
   const t = await getTranslations('Work.instruments');
   const format = await getFormatter();
@@ -100,6 +104,30 @@ export async function InstrumentFiles({
               </span>
               <Badge tone={STATUS_TONE[f.status]}>{t(`status.${f.status}`)}</Badge>
             </div>
+            {f.status === 'parsed' && (
+              <p className="text-dense text-ink-muted" data-testid={`clock-${f.id}`}>
+                {Number(f.clock_offset_s) === 0
+                  ? t('clockInStep')
+                  : t('clockOffset', { seconds: Number(f.clock_offset_s) })}
+              </p>
+            )}
+            {f.status === 'parsed' && canSetClock && (
+              <details className="text-dense">
+                <summary className="cursor-pointer text-accent">
+                  {t('clockSet', { name: f.file_name })}
+                </summary>
+                <ActionForm action={setInstrumentClockOffset} submitLabel={t('clockSave')}>
+                  <Hidden values={{ fileId: f.id, runId }} />
+                  <TextInput
+                    label={t('clockSeconds', { name: f.file_name })}
+                    name="seconds"
+                    inputMode="decimal"
+                    defaultValue={String(f.clock_offset_s)}
+                    help={t('clockHelp')}
+                  />
+                </ActionForm>
+              </details>
+            )}
             {(f.status === 'failed' || f.status === 'needs_mapping') && f.status_detail && (
               <p className="text-dense text-ink-muted">{f.status_detail}</p>
             )}

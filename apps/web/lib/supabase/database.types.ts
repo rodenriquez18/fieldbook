@@ -3045,6 +3045,7 @@ export type Database = {
       instrument_files: {
         Row: {
           byte_size: number;
+          clock_offset_s: number;
           created_at: string;
           equipment_id: string;
           file_name: string;
@@ -3064,6 +3065,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           byte_size: number;
+          clock_offset_s?: number;
           created_at?: string;
           equipment_id: string;
           file_name: string;
@@ -3082,6 +3084,7 @@ export type Database = {
         };
         Update: {
           byte_size?: number;
+          clock_offset_s?: number;
           created_at?: string;
           equipment_id?: string;
           file_name?: string;
@@ -7656,6 +7659,10 @@ export type Database = {
         };
         Returns: undefined;
       };
+      set_instrument_clock_offset: {
+        Args: { p_file: string; p_seconds: number };
+        Returns: undefined;
+      };
       set_location_consent: {
         Args: { p_assignment: string; p_consent: boolean };
         Returns: undefined;
@@ -7730,6 +7737,22 @@ export type Database = {
         Returns: {
           group_key: string;
           samples: number;
+        }[];
+      };
+      step_sensor_summary: {
+        Args: { p_run: string };
+        Returns: {
+          max_value: number;
+          mean_value: number;
+          min_value: number;
+          reading_count: number;
+          seconds_from_end: number;
+          step_number: number;
+          step_title: string;
+          unit: string;
+          value_at_end: number;
+          variable_key: string;
+          variable_name: string;
         }[];
       };
       sub_sample: {

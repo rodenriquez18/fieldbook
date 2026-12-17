@@ -12,6 +12,7 @@ import {
   type ReleaseSnapshot,
   type ReleaseSnapshotV2,
   type RunStepV2,
+  type StepSensorV2,
 } from '@fieldbook/domain';
 import type { JobHandler } from '../runner.js';
 import { loadSnapshot } from './release.js';
@@ -203,8 +204,9 @@ export async function loadSnapshotV2(
 
   // Batch sheets (decision 0006): the current charges of the included runs and the recipes.
   const batch = await loadBatch(db, includedIds, codeById, usedVersionIds, versionNumber);
-  // Steps as recorded (ADR 0009), on the server's clock.
+  // Steps as recorded (ADR 0009), on the server's clock, and logger readings at each step.
   const steps = await loadSteps(db, includedIds, codeById);
+  const stepSensors = steps.length ? await loadStepSensors(db, includedIds, codeById) : [];
   // Redactions required at the data rights review, applied before the input is pinned.
   const redactions = (
     await rows(
@@ -224,6 +226,7 @@ export async function loadSnapshotV2(
   const snapshot: ReleaseSnapshotV2 = {
     batch,
     ...(steps.length ? { steps } : {}),
+    ...(stepSensors.length ? { stepSensors } : {}),
     release: {
       version: String(release.version),
       kind: release.release_kind as 'synthetic_demo' | 'commercial',
@@ -271,6 +274,33 @@ export async function loadSnapshotV2(
     attachments,
   };
   return applyRedactions(snapshot, redactions);
+}
+
+/** Logger readings during each recorded step of the included runs (ADR 0009). */
+export async function loadStepSensors(
+  db: SupabaseClient,
+  includedIds: string[],
+  codeById: Map<string, string>,
+): Promise<StepSensorV2[]> {
+  const out: StepSensorV2[] = [];
+  for (const id of includedIds) {
+    const { data, error } = await db.rpc('step_sensor_summary', { p_run: id });
+    if (error) throw new Error(`step sensors: ${error.message}`);
+    for (const x of (data ?? []) as Record<string, unknown>[])
+      out.push({
+        runCode: codeById.get(id) ?? '',
+        step: Number(x.step_number),
+        variableKey: String(x.variable_key),
+        unit: x.unit === null ? null : String(x.unit),
+        readings: Number(x.reading_count),
+        min: x.min_value === null ? null : String(x.min_value),
+        max: x.max_value === null ? null : String(x.max_value),
+        mean: x.mean_value === null ? null : String(x.mean_value),
+        atEnd: x.value_at_end === null ? null : String(x.value_at_end),
+        secondsFromEnd: x.seconds_from_end === null ? null : String(x.seconds_from_end),
+      });
+  }
+  return out;
 }
 
 /** The steps recorded on the included runs, times moved to the server's clock (ADR 0009). */

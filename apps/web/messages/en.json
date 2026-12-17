@@ -1039,7 +1039,13 @@
       "target": "Target",
       "outside": "Time outside tolerance",
       "excursion": "Excursion",
-      "notCalibrated": "Instrument not calibrated"
+      "notCalibrated": "Instrument not calibrated",
+      "clockInStep": "Logger clock: in step with the run (no offset noted).",
+      "clockOffset": "Logger clock: {seconds, number} s off (positive: ahead). Readings are lined up with the run’s steps.",
+      "clockSet": "Logger clock was off? ({name})",
+      "clockSeconds": "Seconds the logger was off ({name})",
+      "clockHelp": "At the equipment check, compare the logger with the phone. Positive if the logger was ahead, negative if behind.",
+      "clockSave": "Save offset"
     },
     "batch": {
       "chargesTitle": "Batch sheet: ingredients charged",
@@ -1166,7 +1172,15 @@
       "inSync": "In step",
       "ahead": "{time} ahead (corrected)",
       "behind": "{time} behind (corrected)",
-      "help": "Times are on the server’s clock: each device’s own time, corrected by the gap it reported when the step was sent."
+      "help": "Times are on the server’s clock: each device’s own time, corrected by the gap it reported when the step was sent.",
+      "sensorsTitle": "Sensors at each step",
+      "sensor": "Sensor",
+      "during": "During the step",
+      "atEnd": "At the end of the step",
+      "range": "{count, plural, one {# reading} other {# readings}}: {min} to {max} {unit} (mean {mean})",
+      "at": "{value} {unit} ({gap} s away)",
+      "noReadings": "No readings",
+      "sensorsHelp": "Logger readings on the run’s clock, after the logger’s noted offset. For a judgment call, the end of the step is the moment of the call."
     }
   },
   "Design": {

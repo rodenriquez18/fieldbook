@@ -143,6 +143,10 @@ export function applyRedactions(
     (x) => !removeVar.has(x.variableKey) && !codeVar.has(x.variableKey),
   );
   const attachments = removeVar.size + codeVar.size > 0 ? [] : s.attachments;
+  // Readings at each step are part of the series: removed or coded fields drop them too.
+  const stepSensors = s.stepSensors?.filter(
+    (x) => !removeVar.has(x.variableKey) && !codeVar.has(x.variableKey),
+  );
 
   let batch = s.batch;
   if (batch && removeIng.size + codeIng.size > 0) {
@@ -184,6 +188,7 @@ export function applyRedactions(
     observations,
     instrumentSeries,
     attachments,
+    ...(stepSensors ? { stepSensors } : {}),
     ...(batch ? { batch } : {}),
   };
 }
