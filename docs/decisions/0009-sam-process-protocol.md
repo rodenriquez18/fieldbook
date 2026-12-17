@@ -40,6 +40,20 @@ Changes that needed no business decision, in build order:
   person, for a step that lists that field.
 - A device clock more than a day off is refused ("set it to automatic time").
 
+## Built since (Dec 17)
+
+4. **Releases** (#162): `run_steps.csv` and `step_values.csv` (role `judgment` among them), steps
+   with timing in `batch_recipes.json`; a corrected step value keeps its step and moment.
+5. **Tests per sample kind** (#163): a check-in can be for one sample kind (or every kind, as
+   before); "when" in days, weeks or months (a month is 365/12 days: 3 months is day 91, 24 months
+   day 730); kind names unique per version; copies link by name; warning `sample_kind_untested`.
+6. **Required equipment** (#164): a step can require its Tenkara-approved equipment; a company
+   commits only when its register holds that model; warning `site_lacks_equipment`.
+7. **Wet granulation template**: Sam's example as a program template (25 fields, base and four
+   corners, 11 ingredients, 15 steps, 6 sample kinds, storage tests to 24 months). Her estimates stay
+   labelled as estimates; a program made from it is a draft needing the usual approval. Units added:
+   kg/kg, g/min, kN, kp, mEq.
+
 ## Still open (need Rod or Sam)
 
 Run order and amendments, operator and expert predictions, outside lab accounts, voice notes and

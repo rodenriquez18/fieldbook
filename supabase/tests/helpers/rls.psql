@@ -146,7 +146,8 @@ begin
   delete from public.expert_profiles;
   delete from public.guideline_acks;
   delete from public.guidelines;
-  delete from public.program_templates;
+  -- Templates shipped by migrations (no creator) stay, like the units and approved lists.
+  delete from public.program_templates where created_by is not null;
   delete from public.model_predictions;
   delete from public.observation_templates;
   delete from public.sample_groups;
