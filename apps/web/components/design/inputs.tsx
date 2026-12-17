@@ -31,7 +31,9 @@ function Wrap({
   children: ReactNode;
 }) {
   return (
-    <div className={cn('flex flex-col gap-1', className)}>
+    // min-w-0: a field never widens its grid column (a long option or value can't push the form,
+    // and the page, wider than a phone's screen).
+    <div className={cn('flex min-w-0 flex-col gap-1', className)}>
       <label htmlFor={id} className="text-dense font-medium text-ink">
         {label}
       </label>
@@ -81,7 +83,11 @@ export function Select({
       <select
         id={id}
         aria-describedby={help ? `${id}-help` : undefined}
-        className={cn(control, props.multiple ? 'h-24 py-1' : 'h-12 lg:h-11')}
+        className={cn(
+          control,
+          'w-full max-w-full min-w-0 truncate',
+          props.multiple ? 'h-24 py-1' : 'h-12 lg:h-11',
+        )}
         {...props}
       >
         {options.map((o) => (
