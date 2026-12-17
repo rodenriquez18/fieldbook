@@ -50,7 +50,7 @@ export default async function ApprovalPage({ params }: { params: Promise<{ id: s
       .eq('protocol_version_id', id),
     supabase
       .from('observation_templates')
-      .select('day_offset, window_days, late_limit_days, variable_keys')
+      .select('day_offset, window_days, late_limit_days, variable_keys, sample_groups ( name )')
       .eq('protocol_version_id', id)
       .order('day_offset'),
     supabase.rpc('design_warnings', { p_version: id }),
@@ -107,7 +107,10 @@ export default async function ApprovalPage({ params }: { params: Promise<{ id: s
           <h2 className="text-title font-semibold">{d('steps.schedule')}</h2>
           <p className="text-body">
             {(tmpls.data ?? [])
-              .map((o) => `${d('day', { day: o.day_offset })} (${o.variable_keys.join(', ')})`)
+              .map(
+                (o) =>
+                  `${o.sample_groups ? `${o.sample_groups.name}: ` : ''}${d('day', { day: o.day_offset })} (${o.variable_keys.join(', ')})`,
+              )
               .join(' · ')}
           </p>
           <p className="text-body">

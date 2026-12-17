@@ -51,7 +51,9 @@ export default async function PreviewPage({ params }: { params: Promise<{ id: st
         .limit(1),
       supabase
         .from('observation_templates')
-        .select('day_offset, variable_keys, photo_required, video_required, label_in_photo')
+        .select(
+          'id, day_offset, variable_keys, photo_required, video_required, label_in_photo, sample_groups ( name )',
+        )
         .eq('protocol_version_id', version.id)
         .order('day_offset'),
       supabase
@@ -134,16 +136,21 @@ export default async function PreviewPage({ params }: { params: Promise<{ id: st
         </section>
         {(tmpls ?? []).map((o) => (
           <section
-            key={o.day_offset}
-            aria-label={t('day', { day: o.day_offset })}
+            key={o.id}
+            aria-label={
+              o.sample_groups
+                ? `${t('day', { day: o.day_offset })} · ${o.sample_groups.name}`
+                : t('day', { day: o.day_offset })
+            }
             className="flex w-[390px] max-w-full flex-col gap-3 rounded-lg border-4 border-ink p-4"
           >
             <h2 className="text-title font-semibold">
               {t('previewObservation', { day: o.day_offset })}
             </h2>
+            {o.sample_groups && <p className="text-dense text-ink-muted">{o.sample_groups.name}</p>}
             <ObservationForm
               userId={`preview-${user.id}`}
-              observationId={`preview-${o.day_offset}`}
+              observationId={`preview-${o.id}`}
               runId={program.id}
               sampleId={program.id}
               scanMethod="camera"

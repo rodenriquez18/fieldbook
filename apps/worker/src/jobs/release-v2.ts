@@ -140,6 +140,9 @@ export async function loadSnapshotV2(
         lateLimitDays: Number(t.late_limit_days),
         variableKeys: (t.variable_keys as string[]).slice().sort(),
         photoRequired: Boolean(t.photo_required),
+        ...(t.sample_group_id
+          ? { sampleGroup: String(groups.find((g) => g.id === t.sample_group_id)?.name ?? '') }
+          : {}),
       })),
     });
   }
