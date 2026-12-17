@@ -1099,7 +1099,8 @@
       "stepTimed": "Timed in the app",
       "stepPlanned": "planned {time}",
       "stepRecords": "{count, plural, one {records # value} other {records # values}}",
-      "requiresEquipment": "Requires this approved equipment: {name}"
+      "requiresEquipment": "Requires this approved equipment: {name}",
+      "coaRequired": "Choose a received lot whose supplier certificate is on file."
     },
     "equipmentWarnings": {
       "title": "Check the machine limits",
@@ -1487,7 +1488,9 @@
       "planned": "planned {time}",
       "records": "Records: {fields}",
       "equipmentRequired": "Only sites with this approved equipment can run the program",
-      "requiresEquipment": "Requires approved equipment at every site: {name}"
+      "requiresEquipment": "Requires approved equipment at every site: {name}",
+      "coaRequired": "Every lot needs its supplier certificate on file",
+      "coaRequiredTag": "Supplier certificate required for every lot"
     },
     "video": "video",
     "labelInPhoto": "label in photo"

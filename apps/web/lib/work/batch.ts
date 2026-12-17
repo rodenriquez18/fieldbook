@@ -11,6 +11,8 @@ export interface BatchIngredient {
   readonly formulaQuantity: number;
   readonly tolerancePct: number | null;
   readonly specification: string;
+  /** Every lot charged needs its supplier certificate on file (ADR 0009). */
+  readonly coaRequired?: boolean;
 }
 
 /** A received lot the company can charge (conforming, or non-conforming and resolved by Tenkara). */
@@ -43,7 +45,7 @@ export async function loadIngredients(
 ): Promise<BatchIngredient[]> {
   const { data } = await supabase
     .from('formula_ingredients')
-    .select('id, key, name, unit, quantity, tolerance_pct, specification')
+    .select('id, key, name, unit, quantity, tolerance_pct, specification, coa_required')
     .eq('protocol_version_id', versionId)
     .order('sort_order')
     .order('key');
@@ -55,6 +57,7 @@ export async function loadIngredients(
     formulaQuantity: formulaQuantity(formula, i.key, Number(i.quantity)),
     tolerancePct: i.tolerance_pct === null ? null : Number(i.tolerance_pct),
     specification: i.specification,
+    coaRequired: i.coa_required,
   }));
 }
 

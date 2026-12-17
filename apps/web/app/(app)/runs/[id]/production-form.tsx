@@ -229,6 +229,7 @@ export function ProductionForm({
                   </span>
                 </p>
                 {i.specification && <p className="text-dense text-ink-muted">{i.specification}</p>}
+                {i.coaRequired && <p className="text-dense text-ink-muted">{b('coaRequired')}</p>}
                 <Field
                   label={b('charged', { name: i.name, unit: i.unit })}
                   inputMode="decimal"

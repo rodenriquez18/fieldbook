@@ -701,6 +701,8 @@ export async function saveIngredient(fd: FormData): Promise<ActionResult> {
       tolerance_pct: tolerance,
       specification: text(fd, 'specification'),
       sort_order: num(fd, 'sort_order') ?? 0,
+      // Every lot charged must have its supplier certificate on file (ADR 0009).
+      coa_required: fd.get('coa_required') === 'on',
     })
     .select('id')
     .single();

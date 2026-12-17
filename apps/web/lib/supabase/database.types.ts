@@ -2712,6 +2712,7 @@ export type Database = {
       };
       formula_ingredients: {
         Row: {
+          coa_required: boolean;
           id: string;
           key: string;
           name: string;
@@ -2724,6 +2725,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          coa_required?: boolean;
           id?: string;
           key: string;
           name: string;
@@ -2735,6 +2737,7 @@ export type Database = {
           unit: string;
         };
         Update: {
+          coa_required?: boolean;
           id?: string;
           key?: string;
           name?: string;
