@@ -42,7 +42,7 @@ export async function BatchSheetDesigner({
     supabase
       .from('process_steps')
       .select(
-        'id, step_number, instruction, title, timed, planned_seconds, variable_keys, approved_equipment(name, model)',
+        'id, step_number, instruction, title, timed, planned_seconds, variable_keys, equipment_required, approved_equipment(name, model)',
       )
       .eq('protocol_version_id', versionId)
       .order('step_number'),
@@ -196,7 +196,7 @@ export async function BatchSheetDesigner({
                 )}
                 {s.approved_equipment && (
                   <span className="block text-dense text-ink-muted">
-                    {t('onEquipment', {
+                    {t(s.equipment_required ? 'requiresEquipment' : 'onEquipment', {
                       name: [s.approved_equipment.name, s.approved_equipment.model]
                         .filter(Boolean)
                         .join(' '),
@@ -244,6 +244,7 @@ export async function BatchSheetDesigner({
             />
             <TextInput label={t('plannedSeconds')} name="planned_seconds" inputMode="numeric" />
             <Check label={t('timed')} name="timed" />
+            <Check label={t('equipmentRequired')} name="equipment_required" />
           </div>
           <fieldset className="flex flex-col gap-1">
             <legend className="text-dense font-medium">{t('recordsFields')}</legend>
