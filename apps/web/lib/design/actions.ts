@@ -763,6 +763,8 @@ export async function saveProcessStep(fd: FormData): Promise<ActionResult> {
       timed: fd.get('timed') === 'on',
       planned_seconds: seconds,
       variable_keys: keys,
+      // Only sites whose register holds this approved model can run the program (ADR 0009).
+      equipment_required: Boolean(equipment) && fd.get('equipment_required') === 'on',
     })
     .select('id')
     .single();

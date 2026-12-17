@@ -4685,6 +4685,7 @@ export type Database = {
       process_steps: {
         Row: {
           approved_equipment_id: string | null;
+          equipment_required: boolean;
           id: string;
           instruction: string;
           planned_seconds: number | null;
@@ -4697,6 +4698,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           approved_equipment_id?: string | null;
+          equipment_required?: boolean;
           id?: string;
           instruction: string;
           planned_seconds?: number | null;
@@ -4708,6 +4710,7 @@ export type Database = {
         };
         Update: {
           approved_equipment_id?: string | null;
+          equipment_required?: boolean;
           id?: string;
           instruction?: string;
           planned_seconds?: number | null;

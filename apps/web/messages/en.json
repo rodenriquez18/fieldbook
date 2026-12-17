@@ -1092,7 +1092,8 @@
       "no": "No",
       "stepTimed": "Timed in the app",
       "stepPlanned": "planned {time}",
-      "stepRecords": "{count, plural, one {records # value} other {records # values}}"
+      "stepRecords": "{count, plural, one {records # value} other {records # values}}",
+      "requiresEquipment": "Requires this approved equipment: {name}"
     },
     "equipmentWarnings": {
       "title": "Check the machine limits",
@@ -1359,7 +1360,8 @@
       "variables_move_together": "Variables that always move together",
       "unobserved_outcome": "Unobserved outcome",
       "judgment_without_moment": "Judgment call without its moment",
-      "sample_kind_untested": "Sample kind never tested"
+      "sample_kind_untested": "Sample kind never tested",
+      "site_lacks_equipment": "Site lacks the required equipment"
     },
     "acknowledged": "Acknowledged: {reason}",
     "acknowledge": "Acknowledge",
@@ -1469,7 +1471,9 @@
       "judgmentTag": "judgment",
       "timedTag": "Timed",
       "planned": "planned {time}",
-      "records": "Records: {fields}"
+      "records": "Records: {fields}",
+      "equipmentRequired": "Only sites with this approved equipment can run the program",
+      "requiresEquipment": "Requires approved equipment at every site: {name}"
     },
     "video": "video",
     "labelInPhoto": "label in photo"
