@@ -37,6 +37,7 @@ import { respondFieldRequest } from '@/lib/manufacturers/actions';
 import { GuidelineFiles } from '@/components/work/guideline-files';
 import { GuidelineFileUpload } from '@/components/work/guideline-file-upload';
 import { createClient } from '@/lib/supabase/server';
+import { wholeMonths } from '@/lib/design/schedule';
 import { canDesign, datafieldRoles } from '@/lib/work/staff';
 
 const ROLES = ['independent', 'controlled', 'dependent', 'observed', 'judgment'] as const;
@@ -883,8 +884,15 @@ export default async function DesignPage({ params }: { params: Promise<{ id: str
                 className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-body"
               >
                 <span>
-                  {t('day', { day: o.day_offset })} ·{' '}
-                  {t('window', { window: o.window_days, late: o.late_limit_days })} ·{' '}
+                  <span className="font-medium">
+                    {o.sample_group_id
+                      ? ((groups.data ?? []).find((g) => g.id === o.sample_group_id)?.name ?? '')
+                      : t('obs.allKinds')}
+                  </span>{' '}
+                  · {t('day', { day: o.day_offset })}
+                  {wholeMonths(o.day_offset) !== null &&
+                    ` (${t('obs.months', { months: wholeMonths(o.day_offset) ?? 0 })})`}{' '}
+                  · {t('window', { window: o.window_days, late: o.late_limit_days })} ·{' '}
                   {o.variable_keys.join(', ')}
                   {o.photo_required ? ` · ${t('photo')}` : ''}
                   {o.label_in_photo ? ` · ${t('labelInPhoto')}` : ''}
@@ -907,7 +915,23 @@ export default async function DesignPage({ params }: { params: Promise<{ id: str
             <ActionForm action={saveObservationTemplate} submitLabel={t('addObservation')} reset>
               <Hidden values={hidden} />
               <div className="grid gap-3 md:grid-cols-4">
+                <Select
+                  label={t('obs.kind')}
+                  name="sample_group_id"
+                  options={[
+                    { value: '', label: t('obs.allKinds') },
+                    ...(groups.data ?? []).map((g) => ({ value: g.id, label: g.name })),
+                  ]}
+                />
                 <TextInput label={t('obs.day')} name="day_offset" inputMode="numeric" required />
+                <Select
+                  label={t('obs.unit')}
+                  name="offset_unit"
+                  options={(['days', 'weeks', 'months'] as const).map((u) => ({
+                    value: u,
+                    label: t(`obs.units.${u}`),
+                  }))}
+                />
                 <TextInput
                   label={t('obs.window')}
                   name="window_days"

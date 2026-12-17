@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import { toDays } from './schedule';
 import { requireActiveUser } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
 import type { ActionResult } from '@/lib/work/actions';
@@ -414,9 +415,15 @@ export async function saveSampleGroup(fd: FormData): Promise<ActionResult> {
 }
 
 export async function saveObservationTemplate(fd: FormData): Promise<ActionResult> {
-  const day = num(fd, 'day_offset');
-  if (day === null || !Number.isInteger(day) || day < 0)
-    return { ok: false, message: 'Day: a whole number, 0 or more.' };
+  const when = num(fd, 'day_offset');
+  const unit = z.enum(['days', 'weeks', 'months']).catch('days').parse(text(fd, 'offset_unit'));
+  if (when === null || !Number.isInteger(when) || when < 0)
+    return { ok: false, message: 'When: a whole number, 0 or more.' };
+  const day = toDays(when, unit);
+  if (day > 3660) return { ok: false, message: 'When: at most 10 years after production.' };
+  // Empty: every sample kind, as before; otherwise one kind's own check-in (ADR 0009).
+  const kind = text(fd, 'sample_group_id');
+  if (kind && !uuid.safeParse(kind).success) return invalid();
   const { error } = await (
     await loose()
   )
@@ -424,6 +431,7 @@ export async function saveObservationTemplate(fd: FormData): Promise<ActionResul
     .insert({
       protocol_version_id: text(fd, 'versionId'),
       day_offset: day,
+      sample_group_id: kind || null,
       window_days: num(fd, 'window_days') ?? 1,
       late_limit_days: num(fd, 'late_limit_days') ?? 2,
       variable_keys: fd.getAll('variable_keys').map(String),

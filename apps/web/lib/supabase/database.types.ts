@@ -4138,6 +4138,7 @@ export type Database = {
           optional: boolean;
           photo_required: boolean;
           protocol_version_id: string;
+          sample_group_id: string | null;
           variable_keys: string[];
           video_required: boolean;
           window_days: number;
@@ -4151,6 +4152,7 @@ export type Database = {
           optional?: boolean;
           photo_required?: boolean;
           protocol_version_id: string;
+          sample_group_id?: string | null;
           variable_keys?: string[];
           video_required?: boolean;
           window_days?: number;
@@ -4163,6 +4165,7 @@ export type Database = {
           optional?: boolean;
           photo_required?: boolean;
           protocol_version_id?: string;
+          sample_group_id?: string | null;
           variable_keys?: string[];
           video_required?: boolean;
           window_days?: number;
@@ -4173,6 +4176,13 @@ export type Database = {
             columns: ['protocol_version_id'];
             isOneToOne: false;
             referencedRelation: 'protocol_versions';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'observation_templates_sample_group_id_fkey';
+            columns: ['sample_group_id'];
+            isOneToOne: false;
+            referencedRelation: 'sample_groups';
             referencedColumns: ['id'];
           },
         ];

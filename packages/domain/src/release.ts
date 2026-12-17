@@ -64,6 +64,8 @@ export interface ReleaseSnapshot {
       readonly lateLimitDays: number;
       readonly variableKeys: readonly string[];
       readonly photoRequired: boolean;
+      /** The sample kind a check-in is for (ADR 0009); absent when it is for every kind. */
+      readonly sampleGroup?: string;
     }[];
   };
   /** Every run of the program, included or not, with the reason (spec: release items). */

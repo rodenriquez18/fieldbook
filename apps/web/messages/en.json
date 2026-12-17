@@ -1315,14 +1315,23 @@
     "optional": "optional",
     "addObservation": "Add an observation",
     "obs": {
-      "day": "Days after production",
+      "day": "When (after production)",
       "window": "Window ± days",
       "late": "Late limit (days)",
       "photo": "Photo required",
       "optional": "Optional",
       "measured": "Measured at this observation",
       "video": "Video required (up to 60 seconds)",
-      "label": "Sample's QR label must be in the photo"
+      "label": "Sample's QR label must be in the photo",
+      "kind": "Sample kind",
+      "allKinds": "Every sample kind",
+      "unit": "Unit",
+      "units": {
+        "days": "Days",
+        "weeks": "Weeks",
+        "months": "Months"
+      },
+      "months": "{months, plural, one {# month} other {# months}}"
     },
     "acceptanceCriteria": "Acceptance criteria",
     "safetyStop": "Safety stop conditions",
@@ -1349,7 +1358,8 @@
       "no_control": "No control condition",
       "variables_move_together": "Variables that always move together",
       "unobserved_outcome": "Unobserved outcome",
-      "judgment_without_moment": "Judgment call without its moment"
+      "judgment_without_moment": "Judgment call without its moment",
+      "sample_kind_untested": "Sample kind never tested"
     },
     "acknowledged": "Acknowledged: {reason}",
     "acknowledge": "Acknowledge",

@@ -160,9 +160,9 @@ test('a designer builds, an expert approves, and the design is published and ver
   await page.getByLabel('Group name').fill('Panel');
   await page.getByRole('button', { name: 'Add a sample group' }).click();
   await expect(page.getByText(/^Panel · 1 per run/)).toBeVisible();
-  await page.getByLabel('Days after production').fill('0');
+  await page.getByLabel('When (after production)').fill('0');
   await page.getByRole('button', { name: 'Add an observation' }).click();
-  await expect(page.getByText(/^Day 0 · window/)).toBeVisible();
+  await expect(page.getByText(/Every sample kind · Day 0 · window/)).toBeVisible();
 
   // Step 8: QA-033 warning shown; publishing blocked until acknowledged.
   await expect(page.getByText('Site confounded with treatment')).toBeVisible();

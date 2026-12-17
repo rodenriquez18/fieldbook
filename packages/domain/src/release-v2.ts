@@ -472,7 +472,12 @@ export async function buildReleaseV2(s: ReleaseSnapshotV2): Promise<BuiltRelease
         variables: [...p.variables].sort(byKeys((v) => v.key)),
         design_conditions: [...p.conditions].sort(byKeys((c) => c.code)),
         sample_groups: [...p.sampleGroups].sort(byKeys((g) => g.name)),
-        observation_schedule: [...p.observationTemplates].sort(byKeys((t) => t.dayOffset)),
+        observation_schedule: [...p.observationTemplates].sort(
+          byKeys(
+            (t) => t.dayOffset,
+            (t) => t.sampleGroup ?? '',
+          ),
+        ),
       })),
     }),
   );
