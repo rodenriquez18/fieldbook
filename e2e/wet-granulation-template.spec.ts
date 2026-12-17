@@ -18,6 +18,13 @@ test('a designer starts a program from the wet granulation template', async ({ b
   const designer = await createMember(['program_designer'], 'datafield');
   const page = await (await browser.newContext()).newPage();
   await signInAs(page, designer.email, '/programs');
+  // The template's long name never makes the page wider than a phone (regression: the select grew
+  // to its longest option and pushed the form off-screen).
+  await page.setViewportSize({ width: 375, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  );
+  await page.setViewportSize({ width: 1280, height: 900 });
   await page.getByLabel('Program name').fill('Chewable antacid (synthetic e2e)');
   await page.getByLabel('Program type').selectOption('synthetic');
   await page
