@@ -35,7 +35,7 @@ export async function BatchSheetDesigner({
   const [ingredients, steps, equipment] = await Promise.all([
     supabase
       .from('formula_ingredients')
-      .select('id, key, name, unit, quantity, tolerance_pct, specification')
+      .select('id, key, name, unit, quantity, tolerance_pct, specification, coa_required')
       .eq('protocol_version_id', versionId)
       .order('sort_order')
       .order('key'),
@@ -93,6 +93,9 @@ export async function BatchSheetDesigner({
                     <span className="font-mono text-ink-muted">{i.key}</span>
                     {i.specification && (
                       <span className="block text-ink-muted">{i.specification}</span>
+                    )}
+                    {i.coa_required && (
+                      <span className="block text-ink-muted">{t('coaRequiredTag')}</span>
                     )}
                   </td>
                   <td className="px-3 py-2 tabular-nums">
@@ -158,6 +161,7 @@ export async function BatchSheetDesigner({
               help={t('toleranceHelp')}
             />
             <TextInput label={t('specification')} name="specification" />
+            <Check label={t('coaRequired')} name="coa_required" />
           </div>
         </ActionForm>
       )}
