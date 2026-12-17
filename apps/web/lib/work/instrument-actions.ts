@@ -124,3 +124,23 @@ export async function saveInstrumentMapping(fd: FormData): Promise<ActionResult<
   revalidatePath(`/runs/${runId}`);
   return r;
 }
+
+/**
+ * How far the logger's clock was off (logger minus true time, in seconds), noted at the equipment
+ * check (ADR 0009). Readings stay as uploaded; the offset lines them up with the run's steps.
+ */
+export async function setInstrumentClockOffset(fd: FormData): Promise<ActionResult> {
+  const fileId = String(fd.get('fileId') ?? '');
+  const runId = String(fd.get('runId') ?? '');
+  const raw = String(fd.get('seconds') ?? '')
+    .trim()
+    .replace(',', '.');
+  const seconds = Number(raw);
+  if (!uuid.safeParse(fileId).success || !uuid.safeParse(runId).success)
+    return { ok: false, message: 'Something went wrong. Reload the page.' };
+  if (raw === '' || !Number.isFinite(seconds) || Math.abs(seconds) > 86400)
+    return { ok: false, message: 'Seconds: a number, positive if the logger was ahead.' };
+  const r = await rpc<null>('set_instrument_clock_offset', { p_file: fileId, p_seconds: seconds });
+  revalidatePath(`/runs/${runId}`);
+  return r.ok ? { ok: true, data: undefined } : r;
+}

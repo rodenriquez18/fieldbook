@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { applyRedactions } from './redaction.js';
 import { buildRelease, type ReleaseSnapshot } from './release.js';
 import {
   buildReleaseV2,
@@ -361,6 +362,45 @@ describe('release generator v2', () => {
     expect(values).toContain('2026-12-01T08:04:00.000Z');
     expect(await read(withSteps, 'README.md')).toContain('run_steps.csv');
     expect(await read(withSteps, 'data_dictionary.md')).toContain('## Steps and judgment calls');
+  });
+
+  it('sensor readings at each step: written with the instrument series, dropped with it or by redaction', async () => {
+    const [first] = fixture.runs;
+    if (!first) throw new Error('fixture has runs');
+    const sensor = {
+      runCode: first.code,
+      step: 7,
+      variableKey: 'cure_temperature',
+      unit: '°C',
+      readings: 12,
+      min: '24.5',
+      max: '26.1',
+      mean: '25.2',
+      atEnd: '26',
+      secondsFromEnd: '0.4',
+    };
+    const withSensors: ReleaseSnapshotV2 = {
+      ...fixture,
+      stepSensors: [sensor, { ...sensor, runCode: 'R009' }],
+    };
+    const csv = await read(withSensors, 'step_sensors.csv');
+    expect(csv.trim().split('\n')).toHaveLength(2);
+    expect(csv).toContain(`${first.code},7,cure_temperature,°C,12,24.5,26.1,25.2,26,0.4,`);
+    expect(await read(withSensors, 'README.md')).toContain('step_sensors.csv');
+    const lean = await buildReleaseV2({
+      ...withSensors,
+      release: { ...withSensors.release, leftOut: ['instrument_series'] },
+    });
+    expect(lean.files.some((f) => f.path === 'step_sensors.csv')).toBe(false);
+    const redacted = applyRedactions(withSensors, [
+      {
+        target: 'variable',
+        key: 'cure_temperature',
+        action: 'code',
+        reason: 'Confidential setting',
+      },
+    ]);
+    expect(redacted.stepSensors).toEqual([]);
   });
 
   it('without steps nothing changes: same manifest as before steps existed (QA-036)', async () => {

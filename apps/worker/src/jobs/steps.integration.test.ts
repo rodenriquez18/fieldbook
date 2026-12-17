@@ -7,7 +7,7 @@
 import { randomBytes } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { describe, expect, it } from 'vitest';
-import { loadBatch, loadSteps } from './release-v2.js';
+import { loadBatch, loadStepSensors, loadSteps } from './release-v2.js';
 
 const url = process.env.SUPABASE_URL;
 const key = process.env.SUPABASE_SECRET_KEY;
@@ -137,6 +137,92 @@ describe('release steps against Supabase', () => {
       },
     ]);
     expect(await loadSteps(db, [], new Map())).toEqual([]);
+
+    // A temperature logger, one reading every 15 s from 08:00:00 to 08:03:00 on the run's clock.
+    const variable = await one(
+      db
+        .from('variables')
+        .insert({
+          protocol_version_id: version.id,
+          key: 'bowl_temp',
+          name: 'Bowl temperature',
+          role: 'observed',
+          data_type: 'number',
+          unit: '°C',
+          stage: 'production',
+        })
+        .select('id')
+        .single(),
+    );
+    const org = await one(
+      db
+        .from('organizations')
+        .insert({ kind: 'manufacturer', code: `MFR-S${tag.toUpperCase()}`, name: `Steps ${tag}` })
+        .select('id')
+        .single(),
+    );
+    const logger = await one(
+      db.from('equipment').insert({ organization_id: org.id, name: 'Probe' }).select('id').single(),
+    );
+    const file = await one(
+      db
+        .from('instrument_files')
+        .insert({
+          run_id: run.id,
+          equipment_id: logger.id,
+          storage_path: `x/${tag}.csv`,
+          file_name: 'probe.csv',
+          mime_type: 'text/csv',
+          byte_size: 10,
+          sha256: '0'.repeat(64),
+          request_id: crypto.randomUUID(),
+          status: 'parsed',
+          received_at: new Date().toISOString(),
+          parsed_at: new Date().toISOString(),
+        })
+        .select('id')
+        .single(),
+    );
+    const series = await one(
+      db
+        .from('measurement_series')
+        .insert({
+          run_id: run.id,
+          variable_id: variable.id,
+          instrument_file_id: file.id,
+          unit: '°C',
+          reading_count: 13,
+          started_at: '2026-12-01T08:00:00Z',
+          ended_at: '2026-12-01T08:03:00Z',
+          min_value: 20,
+          max_value: 32,
+          mean_value: 26,
+        })
+        .select('id')
+        .single(),
+    );
+    const { error: readingsError } = await db.from('readings').insert(
+      Array.from({ length: 13 }, (_, i) => ({
+        series_id: series.id,
+        read_at: new Date(Date.parse('2026-12-01T08:00:00Z') + i * 15000).toISOString(),
+        value: 20 + i,
+      })),
+    );
+    if (readingsError) throw readingsError;
+    expect(await loadStepSensors(db, [run.id], new Map([[run.id, 'R001']]))).toEqual([
+      {
+        runCode: 'R001',
+        step: 1,
+        variableKey: 'bowl_temp',
+        unit: '°C',
+        readings: 9,
+        min: '20',
+        max: '28',
+        mean: '24',
+        atEnd: '28',
+        secondsFromEnd: '5',
+      },
+    ]);
 
     // A charge makes the recipe part of the batch; the timed step carries its timing and fields,
     // the plain one stays as before.

@@ -62,6 +62,21 @@ export interface BatchRecipeV2 {
   }[];
 }
 
+/** A logger's readings during one recorded step, on the run's clock (ADR 0009). */
+export interface StepSensorV2 {
+  readonly runCode: string;
+  readonly step: number;
+  readonly variableKey: string;
+  readonly unit: string | null;
+  readonly readings: number;
+  readonly min: string | null;
+  readonly max: string | null;
+  readonly mean: string | null;
+  /** The reading nearest the step's end (a judgment call's moment), within 5 minutes. */
+  readonly atEnd: string | null;
+  readonly secondsFromEnd: string | null;
+}
+
 /** One step as recorded on one run (ADR 0009), times on the server's clock. */
 export interface RunStepV2 {
   readonly runCode: string;
@@ -157,6 +172,8 @@ export interface ReleaseSnapshotV2 {
    * stay byte-identical (QA-036); files are written only when an included run recorded steps.
    */
   readonly steps?: readonly RunStepV2[];
+  /** Logger readings at each step (ADR 0009); part of the instrument series. Absent in older inputs. */
+  readonly stepSensors?: readonly StepSensorV2[];
   /** Instrument exports as uploaded (checked for identifiers before release, QA-049). */
   readonly attachments: readonly {
     readonly runCode: string;
@@ -417,6 +434,11 @@ export async function buildReleaseV2(s: ReleaseSnapshotV2): Promise<BuiltRelease
         ? [
             '- `run_steps.csv`: each timed or recording step of a run: start, finish and duration on one clock',
             '- `step_values.csv`: the values recorded at a step, judgment calls among them, with the moment',
+          ]
+        : []),
+      ...(has('instrument_series') && (s.stepSensors ?? []).some((x) => included.has(x.runCode))
+        ? [
+            '- `step_sensors.csv`: logger readings during each step and at its end (a judgment call’s moment)',
           ]
         : []),
       ...(has('instrument_series')
@@ -744,6 +766,50 @@ export async function buildReleaseV2(s: ReleaseSnapshotV2): Promise<BuiltRelease
       ),
     );
   }
+
+  const stepSensors = has('instrument_series')
+    ? (s.stepSensors ?? [])
+        .filter((x) => included.has(x.runCode))
+        .sort(
+          byKeys(
+            (x) => x.runCode,
+            (x) => x.step,
+            (x) => x.variableKey,
+          ),
+        )
+    : [];
+  if (stepSensors.length)
+    text(
+      'step_sensors.csv',
+      toCsv(
+        [
+          'run',
+          'step',
+          'variable',
+          'unit',
+          'readings',
+          'min',
+          'max',
+          'mean',
+          'at_end',
+          'seconds_from_end',
+          'synthetic',
+        ],
+        stepSensors.map((x): Cell[] => [
+          x.runCode,
+          x.step,
+          x.variableKey,
+          x.unit,
+          x.readings,
+          x.min,
+          x.max,
+          x.mean,
+          x.atEnd,
+          x.secondsFromEnd,
+          synthetic,
+        ]),
+      ),
+    );
 
   if (has('instrument_series'))
     text(

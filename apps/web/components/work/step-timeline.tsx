@@ -11,7 +11,7 @@ export async function StepTimeline({ runId, versionId }: { runId: string; versio
   const t = await getTranslations('Work.stepTimeline');
   const format = await getFormatter();
   const supabase = await createClient();
-  const [{ data: steps }, { data: records }] = await Promise.all([
+  const [{ data: steps }, { data: records }, { data: sensors }] = await Promise.all([
     supabase
       .from('process_steps')
       .select('id, step_number, title, timed, planned_seconds, variable_keys')
@@ -21,6 +21,8 @@ export async function StepTimeline({ runId, versionId }: { runId: string; versio
       .from('run_step_records')
       .select('step_id, started_at, ended_at, device_offset_ms, note')
       .eq('run_id', runId),
+    // Logger readings during each step and at its end (ADR 0009).
+    supabase.rpc('step_sensor_summary', { p_run: runId }),
   ]);
   const recorded = (steps ?? [])
     .map((s) => ({ s, r: (records ?? []).find((x) => x.step_id === s.id) }))
@@ -89,6 +91,54 @@ export async function StepTimeline({ runId, versionId }: { runId: string; versio
         </table>
       </div>
       <p className="text-dense text-ink-muted">{t('help')}</p>
+      {(sensors ?? []).length > 0 && (
+        <>
+          <h3 className="text-body font-semibold">{t('sensorsTitle')}</h3>
+          <div className="overflow-x-auto rounded-md border border-rule bg-surface">
+            <table className="w-full text-dense" aria-label={t('sensorsTitle')}>
+              <thead className="bg-surface-sunken text-left">
+                <tr>
+                  <th className="px-3 py-2">{t('step')}</th>
+                  <th className="px-3 py-2">{t('sensor')}</th>
+                  <th className="px-3 py-2">{t('during')}</th>
+                  <th className="px-3 py-2">{t('atEnd')}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-rule">
+                {(sensors ?? []).map((x) => (
+                  <tr key={`${x.step_number}:${x.variable_key}`}>
+                    <td className="px-3 py-2">
+                      {stepLabel({ step_number: x.step_number, title: x.step_title })}
+                    </td>
+                    <td className="px-3 py-2">{x.variable_name}</td>
+                    <td className="px-3 py-2 tabular-nums">
+                      {x.reading_count > 0
+                        ? t('range', {
+                            count: x.reading_count,
+                            min: String(x.min_value),
+                            max: String(x.max_value),
+                            mean: String(x.mean_value),
+                            unit: x.unit ?? '',
+                          })
+                        : t('noReadings')}
+                    </td>
+                    <td className="px-3 py-2 tabular-nums">
+                      {x.value_at_end === null
+                        ? t('noReadings')
+                        : t('at', {
+                            value: String(x.value_at_end),
+                            unit: x.unit ?? '',
+                            gap: String(Math.round(Number(x.seconds_from_end ?? 0) * 10) / 10),
+                          })}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-dense text-ink-muted">{t('sensorsHelp')}</p>
+        </>
+      )}
     </section>
   );
 }
