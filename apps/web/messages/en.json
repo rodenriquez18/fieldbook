@@ -1100,7 +1100,9 @@
       "stepPlanned": "planned {time}",
       "stepRecords": "{count, plural, one {records # value} other {records # values}}",
       "requiresEquipment": "Requires this approved equipment: {name}",
-      "coaRequired": "Choose a received lot whose supplier certificate is on file."
+      "coaRequired": "Choose a received lot whose supplier certificate is on file.",
+      "stepPhoto": "photo in the app",
+      "stepVideo": "short video in the app"
     },
     "equipmentWarnings": {
       "title": "Check the machine limits",
@@ -1160,7 +1162,16 @@
       "save": "Save step {step}",
       "sending": "Sending…",
       "done": "Recorded at {time}",
-      "doneTimed": "Done: {start} to {end} ({took})"
+      "doneTimed": "Done: {start} to {end} ({took})",
+      "photoFirst": "Take and send the photo for this step first.",
+      "videoFirst": "Record and send the short video for this step first.",
+      "mediaTitle": "Photo and video for {step}",
+      "addPhoto": "Send this photo",
+      "addVideo": "Send this video",
+      "photoAdded": "Photo sent. It is attached when you save the step.",
+      "videoAdded": "Video sent. It is attached when you save the step.",
+      "uploadFailed": "The upload didn’t finish. Check the connection and try again.",
+      "media": "{photos, plural, =0 {No photos} one {# photo} other {# photos}}, {videos, plural, =0 {no videos} one {# video} other {# videos}}"
     },
     "stepTimeline": {
       "title": "Steps as recorded",
@@ -1181,7 +1192,8 @@
       "range": "{count, plural, one {# reading} other {# readings}}: {min} to {max} {unit} (mean {mean})",
       "at": "{value} {unit} ({gap} s away)",
       "noReadings": "No readings",
-      "sensorsHelp": "Logger readings on the run’s clock, after the logger’s noted offset. For a judgment call, the end of the step is the moment of the call."
+      "sensorsHelp": "Logger readings on the run’s clock, after the logger’s noted offset. For a judgment call, the end of the step is the moment of the call.",
+      "media": "{photos, plural, =0 {No photos} one {# photo} other {# photos}}, {videos, plural, =0 {no videos} one {# video} other {# videos}}"
     }
   },
   "Design": {
@@ -1490,7 +1502,11 @@
       "equipmentRequired": "Only sites with this approved equipment can run the program",
       "requiresEquipment": "Requires approved equipment at every site: {name}",
       "coaRequired": "Every lot needs its supplier certificate on file",
-      "coaRequiredTag": "Supplier certificate required for every lot"
+      "coaRequiredTag": "Supplier certificate required for every lot",
+      "photoRequired": "Photo at this step (e.g. the scale, the label)",
+      "videoRequired": "Short video at this step",
+      "photoTag": "Photo",
+      "videoTag": "Video"
     },
     "video": "video",
     "labelInPhoto": "label in photo"

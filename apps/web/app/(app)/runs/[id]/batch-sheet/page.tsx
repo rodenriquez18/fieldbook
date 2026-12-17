@@ -53,7 +53,7 @@ export default async function BatchSheetPage({ params }: { params: Promise<{ id:
     supabase
       .from('process_steps')
       .select(
-        'id, step_number, instruction, title, timed, planned_seconds, variable_keys, equipment_required, approved_equipment ( name, model )',
+        'id, step_number, instruction, title, timed, planned_seconds, variable_keys, equipment_required, photo_required, video_required, approved_equipment ( name, model )',
       )
       .eq('protocol_version_id', run.protocol_version_id)
       .order('step_number'),
@@ -275,10 +275,16 @@ export default async function BatchSheetPage({ params }: { params: Promise<{ id:
                   <span>
                     {st.title && <span className="font-semibold">{st.title}: </span>}
                     {st.instruction}
-                    {(st.timed || st.planned_seconds !== null || st.variable_keys.length > 0) && (
+                    {(st.timed ||
+                      st.planned_seconds !== null ||
+                      st.variable_keys.length > 0 ||
+                      st.photo_required ||
+                      st.video_required) && (
                       <span className="block text-dense text-ink-muted">
                         {[
                           st.timed ? t('stepTimed') : null,
+                          st.photo_required ? t('stepPhoto') : null,
+                          st.video_required ? t('stepVideo') : null,
                           st.planned_seconds !== null
                             ? t('stepPlanned', { time: formatDuration(st.planned_seconds) })
                             : null,

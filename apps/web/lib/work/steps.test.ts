@@ -26,5 +26,7 @@ describe('timed steps (ADR 0009)', () => {
     expect(stepNeedsRecord({ timed: true, variable_keys: [] })).toBe(true);
     expect(stepNeedsRecord({ timed: false, variable_keys: ['squeeze_done'] })).toBe(true);
     expect(stepNeedsRecord({ timed: false, variable_keys: [] })).toBe(false);
+    expect(stepNeedsRecord({ timed: false, variable_keys: [], photo_required: true })).toBe(true);
+    expect(stepNeedsRecord({ timed: false, variable_keys: [], video_required: true })).toBe(true);
   });
 });

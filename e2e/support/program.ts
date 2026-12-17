@@ -61,6 +61,8 @@ export async function copyProgram000(
       variable_keys?: string[];
       approved_equipment_id?: string;
       equipment_required?: boolean;
+      photo_required?: boolean;
+      video_required?: boolean;
     }[];
   } = {},
 ): Promise<SliceProgram> {
@@ -162,6 +164,8 @@ export async function copyProgram000(
             variable_keys: st.variable_keys ?? [],
             approved_equipment_id: st.approved_equipment_id ?? null,
             equipment_required: st.equipment_required ?? false,
+            photo_required: st.photo_required ?? false,
+            video_required: st.video_required ?? false,
           })),
         )
         .select('id'),

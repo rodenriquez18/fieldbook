@@ -14,6 +14,10 @@ import {
   type FormVariable,
 } from '@/components/work/field-input';
 import { recordRunStep } from '@/lib/work/actions';
+import { Camera } from '@/components/work/camera';
+import { VideoRecorder } from '@/components/work/video-recorder';
+import type { OutboxPhoto, OutboxVideo } from '@/lib/work/outbox';
+import { uploadPhotoNow, uploadVideoNow } from '@/lib/work/upload-now';
 import { useDraft } from '@/lib/work/drafts';
 import { elapsedSeconds, formatDuration, stepLabel, stepNeedsRecord } from '@/lib/work/steps';
 
@@ -25,6 +29,9 @@ export interface RunStep {
   readonly timed: boolean;
   readonly planned_seconds: number | null;
   readonly variable_keys: readonly string[];
+  /** A photo and/or a short video is taken at this step (ADR 0009). */
+  readonly photo_required?: boolean;
+  readonly video_required?: boolean;
 }
 
 export interface RunStepRecord {
@@ -33,6 +40,9 @@ export interface RunStepRecord {
   readonly ended_at: string | null;
   readonly device_offset_ms: number;
   readonly note: string;
+  /** Photos and videos attached to the step. */
+  readonly photos?: number;
+  readonly videos?: number;
 }
 
 /**
@@ -48,6 +58,8 @@ export function RunSteps({
   variables,
   userId,
   preview = false,
+  photoProtocol = '',
+  withLocation = false,
 }: {
   runId: string;
   steps: readonly RunStep[];
@@ -55,6 +67,8 @@ export function RunSteps({
   variables: readonly FormVariable[];
   userId?: string;
   preview?: boolean;
+  photoProtocol?: string;
+  withLocation?: boolean;
 }) {
   const t = useTranslations('Work.steps');
   const done = new Map(records.map((r) => [r.step_id, r]));
@@ -90,6 +104,8 @@ export function RunSteps({
                 userId={userId}
                 preview={preview}
                 current={next?.id === s.id}
+                photoProtocol={photoProtocol}
+                withLocation={withLocation}
               />
             ) : null}
           </li>
@@ -119,6 +135,11 @@ function RecordedStep({ step, record }: { step: RunStep; record: RunStepRecord }
             took: took === null ? '' : formatDuration(took),
           })
         : t('done', { time: time(record.ended_at ?? record.started_at) })}
+      {(record.photos ?? 0) + (record.videos ?? 0) > 0 && (
+        <span className="block text-ink-muted">
+          {t('media', { photos: record.photos ?? 0, videos: record.videos ?? 0 })}
+        </span>
+      )}
       {record.note && <span className="block text-ink-muted">{record.note}</span>}
     </p>
   );
@@ -129,6 +150,8 @@ interface StepDraft {
   endedAt: string | null;
   drafts: Record<string, Draft>;
   note: string;
+  /** Photos and videos already sent from this step, attached when it is saved. */
+  media?: { id: string; kind: 'photo' | 'video' }[];
 }
 
 function StepForm({
@@ -138,6 +161,8 @@ function StepForm({
   userId,
   preview,
   current,
+  photoProtocol,
+  withLocation,
 }: {
   runId: string;
   step: RunStep;
@@ -145,6 +170,8 @@ function StepForm({
   userId?: string | undefined;
   preview: boolean;
   current: boolean;
+  photoProtocol: string;
+  withLocation: boolean;
 }) {
   const t = useTranslations('Work.steps');
   const f = useTranslations('Work.fields');
@@ -179,6 +206,11 @@ function StepForm({
     }
     if (step.timed && (!state.startedAt || !state.endedAt))
       nextErrors._time = t('startFinishFirst');
+    const media = state.media ?? [];
+    if (step.photo_required && !media.some((m) => m.kind === 'photo'))
+      nextErrors._media = t('photoFirst');
+    else if (step.video_required && !media.some((m) => m.kind === 'video'))
+      nextErrors._media = t('videoFirst');
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
     const deviceNow = new Date().toISOString();
@@ -193,6 +225,7 @@ function StepForm({
         deviceNow,
         values: payload,
         note: state.note.trim(),
+        evidence: media.map((m) => m.id),
       });
       if (r.ok) {
         await draft.clear();
@@ -255,6 +288,22 @@ function StepForm({
           )}
         </div>
       )}
+      {(step.photo_required || step.video_required) && (
+        <StepMedia
+          runId={runId}
+          step={step}
+          media={state.media ?? []}
+          onAdd={(m) => setState({ ...state, media: [...(state.media ?? []), m] })}
+          preview={preview}
+          photoProtocol={photoProtocol}
+          withLocation={withLocation}
+        />
+      )}
+      {errors._media && (
+        <p role="alert" className="text-dense text-bad">
+          {errors._media}
+        </p>
+      )}
       {errors._time && (
         <p role="alert" className="text-dense text-bad">
           {errors._time}
@@ -286,5 +335,107 @@ function StepForm({
         {pending ? t('sending') : t('save', { step: stepLabel(step) })}
       </Button>
     </form>
+  );
+}
+
+/**
+ * The step's photo (the scale at weighing, the ingredient label) and short video (the hand squeeze
+ * call), sent as soon as they are taken; they attach to the step when it is saved (ADR 0009).
+ */
+function StepMedia({
+  runId,
+  step,
+  media,
+  onAdd,
+  preview,
+  photoProtocol,
+  withLocation,
+}: {
+  runId: string;
+  step: RunStep;
+  media: readonly { id: string; kind: 'photo' | 'video' }[];
+  onAdd: (m: { id: string; kind: 'photo' | 'video' }) => void;
+  preview: boolean;
+  photoProtocol: string;
+  withLocation: boolean;
+}) {
+  const t = useTranslations('Work.steps');
+  const [photo, setPhoto] = useState<OutboxPhoto | null>(null);
+  const [video, setVideo] = useState<OutboxVideo | null>(null);
+  const [cameraKey, setCameraKey] = useState(0);
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [pending, start] = useTransition();
+  const photos = media.filter((m) => m.kind === 'photo').length;
+  const videos = media.filter((m) => m.kind === 'video').length;
+  const send = (kind: 'photo' | 'video') =>
+    start(async () => {
+      setMessage(null);
+      const r =
+        kind === 'photo' && photo
+          ? await uploadPhotoNow(photo, { runId, sampleId: null, observationId: null })
+          : kind === 'video' && video
+            ? await uploadVideoNow(video, { runId })
+            : null;
+      if (!r) return;
+      if (!r.ok) {
+        setMessage({ ok: false, text: r.message === 'upload' ? t('uploadFailed') : r.message });
+        return;
+      }
+      onAdd({ id: r.evidenceId, kind });
+      setMessage({ ok: true, text: kind === 'photo' ? t('photoAdded') : t('videoAdded') });
+      if (kind === 'photo') setPhoto(null);
+      else setVideo(null);
+      setCameraKey((k) => k + 1);
+    });
+  return (
+    <fieldset className="flex flex-col gap-3 rounded-sm border border-rule p-3">
+      <legend className="px-1 text-dense font-medium">
+        {t('mediaTitle', { step: stepLabel(step) })}
+      </legend>
+      {step.photo_required && (
+        <div className="flex flex-col gap-2">
+          <Camera
+            key={`p${cameraKey}`}
+            onPhoto={setPhoto}
+            protocol={photoProtocol}
+            withLocation={withLocation}
+          />
+          <Button
+            type="button"
+            variant="secondary"
+            className="self-start"
+            disabled={preview || pending || !photo}
+            onClick={() => send('photo')}
+          >
+            {t('addPhoto')}
+          </Button>
+        </div>
+      )}
+      {step.video_required && (
+        <div className="flex flex-col gap-2">
+          <VideoRecorder key={`v${cameraKey}`} onVideo={setVideo} />
+          <Button
+            type="button"
+            variant="secondary"
+            className="self-start"
+            disabled={preview || pending || !video}
+            onClick={() => send('video')}
+          >
+            {t('addVideo')}
+          </Button>
+        </div>
+      )}
+      <p className="text-dense text-ink-muted" data-testid={`step-media-${step.step_number}`}>
+        {t('media', { photos, videos })}
+      </p>
+      {message && (
+        <p
+          role={message.ok ? 'status' : 'alert'}
+          className={message.ok ? 'text-dense text-ok' : 'text-dense text-bad'}
+        >
+          {message.text}
+        </p>
+      )}
+    </fieldset>
   );
 }

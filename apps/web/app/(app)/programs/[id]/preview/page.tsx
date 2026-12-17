@@ -73,7 +73,9 @@ export default async function PreviewPage({ params }: { params: Promise<{ id: st
     loadIngredients(supabase, version.id, condition?.formula),
     supabase
       .from('process_steps')
-      .select('id, step_number, title, instruction, timed, planned_seconds, variable_keys')
+      .select(
+        'id, step_number, title, instruction, timed, planned_seconds, variable_keys, photo_required, video_required',
+      )
       .eq('protocol_version_id', version.id)
       .order('step_number'),
   ]);

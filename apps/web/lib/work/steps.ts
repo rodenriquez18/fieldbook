@@ -30,6 +30,13 @@ export function stepLabel(step: { step_number: number; title: string }): string 
 export function stepNeedsRecord(step: {
   timed: boolean;
   variable_keys: readonly string[];
+  photo_required?: boolean;
+  video_required?: boolean;
 }): boolean {
-  return step.timed || step.variable_keys.length > 0;
+  return (
+    step.timed ||
+    step.variable_keys.length > 0 ||
+    Boolean(step.photo_required) ||
+    Boolean(step.video_required)
+  );
 }

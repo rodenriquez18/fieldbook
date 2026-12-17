@@ -42,7 +42,7 @@ export async function BatchSheetDesigner({
     supabase
       .from('process_steps')
       .select(
-        'id, step_number, instruction, title, timed, planned_seconds, variable_keys, equipment_required, approved_equipment(name, model)',
+        'id, step_number, instruction, title, timed, planned_seconds, variable_keys, equipment_required, photo_required, video_required, approved_equipment(name, model)',
       )
       .eq('protocol_version_id', versionId)
       .order('step_number'),
@@ -177,10 +177,15 @@ export async function BatchSheetDesigner({
                 <span className="font-semibold tabular-nums">{s.step_number}.</span>{' '}
                 {s.title && <span className="font-semibold">{s.title}: </span>}
                 {s.instruction}
-                {(s.timed || s.planned_seconds !== null) && (
+                {(s.timed ||
+                  s.planned_seconds !== null ||
+                  s.photo_required ||
+                  s.video_required) && (
                   <span className="block text-dense text-ink-muted">
                     {[
                       s.timed ? t('timedTag') : null,
+                      s.photo_required ? t('photoTag') : null,
+                      s.video_required ? t('videoTag') : null,
                       s.planned_seconds !== null
                         ? t('planned', { time: formatDuration(s.planned_seconds) })
                         : null,
@@ -249,6 +254,8 @@ export async function BatchSheetDesigner({
             <TextInput label={t('plannedSeconds')} name="planned_seconds" inputMode="numeric" />
             <Check label={t('timed')} name="timed" />
             <Check label={t('equipmentRequired')} name="equipment_required" />
+            <Check label={t('photoRequired')} name="photo_required" />
+            <Check label={t('videoRequired')} name="video_required" />
           </div>
           <fieldset className="flex flex-col gap-1">
             <legend className="text-dense font-medium">{t('recordsFields')}</legend>

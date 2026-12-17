@@ -172,6 +172,8 @@ export async function recordRunStep(input: {
   deviceNow: string;
   values: Record<string, { value: unknown; unit?: string; note?: string; equipment_id?: string }>;
   note?: string;
+  /** Photos and videos sent from the step (ADR 0009). */
+  evidence?: string[];
 }): Promise<ActionResult<string>> {
   const time = z.string().datetime({ offset: true });
   const parsed = z
@@ -184,6 +186,7 @@ export async function recordRunStep(input: {
       deviceNow: time,
       values,
       note: z.string().max(1000).optional(),
+      evidence: z.array(uuid).max(20).optional(),
     })
     .safeParse(input);
   if (!parsed.success) return invalid();
@@ -196,6 +199,7 @@ export async function recordRunStep(input: {
     p_values: parsed.data.values,
     p_device_now: parsed.data.deviceNow,
     p_note: parsed.data.note ?? '',
+    p_evidence: parsed.data.evidence ?? [],
   });
   revalidatePath(`/runs/${parsed.data.runId}`);
   return r;

@@ -11,7 +11,7 @@ grant select, insert on t to authenticated, anon, service_role;
 \ir ../helpers/slice.psql
 select pg_temp.staff_fixture();
 
-select plan(10);
+select plan(11);
 -- Shipped by its migration (the shared reset keeps templates without a creator).
 
 select pg_temp.act_as(pg_temp.id('df_designer'));
@@ -39,6 +39,11 @@ select results_eq($$ select title, variable_keys from public.process_steps
                       where protocol_version_id = pg_temp.id('v1') and step_number = 7 $$,
   $$ values ('Hand squeeze call', '{squeeze_done,squeeze_felt,squeeze_sure}'::text[]) $$,
   'the hand squeeze call is recorded at its own step');
+select results_eq($$ select title, photo_required, video_required from public.process_steps
+                      where protocol_version_id = pg_temp.id('v1') and (photo_required or video_required)
+                      order by step_number $$,
+  $$ values ('Log the materials', true, false), ('Weigh', true, false), ('Hand squeeze call', true, true) $$,
+  'the label and scale photos, and the photo and video at the hand squeeze call');
 select is((select count(*)::int from public.variables where protocol_version_id = pg_temp.id('v1') and role = 'judgment'), 4,
   'four judgment fields: the call, what was felt, how sure, and the taster''s rating');
 reset role;

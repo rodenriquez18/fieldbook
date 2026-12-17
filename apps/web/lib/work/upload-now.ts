@@ -1,7 +1,8 @@
 'use client';
 
 import { confirmEvidence, recordEvidenceLocation, startEvidenceUpload } from './actions';
-import type { OutboxPhoto } from './outbox';
+import type { OutboxPhoto, OutboxVideo } from './outbox';
+import { resumableUpload } from './tus';
 
 /**
  * Send one photo now (a connection is needed): register it, upload the original through the signed
@@ -40,6 +41,52 @@ export async function uploadPhotoNow(
   }).catch(() => null);
   if (!put || (!put.ok && !/exists|Duplicate/i.test(await put.text())))
     return { ok: false, message: 'upload' };
+  const confirmed = await confirmEvidence(started.data.evidenceId);
+  if (!confirmed.ok) return { ok: false, message: confirmed.message };
+  return { ok: true, evidenceId: started.data.evidenceId };
+}
+
+/**
+ * Send one short video now (a step's video, ADR 0009): register it, upload it in resumable pieces,
+ * confirm it arrived. Idempotent through the video's request id.
+ */
+export async function uploadVideoNow(
+  video: OutboxVideo,
+  target: { runId: string },
+  onProgress: (p: number) => void = () => {},
+): Promise<{ ok: true; evidenceId: string } | { ok: false; message: string }> {
+  const started = await startEvidenceUpload({
+    kind: 'video',
+    requestId: video.requestId,
+    runId: target.runId,
+    sampleId: null,
+    observationId: null,
+    mimeType: video.mimeType,
+    byteSize: video.blob.size,
+    sha256: video.sha256,
+    width: video.width,
+    height: video.height,
+    captureMethod: 'in_app',
+    quality: { duration_s: video.durationS },
+    overrideReason: null,
+    capturedAt: video.capturedAt,
+    captureSessionId: video.captureSessionId,
+    device: video.device,
+  });
+  if (!started.ok) return { ok: false, message: started.message };
+  try {
+    await resumableUpload({
+      signedUrl: started.data.signedUrl,
+      blob: video.blob,
+      mimeType: video.mimeType,
+      uploadUrl: undefined,
+      onUploadUrl: async () => {},
+      onProgress,
+      apiKey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+    });
+  } catch {
+    return { ok: false, message: 'upload' };
+  }
   const confirmed = await confirmEvidence(started.data.evidenceId);
   if (!confirmed.ok) return { ok: false, message: confirmed.message };
   return { ok: true, evidenceId: started.data.evidenceId };

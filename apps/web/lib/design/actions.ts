@@ -767,6 +767,8 @@ export async function saveProcessStep(fd: FormData): Promise<ActionResult> {
       variable_keys: keys,
       // Only sites whose register holds this approved model can run the program (ADR 0009).
       equipment_required: Boolean(equipment) && fd.get('equipment_required') === 'on',
+      photo_required: fd.get('photo_required') === 'on',
+      video_required: fd.get('video_required') === 'on',
     })
     .select('id')
     .single();
