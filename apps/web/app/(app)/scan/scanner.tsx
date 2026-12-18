@@ -12,7 +12,20 @@ import { scanSample } from '@/lib/work/actions';
  * Camera scanning with jsQR, and a typed fallback that is flagged for review (spec: Fallbacks).
  * A short explanation comes before the browser's permission prompt.
  */
-export function Scanner({ expected }: { expected?: { id: string; code: string } | null }) {
+export function Scanner({
+  expected,
+  onScan,
+  text,
+}: {
+  expected?: { id: string; code: string } | null;
+  /**
+   * What to do with a code instead of opening a sample (e.g. putting a machine on a run): returns an
+   * error message, or null when done.
+   */
+  onScan?: (code: string, method: 'camera' | 'typed') => Promise<string | null>;
+  /** Wording for scanning something other than a sample. */
+  text?: { explain: string; typeId: string; typeHelp: string; submit: string; placeholder: string };
+}) {
   const t = useTranslations('Work.scan');
   const router = useRouter();
   const video = useRef<HTMLVideoElement>(null);
@@ -29,6 +42,14 @@ export function Scanner({ expected }: { expected?: { id: string; code: string } 
     if (busy.current) return;
     busy.current = true;
     start(async () => {
+      if (onScan) {
+        const problem = await onScan(code, method);
+        setError(problem);
+        if (!problem) setTyped('');
+        // A short pause so one QR code in view isn't read again and again.
+        window.setTimeout(() => (busy.current = false), problem ? 0 : 2000);
+        return;
+      }
       const r = await scanSample(code, method, expected?.id ?? null);
       if (r.ok) {
         router.push(`/samples/${r.data.sampleId}?scan=${method}`);
@@ -100,7 +121,7 @@ export function Scanner({ expected }: { expected?: { id: string; code: string } 
       <section className="flex flex-col gap-3">
         {camera === 'off' && (
           <>
-            <p className="text-body text-ink-muted">{t('explain')}</p>
+            <p className="text-body text-ink-muted">{text?.explain ?? t('explain')}</p>
             <Button
               type="button"
               onClick={() => {
@@ -138,8 +159,8 @@ export function Scanner({ expected }: { expected?: { id: string; code: string } 
         }}
       >
         <Field
-          label={t('typeId')}
-          help={t('typeHelp')}
+          label={text?.typeId ?? t('typeId')}
+          help={text?.typeHelp ?? t('typeHelp')}
           value={typed}
           onChange={(e) => {
             setTyped(e.target.value.toUpperCase());
@@ -148,10 +169,10 @@ export function Scanner({ expected }: { expected?: { id: string; code: string } 
           autoCapitalize="characters"
           autoComplete="off"
           spellCheck={false}
-          placeholder="FB-000-R001-S01"
+          placeholder={text?.placeholder ?? 'FB-000-R001-S01'}
         />
         <Button type="submit" variant="secondary" disabled={pending || !typed.trim()}>
-          {pending ? t('opening') : t('openSample')}
+          {pending ? t('opening') : (text?.submit ?? t('openSample'))}
         </Button>
       </form>
       {error && (

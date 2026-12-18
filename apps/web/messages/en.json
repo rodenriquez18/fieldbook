@@ -1198,6 +1198,21 @@
       "noReadings": "No readings",
       "sensorsHelp": "Logger readings on the run’s clock, after the logger’s noted offset. For a judgment call, the end of the step is the moment of the call.",
       "media": "{photos, plural, =0 {No photos} one {# photo} other {# photos}}, {videos, plural, =0 {no videos} one {# video} other {# videos}}"
+    },
+    "runEquipment": {
+      "title": "Sensors and instruments on this run",
+      "help": "Scan the QR label on each logger, probe or instrument used for this run, Tenkara’s sensor kit included. The run keeps which device recorded it and whether it was calibrated.",
+      "none": "Nothing scanned onto this run yet.",
+      "tenkaraKit": "Tenkara kit",
+      "companyOwned": "Company equipment",
+      "scanned": "scanned {time}",
+      "typed": "code typed {time}",
+      "calibrated": "Calibrated",
+      "notCalibrated": "Not calibrated",
+      "explain": "Fieldbook uses the camera only to read the QR label on the machine. Your browser will ask for permission.",
+      "typeId": "Or type the machine’s code",
+      "typeHelp": "The code is printed under the QR label, like EQ-1A2B3C4D.",
+      "submit": "Put on this run"
     }
   },
   "Design": {
@@ -2398,7 +2413,9 @@
       "uploading": "Uploading…",
       "chooseFile": "Choose a file first.",
       "uploadFailed": "The upload didn't finish. Check the connection and try again."
-    }
+    },
+    "labelCode": "QR label: {code}",
+    "downloadLabel": "Download the QR label (PNG)"
   },
   "Compliance": {
     "title": "Compliance",

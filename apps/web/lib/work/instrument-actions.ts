@@ -144,3 +144,20 @@ export async function setInstrumentClockOffset(fd: FormData): Promise<ActionResu
   revalidatePath(`/runs/${runId}`);
   return r.ok ? { ok: true, data: undefined } : r;
 }
+
+/** Put a machine of the company's register (Tenkara's sensor kit included) on a run (ADR 0009). */
+export async function attachRunEquipment(input: {
+  runId: string;
+  code: string;
+  method: 'camera' | 'typed';
+}): Promise<ActionResult<string>> {
+  if (!uuid.safeParse(input.runId).success || !/^\s*eq-[0-9a-f]{8}\s*$/i.test(input.code))
+    return { ok: false, message: 'That is not an equipment code (EQ- and 8 characters).' };
+  const r = await rpc<string>('attach_run_equipment', {
+    p_run: input.runId,
+    p_code: input.code,
+    p_method: input.method,
+  });
+  revalidatePath(`/runs/${input.runId}`);
+  return r;
+}

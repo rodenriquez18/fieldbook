@@ -77,6 +77,20 @@ export interface StepSensorV2 {
   readonly secondsFromEnd: string | null;
 }
 
+/**
+ * A machine scanned onto a run (ADR 0009): the approved type and model, whose it is, and whether it
+ * was calibrated when it was put on the run. No company equipment names or serial numbers.
+ */
+export interface RunEquipmentV2 {
+  readonly runCode: string;
+  readonly equipmentType: string;
+  readonly model: string;
+  readonly owner: 'tenkara' | 'partner';
+  readonly calibrated: boolean;
+  readonly scanMethod: 'camera' | 'typed';
+  readonly attachedAt: string;
+}
+
 /** One step as recorded on one run (ADR 0009), times on the server's clock. */
 export interface RunStepV2 {
   readonly runCode: string;
@@ -174,6 +188,8 @@ export interface ReleaseSnapshotV2 {
   readonly steps?: readonly RunStepV2[];
   /** Logger readings at each step (ADR 0009); part of the instrument series. Absent in older inputs. */
   readonly stepSensors?: readonly StepSensorV2[];
+  /** Machines scanned onto each run (ADR 0009). Absent in older inputs, so they rebuild the same. */
+  readonly runEquipment?: readonly RunEquipmentV2[];
   /** Instrument exports as uploaded (checked for identifiers before release, QA-049). */
   readonly attachments: readonly {
     readonly runCode: string;
@@ -439,6 +455,11 @@ export async function buildReleaseV2(s: ReleaseSnapshotV2): Promise<BuiltRelease
       ...(has('instrument_series') && (s.stepSensors ?? []).some((x) => included.has(x.runCode))
         ? [
             '- `step_sensors.csv`: logger readings during each step and at its end (a judgment call’s moment)',
+          ]
+        : []),
+      ...((s.runEquipment ?? []).some((x) => included.has(x.runCode))
+        ? [
+            '- `run_equipment.csv`: the machines and sensors scanned onto each run, and whether each was calibrated',
           ]
         : []),
       ...(has('instrument_series')
@@ -806,6 +827,43 @@ export async function buildReleaseV2(s: ReleaseSnapshotV2): Promise<BuiltRelease
           x.mean,
           x.atEnd,
           x.secondsFromEnd,
+          synthetic,
+        ]),
+      ),
+    );
+
+  const runEquipment = (s.runEquipment ?? [])
+    .filter((x) => included.has(x.runCode))
+    .sort(
+      byKeys(
+        (x) => x.runCode,
+        (x) => x.attachedAt,
+        (x) => x.equipmentType,
+        (x) => x.model,
+      ),
+    );
+  if (runEquipment.length)
+    text(
+      'run_equipment.csv',
+      toCsv(
+        [
+          'run',
+          'equipment_type',
+          'model',
+          'owner',
+          'calibrated',
+          'scan_method',
+          'attached_at',
+          'synthetic',
+        ],
+        runEquipment.map((x): Cell[] => [
+          x.runCode,
+          x.equipmentType,
+          x.model,
+          x.owner,
+          x.calibrated,
+          x.scanMethod,
+          x.attachedAt,
           synthetic,
         ]),
       ),

@@ -62,6 +62,7 @@ begin
   -- Append-only and locked tables refuse deletes through their triggers; skip triggers here only.
   set local session_replication_role = replica;
   delete from public.run_step_evidence;
+  delete from public.run_equipment;
   delete from public.device_tests;
   delete from public.supervisor_holds;
   delete from public.release_redactions;
