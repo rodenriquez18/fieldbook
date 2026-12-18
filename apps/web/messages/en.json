@@ -1171,7 +1171,11 @@
       "photoAdded": "Photo sent. It is attached when you save the step.",
       "videoAdded": "Video sent. It is attached when you save the step.",
       "uploadFailed": "The upload didn’t finish. Check the connection and try again.",
-      "media": "{photos, plural, =0 {No photos} one {# photo} other {# photos}}, {videos, plural, =0 {no videos} one {# video} other {# videos}}"
+      "media": "{photos, plural, =0 {No photos} one {# photo} other {# photos}}, {videos, plural, =0 {no videos} one {# video} other {# videos}}",
+      "savedOnPhone": "Saved on this phone, not sent yet. It sends by itself when the phone is back online.",
+      "sendNow": "Send now",
+      "refused": "Not received: {reason}",
+      "discard": "Discard and record this step again"
     },
     "stepTimeline": {
       "title": "Steps as recorded",

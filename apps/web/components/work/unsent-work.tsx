@@ -1,9 +1,11 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { reportUnsentWork } from '@/lib/work/custody-actions';
 import { outbox } from '@/lib/work/outbox';
+import { flushSteps, stepQueue } from '@/lib/work/step-queue';
 
 const DEVICE_KEY = 'fieldbook-device-id';
 
@@ -25,11 +27,16 @@ export function deviceId(): string {
 export function UnsentWork({ userId }: { userId: string }) {
   const t = useTranslations('Work.unsent');
   const [count, setCount] = useState(0);
+  const router = useRouter();
   useEffect(() => {
     let stopped = false;
     const check = async () => {
       if (typeof indexedDB === 'undefined') return;
-      const items = await outbox.all(userId).catch(() => []);
+      // Steps saved on the phone are sent as soon as it is online (ADR 0009).
+      if (navigator.onLine && (await flushSteps(userId).catch(() => 0)) > 0) router.refresh();
+      const checkIns = await outbox.all(userId).catch(() => []);
+      const steps = await stepQueue.all(userId).catch(() => []);
+      const items = [...checkIns, ...steps];
       if (stopped) return;
       setCount(items.length);
       if (!navigator.onLine) return;
@@ -76,7 +83,7 @@ export function UnsentWork({ userId }: { userId: string }) {
       window.removeEventListener('online', check);
       window.removeEventListener('fieldbook-outbox', check);
     };
-  }, [userId]);
+  }, [userId, router]);
   if (count === 0) return null;
   return (
     <p

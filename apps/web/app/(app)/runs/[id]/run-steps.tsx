@@ -13,12 +13,12 @@ import {
   type Entry,
   type FormVariable,
 } from '@/components/work/field-input';
-import { recordRunStep } from '@/lib/work/actions';
 import { Camera } from '@/components/work/camera';
 import { VideoRecorder } from '@/components/work/video-recorder';
 import type { OutboxPhoto, OutboxVideo } from '@/lib/work/outbox';
 import { uploadPhotoNow, uploadVideoNow } from '@/lib/work/upload-now';
 import { useDraft } from '@/lib/work/drafts';
+import { sendStep, stepQueue, type QueuedStep } from '@/lib/work/step-queue';
 import { elapsedSeconds, formatDuration, stepLabel, stepNeedsRecord } from '@/lib/work/steps';
 
 export interface RunStep {
@@ -71,8 +71,25 @@ export function RunSteps({
   withLocation?: boolean;
 }) {
   const t = useTranslations('Work.steps');
+  const router = useRouter();
   const done = new Map(records.map((r) => [r.step_id, r]));
-  const next = steps.find((s) => stepNeedsRecord(s) && !done.has(s.id));
+  // Steps saved on this phone and not yet received: shown as such, sent when back online.
+  const [queued, setQueued] = useState<QueuedStep[]>([]);
+  useEffect(() => {
+    if (!userId || typeof indexedDB === 'undefined') return;
+    const read = () =>
+      void stepQueue
+        .all(userId)
+        .then((all) => setQueued(all.filter((q) => q.runId === runId)))
+        .catch(() => undefined);
+    read();
+    window.addEventListener('fieldbook-outbox', read);
+    return () => window.removeEventListener('fieldbook-outbox', read);
+  }, [userId, runId]);
+  const waiting = new Map(
+    queued.filter((q) => !done.has(q.stepId)).map((q) => [q.stepId, q] as const),
+  );
+  const next = steps.find((s) => stepNeedsRecord(s) && !done.has(s.id) && !waiting.has(s.id));
   return (
     <ol className="flex flex-col gap-3" aria-label={t('title')}>
       {steps.map((s) => {
@@ -95,6 +112,12 @@ export function RunSteps({
             )}
             {rec ? (
               <RecordedStep step={s} record={rec} />
+            ) : waiting.has(s.id) ? (
+              <WaitingStep
+                queued={waiting.get(s.id) as QueuedStep}
+                userId={userId ?? ''}
+                onSent={() => router.refresh()}
+              />
             ) : stepNeedsRecord(s) ? (
               <StepForm
                 key={s.id}
@@ -106,6 +129,7 @@ export function RunSteps({
                 current={next?.id === s.id}
                 photoProtocol={photoProtocol}
                 withLocation={withLocation}
+                onQueued={(q) => setQueued((all) => [...all, q])}
               />
             ) : null}
           </li>
@@ -163,6 +187,7 @@ function StepForm({
   current,
   photoProtocol,
   withLocation,
+  onQueued,
 }: {
   runId: string;
   step: RunStep;
@@ -172,6 +197,7 @@ function StepForm({
   current: boolean;
   photoProtocol: string;
   withLocation: boolean;
+  onQueued: (q: QueuedStep) => void;
 }) {
   const t = useTranslations('Work.steps');
   const f = useTranslations('Work.fields');
@@ -184,7 +210,6 @@ function StepForm({
     note: '',
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [serverError, setServerError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const [now, setNow] = useState(() => Date.now());
   // The start time survives a reload or a dropped connection until the step is sent.
@@ -215,22 +240,25 @@ function StepForm({
     if (Object.keys(nextErrors).length > 0) return;
     const deviceNow = new Date().toISOString();
     start(async () => {
-      const r = await recordRunStep({
+      const queued: QueuedStep = {
+        requestId,
         runId,
         stepId: step.id,
-        requestId,
         startedAt: step.timed ? state.startedAt : null,
         // An untimed step happens when it is recorded: that is the moment of the call.
         endedAt: step.timed ? state.endedAt : deviceNow,
-        deviceNow,
         values: payload,
         note: state.note.trim(),
         evidence: media.map((m) => m.id),
-      });
-      if (r.ok) {
-        await draft.clear();
-        router.refresh();
-      } else setServerError(r.message);
+        savedAt: deviceNow,
+      };
+      if (preview || !userId) return;
+      // Saved on the device first, so a lost connection loses nothing (ADR 0009).
+      await stepQueue.put(userId, queued);
+      await draft.clear();
+      const r = await sendStep(userId, queued);
+      if (r.ok) router.refresh();
+      else onQueued(queued);
     });
   }
 
@@ -326,11 +354,6 @@ function StepForm({
         onChange={(e) => setState({ ...state, note: e.target.value })}
         maxLength={1000}
       />
-      {serverError && (
-        <p role="alert" className="text-dense text-bad">
-          {serverError}
-        </p>
-      )}
       <Button type="submit" disabled={pending || preview}>
         {pending ? t('sending') : t('save', { step: stepLabel(step) })}
       </Button>
@@ -437,5 +460,56 @@ function StepMedia({
         </p>
       )}
     </fieldset>
+  );
+}
+
+/** A step saved on this phone but not received yet, or refused by the server (with its reason). */
+function WaitingStep({
+  queued,
+  userId,
+  onSent,
+}: {
+  queued: QueuedStep;
+  userId: string;
+  onSent: () => void;
+}) {
+  const t = useTranslations('Work.steps');
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string | null>(queued.lastError ?? null);
+  return (
+    <div className="flex flex-col gap-2" data-testid={`step-waiting-${queued.stepId}`}>
+      <p role="status" className="text-dense text-warn">
+        {error ? t('refused', { reason: error }) : t('savedOnPhone')}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {!error && (
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={pending}
+            onClick={() =>
+              start(async () => {
+                const r = await sendStep(userId, queued);
+                if (r.ok) onSent();
+                else if (!r.offline) setError(r.message);
+              })
+            }
+          >
+            {pending ? t('sending') : t('sendNow')}
+          </Button>
+        )}
+        {error && (
+          <Button
+            type="button"
+            variant="tertiary"
+            onClick={() =>
+              start(async () => void (await stepQueue.remove(userId, queued.requestId)))
+            }
+          >
+            {t('discard')}
+          </Button>
+        )}
+      </div>
+    </div>
   );
 }
