@@ -23,7 +23,7 @@ select pg_temp.accept(pg_temp.id('905.agreement'));
 select public.commit_run(pg_temp.id('905.run'));
 reset role;
 
-select plan(10);
+select plan(11);
 
 -- The production log, sent from a phone 90 s fast.
 select pg_temp.act_as(pg_temp.id('905.operator'));
@@ -87,6 +87,12 @@ select is((select production_device_offset_ms from public.runs where id = pg_tem
 select pg_temp.act_as(pg_temp.id('905.owner'));
 select is((select production_device_offset_ms from public.runs where id = pg_temp.id('905.run')), 90000,
   'the company reads the production log''s gap (column grant)');
+reset role;
+
+-- Regression: the worker (service role) still writes these tables; with no header, nothing changes.
+set local role service_role;
+select lives_ok($$ update public.runs set revision = revision where id = pg_temp.id('905.run') $$,
+  'the service role still updates a run (the trigger runs as its owner)');
 reset role;
 
 select * from finish();

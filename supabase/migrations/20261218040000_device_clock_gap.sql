@@ -49,6 +49,8 @@ comment on column public.runs.production_device_offset_ms is
 create function private.stamp_evidence_clock()
 returns trigger
 language plpgsql
+-- As the owner: the worker and service jobs write these tables too, and can't call private functions.
+security definer
 set search_path = ''
 as $$
 begin
@@ -68,6 +70,8 @@ create trigger evidence_device_clock before insert or update on public.evidence
 create function private.stamp_observation_clock()
 returns trigger
 language plpgsql
+-- As the owner: the worker and service jobs write these tables too, and can't call private functions.
+security definer
 set search_path = ''
 as $$
 begin
@@ -90,6 +94,8 @@ create trigger observations_device_clock before insert or update on public.obser
 create function private.stamp_production_clock()
 returns trigger
 language plpgsql
+-- As the owner: the worker and service jobs write these tables too, and can't call private functions.
+security definer
 set search_path = ''
 as $$
 begin
