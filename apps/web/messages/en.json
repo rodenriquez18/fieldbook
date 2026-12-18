@@ -1513,7 +1513,19 @@
       "videoTag": "Video"
     },
     "video": "video",
-    "labelInPhoto": "label in photo"
+    "labelInPhoto": "label in photo",
+    "catalog": {
+      "title": "Start from the parameter list",
+      "help": "Sam’s list of what a process plant can record: the same names, units and methods in every program, so datasets from different factories line up. Pick one to fill a new field; set its targets and limits after.",
+      "label": "Parameter",
+      "choose": "Choose a parameter",
+      "use": "Use this parameter",
+      "prefilled": "Filled from the parameter list: {name}. Check the role, type and unit, then add targets and limits.",
+      "process": {
+        "batch": "Batch",
+        "continuous": "Continuous"
+      }
+    }
   },
   "Approvals": {
     "title": "Approvals",

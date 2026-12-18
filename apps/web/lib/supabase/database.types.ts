@@ -4392,6 +4392,69 @@ export type Database = {
         };
         Relationships: [];
       };
+      parameter_catalog: {
+        Row: {
+          entered_by: string;
+          frequency: string;
+          id: string;
+          name: string;
+          process: string;
+          route: string;
+          section: string;
+          sort_order: number;
+          suggested_key: string;
+          suggested_role: Database['public']['Enums']['variable_role'];
+          suggested_stage: Database['public']['Enums']['record_stage'];
+          suggested_type: Database['public']['Enums']['variable_type'];
+          suggested_unit: string | null;
+          tool: string;
+          unit_text: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          entered_by?: string;
+          frequency?: string;
+          id?: string;
+          name: string;
+          process: string;
+          route?: string;
+          section: string;
+          sort_order: number;
+          suggested_key: string;
+          suggested_role: Database['public']['Enums']['variable_role'];
+          suggested_stage: Database['public']['Enums']['record_stage'];
+          suggested_type: Database['public']['Enums']['variable_type'];
+          suggested_unit?: string | null;
+          tool?: string;
+          unit_text?: string;
+        };
+        Update: {
+          entered_by?: string;
+          frequency?: string;
+          id?: string;
+          name?: string;
+          process?: string;
+          route?: string;
+          section?: string;
+          sort_order?: number;
+          suggested_key?: string;
+          suggested_role?: Database['public']['Enums']['variable_role'];
+          suggested_stage?: Database['public']['Enums']['record_stage'];
+          suggested_type?: Database['public']['Enums']['variable_type'];
+          suggested_unit?: string | null;
+          tool?: string;
+          unit_text?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'parameter_catalog_suggested_unit_fkey';
+            columns: ['suggested_unit'];
+            isOneToOne: false;
+            referencedRelation: 'units';
+            referencedColumns: ['code'];
+          },
+        ];
+      };
       payment_deductions: {
         Row: {
           amount_minor: number;

@@ -38,6 +38,7 @@ import { GuidelineFiles } from '@/components/work/guideline-files';
 import { GuidelineFileUpload } from '@/components/work/guideline-file-upload';
 import { createClient } from '@/lib/supabase/server';
 import { wholeMonths } from '@/lib/design/schedule';
+import { ParameterPicker, fromCatalog } from '@/components/design/parameter-picker';
 import { canDesign, datafieldRoles } from '@/lib/work/staff';
 
 const ROLES = ['independent', 'controlled', 'dependent', 'observed', 'judgment'] as const;
@@ -87,8 +88,15 @@ type Variable = {
 };
 
 /** The experiment designer (spec: Experiment designer, steps 1-8). */
-export default async function DesignPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function DesignPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ param?: string }>;
+}) {
   const { id } = await params;
+  const { param } = await searchParams;
   const user = await requireActiveUser();
   const designer = canDesign(datafieldRoles(user));
   const t = await getTranslations('Design');
@@ -195,6 +203,19 @@ export default async function DesignPage({ params }: { params: Promise<{ id: str
       x.stage === 'observation' && !['photo', 'video', 'instrument_file'].includes(x.data_type),
   );
   const openWarnings = (warnings.data ?? []).filter((w) => !w.acknowledged).length;
+  // A parameter picked from the shared list fills the "Add a field" form (ADR 0009).
+  const picked =
+    param && /^[0-9a-f-]{36}$/.test(param)
+      ? ((
+          await supabase
+            .from('parameter_catalog')
+            .select(
+              'id, name, suggested_key, tool, entered_by, unit_text, frequency, route, suggested_unit, suggested_type, suggested_stage, suggested_role',
+            )
+            .eq('id', param)
+            .maybeSingle()
+        ).data ?? null)
+      : null;
 
   const variableFields = (x?: Variable) => {
     const cfg = (x?.config ?? {}) as {
@@ -664,18 +685,28 @@ export default async function DesignPage({ params }: { params: Promise<{ id: str
               </tbody>
             </table>
           </div>
+          {editable && <ParameterPicker programId={id} chosen={picked?.id ?? null} />}
           {editable && (
-            <details className="rounded-md border border-rule bg-surface p-3">
+            <details
+              id="add-variable"
+              className="rounded-md border border-rule bg-surface p-3"
+              open={picked !== null}
+            >
               <summary className="cursor-pointer text-dense font-medium">
                 {t('addVariable')}
               </summary>
+              {picked && (
+                <p className="mt-2 text-dense text-ink-muted">
+                  {t('catalog.prefilled', { name: picked.name })}
+                </p>
+              )}
               <ActionForm
                 action={saveVariable}
                 submitLabel={t('addVariable')}
                 reset
                 className="mt-3"
               >
-                {variableFields()}
+                {variableFields(picked ? fromCatalog(picked, variables.length) : undefined)}
               </ActionForm>
             </details>
           )}
