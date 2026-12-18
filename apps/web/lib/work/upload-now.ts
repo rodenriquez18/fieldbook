@@ -15,6 +15,8 @@ export async function uploadPhotoNow(
   target: { runId: string; sampleId: string | null; observationId: string | null },
 ): Promise<{ ok: true; evidenceId: string } | { ok: false; message: string }> {
   const started = await startEvidenceUpload({
+    // The phone's clock as it sends (ADR 0009), not when the record was made.
+    deviceNow: new Date().toISOString(),
     requestId: photo.requestId,
     runId: target.runId,
     sampleId: target.sampleId,
@@ -56,6 +58,8 @@ export async function uploadVideoNow(
   onProgress: (p: number) => void = () => {},
 ): Promise<{ ok: true; evidenceId: string } | { ok: false; message: string }> {
   const started = await startEvidenceUpload({
+    // The phone's clock as it sends (ADR 0009), not when the record was made.
+    deviceNow: new Date().toISOString(),
     kind: 'video',
     requestId: video.requestId,
     runId: target.runId,

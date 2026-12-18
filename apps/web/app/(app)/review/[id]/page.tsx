@@ -22,6 +22,7 @@ import { requireActiveUser } from '@/lib/auth/session';
 import { OUTCOME_TONE, QUALITY_TONE } from '@/lib/status';
 import { createClient } from '@/lib/supabase/server';
 import { evidenceUrls } from '@/lib/work/evidence-urls';
+import { ClockGap } from '@/components/work/clock-gap';
 import { canDesign, canReview, canVerifyAsExpert, datafieldRoles } from '@/lib/work/staff';
 import { markProtocolBreaking, reviewProduction } from '@/lib/work/review-actions';
 
@@ -51,7 +52,7 @@ export default async function ReviewRunPage({ params }: { params: Promise<{ id: 
   const { data: run } = await supabase
     .from('runs')
     .select(
-      'id, code, stage, revision, program_id, protocol_version_id, quality_status, expert_status, outcome, proposed_outcome, produced_at, payment_terms, production_verified_at, programs ( code, name, program_type ), design_conditions ( code, label ), assignments ( organizations ( code ) )',
+      'id, code, stage, revision, program_id, protocol_version_id, quality_status, expert_status, outcome, proposed_outcome, produced_at, production_device_offset_ms, payment_terms, production_verified_at, programs ( code, name, program_type ), design_conditions ( code, label ), assignments ( organizations ( code ) )',
     )
     .eq('id', id)
     .maybeSingle();
@@ -83,7 +84,7 @@ export default async function ReviewRunPage({ params }: { params: Promise<{ id: 
     supabase
       .from('observations')
       .select(
-        'id, kind, day_offset, status, submitted_at, late, scan_method, actual_day_offset, samples ( code )',
+        'id, kind, day_offset, status, submitted_at, late, scan_method, actual_day_offset, device_offset_ms, samples ( code )',
       )
       .eq('run_id', id)
       .not('submitted_at', 'is', null)
@@ -96,7 +97,7 @@ export default async function ReviewRunPage({ params }: { params: Promise<{ id: 
     supabase
       .from('evidence')
       .select(
-        'id, kind, observation_id, storage_path, capture_method, quality_override_reason, sha256_verified_at, status, evidence_derivatives ( kind, storage_path ), ai_reviews ( status, result, detail, model, prompt_version )',
+        'id, kind, observation_id, storage_path, capture_method, quality_override_reason, sha256_verified_at, status, device_offset_ms, evidence_derivatives ( kind, storage_path ), ai_reviews ( status, result, detail, model, prompt_version )',
       )
       .eq('run_id', id)
       .eq('status', 'received'),
@@ -230,6 +231,7 @@ export default async function ReviewRunPage({ params }: { params: Promise<{ id: 
           <div className="flex flex-wrap items-center gap-3">
             <h2 className="text-title font-semibold">{t('production')}</h2>
             {run.production_verified_at && <Badge tone="ok">{t('productionVerified')}</Badge>}
+            <ClockGap ms={run.production_device_offset_ms} />
             <Link
               prefetch={false}
               className="text-dense text-accent underline"
@@ -291,6 +293,7 @@ export default async function ReviewRunPage({ params }: { params: Promise<{ id: 
                 <span className="flex flex-wrap gap-1">
                   {o.late && <Badge tone="warn">{t('late')}</Badge>}
                   {o.scan_method === 'typed' && <Badge tone="warn">{t('typed')}</Badge>}
+                  <ClockGap ms={o.device_offset_ms} />
                   <span className="text-dense text-ink-muted">
                     {format.dateTime(new Date(o.submitted_at ?? ''), {
                       dateStyle: 'medium',
@@ -354,6 +357,7 @@ export default async function ReviewRunPage({ params }: { params: Promise<{ id: 
                           {e.sha256_verified_at ? t('checksumVerified') : t('checksumPending')}
                           {e.capture_method === 'file_picker' ? ` · ${t('picked')}` : ''}
                         </span>
+                        <ClockGap ms={e.device_offset_ms} />
                         <AiNote review={e.ai_reviews?.[0] ?? null} />
                       </a>
                     ) : null;

@@ -133,6 +133,8 @@ export function ProductionForm({
     if (Object.keys(nextErrors).length > 0) return;
     start(async () => {
       const r = await logProduction({
+        // The phone's clock as it sends (ADR 0009), not when the record was made.
+        deviceNow: new Date().toISOString(),
         runId,
         requestId,
         producedAt: new Date(producedAt).toISOString(),

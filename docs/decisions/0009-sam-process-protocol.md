@@ -62,6 +62,20 @@ Changes that needed no business decision, in build order:
     labels) and/or a short video (the hand squeeze call); sent from the step card, attached when the
     step is saved, counted on the reviewer's timeline.
 
+11. **Steps recorded offline** (#169): a step saved without a connection waits on the phone
+    (IndexedDB) and is sent when the phone is back online; the device time is read when it is sent,
+    so the clock gap stays right.
+12. **Parameter list** (#170): Sam's data capture catalog (271 parameters, batch and continuous) as
+    a list designers start a field from; the designer still sets role, targets and limits.
+13. **Sensor kit by QR** (#171): every machine has a QR label code (`EQ-` and 8 hex); the company
+    scans the kit onto a run, which keeps each device and whether it was calibrated then;
+    `run_equipment.csv` (type, model, owner, calibrated; no company names or serials).
+14. **Phone clock gap on every photo, check-in and production log**: the app sends the device's
+    clock in the `x-device-now` header when it sends; triggers keep device minus server (ms) once,
+    on the record. No header keeps no gap (null). The reviewer sees "Phone clock 5 min fast" from a
+    minute's gap. Chosen over new function arguments so the four existing functions keep their
+    signatures; the steps keep theirs in `record_run_step`.
+
 ## Still open (need Rod or Sam)
 
 Run order and amendments, operator and expert predictions, outside lab accounts, voice notes and

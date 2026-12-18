@@ -20,6 +20,8 @@ export type ActionResult<T = undefined> =
   { ok: true; data: T } | { ok: false; message: string; hint?: string };
 
 const uuid = z.string().uuid();
+/** The device's clock when it sends (ADR 0009); optional for older clients. */
+const deviceNow = z.string().datetime({ offset: true }).optional();
 const outcome = z.enum(EXPERIMENT_OUTCOMES);
 
 function failure(error: { message: string; hint?: string | null }): {
@@ -32,16 +34,30 @@ function failure(error: { message: string; hint?: string | null }): {
     : { ok: false, message: error.message };
 }
 
-async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<ActionResult<T>> {
+async function rpc<T>(
+  fn: string,
+  args: Record<string, unknown>,
+  deviceNow?: string,
+): Promise<ActionResult<T>> {
   await requireActiveUser();
   const supabase = await createClient();
   // The generated types know every function; the names here are checked by the tests that call them.
-  const { data, error } = await (
+  const call = (
     supabase.rpc as unknown as (
       f: string,
       a: Record<string, unknown>,
-    ) => Promise<{ data: T; error: { message: string; hint?: string | null } | null }>
-  )(fn, args);
+    ) => PromiseLike<{ data: T; error: { message: string; hint?: string | null } | null }> & {
+      setHeader(
+        name: string,
+        value: string,
+      ): PromiseLike<{
+        data: T;
+        error: { message: string; hint?: string | null } | null;
+      }>;
+    }
+  ).call(supabase, fn, args);
+  // The device's clock when it sent this (ADR 0009): the database keeps the gap to its own clock.
+  const { data, error } = await (deviceNow ? call.setHeader('x-device-now', deviceNow) : call);
   if (error) return failure(error);
   return { ok: true, data };
 }
@@ -136,6 +152,7 @@ export async function logProduction(input: {
   producedAt: string;
   values: Record<string, { value: unknown; unit?: string; note?: string; equipment_id?: string }>;
   charges?: Record<string, ChargeEntry>;
+  deviceNow?: string;
 }): Promise<ActionResult<string>> {
   const parsed = z
     .object({
@@ -144,16 +161,21 @@ export async function logProduction(input: {
       producedAt: z.string().datetime({ offset: true }),
       values,
       charges: z.record(z.string(), chargeEntry).optional(),
+      deviceNow,
     })
     .safeParse(input);
   if (!parsed.success) return invalid();
-  const r = await rpc<string>('log_production', {
-    p_run: parsed.data.runId,
-    p_request_id: parsed.data.requestId,
-    p_produced_at: parsed.data.producedAt,
-    p_values: parsed.data.values,
-    p_charges: parsed.data.charges ?? {},
-  });
+  const r = await rpc<string>(
+    'log_production',
+    {
+      p_run: parsed.data.runId,
+      p_request_id: parsed.data.requestId,
+      p_produced_at: parsed.data.producedAt,
+      p_values: parsed.data.values,
+      p_charges: parsed.data.charges ?? {},
+    },
+    parsed.data.deviceNow,
+  );
   revalidatePath(`/runs/${parsed.data.runId}`);
   return r;
 }
@@ -259,6 +281,7 @@ const evidenceInput = z.object({
   capturedAt: z.string().datetime({ offset: true }),
   captureSessionId: uuid,
   device: z.string().max(200),
+  deviceNow,
 });
 
 /**
@@ -271,24 +294,28 @@ export async function startEvidenceUpload(
   const parsed = evidenceInput.safeParse(input);
   if (!parsed.success) return invalid();
   const e = parsed.data;
-  const r = await rpc<{ evidence_id: string; storage_path: string }[]>('register_evidence', {
-    p_request_id: e.requestId,
-    p_run: e.runId,
-    p_sample: e.sampleId,
-    p_observation: e.observationId,
-    p_kind: e.kind,
-    p_mime_type: e.mimeType,
-    p_byte_size: e.byteSize,
-    p_sha256: e.sha256,
-    p_width: e.width,
-    p_height: e.height,
-    p_capture_method: e.captureMethod,
-    p_quality: e.quality,
-    p_override_reason: e.overrideReason,
-    p_client_captured_at: e.capturedAt,
-    p_capture_session: e.captureSessionId,
-    p_device: e.device,
-  });
+  const r = await rpc<{ evidence_id: string; storage_path: string }[]>(
+    'register_evidence',
+    {
+      p_request_id: e.requestId,
+      p_run: e.runId,
+      p_sample: e.sampleId,
+      p_observation: e.observationId,
+      p_kind: e.kind,
+      p_mime_type: e.mimeType,
+      p_byte_size: e.byteSize,
+      p_sha256: e.sha256,
+      p_width: e.width,
+      p_height: e.height,
+      p_capture_method: e.captureMethod,
+      p_quality: e.quality,
+      p_override_reason: e.overrideReason,
+      p_client_captured_at: e.capturedAt,
+      p_capture_session: e.captureSessionId,
+      p_device: e.device,
+    },
+    e.deviceNow,
+  );
   if (!r.ok) return r;
   const row = r.data[0];
   if (!row) return { ok: false, message: 'The file could not be registered.' };
@@ -335,6 +362,7 @@ export async function submitObservation(input: {
   scanMethod: 'camera' | 'typed';
   values: Record<string, { value: unknown; unit?: string; note?: string }>;
   note?: string;
+  deviceNow?: string;
 }): Promise<ActionResult<string>> {
   const parsed = z
     .object({
@@ -343,16 +371,21 @@ export async function submitObservation(input: {
       scanMethod: z.enum(['camera', 'typed']),
       values,
       note: z.string().max(2000).optional(),
+      deviceNow,
     })
     .safeParse(input);
   if (!parsed.success) return invalid();
-  const r = await rpc<string>('submit_observation', {
-    p_observation: parsed.data.observationId,
-    p_request_id: parsed.data.requestId,
-    p_scan_method: parsed.data.scanMethod,
-    p_values: parsed.data.values,
-    p_note: parsed.data.note ?? '',
-  });
+  const r = await rpc<string>(
+    'submit_observation',
+    {
+      p_observation: parsed.data.observationId,
+      p_request_id: parsed.data.requestId,
+      p_scan_method: parsed.data.scanMethod,
+      p_values: parsed.data.values,
+      p_note: parsed.data.note ?? '',
+    },
+    parsed.data.deviceNow,
+  );
   // No revalidation: the form keeps showing "Received" (pages read fresh data on the next visit).
   return r;
 }
@@ -367,6 +400,7 @@ export async function recordUnscheduledObservation(input: {
   scanMethod: 'camera' | 'typed';
   values: Record<string, { value: unknown; unit?: string; note?: string }>;
   note?: string;
+  deviceNow?: string;
 }): Promise<ActionResult<string>> {
   const parsed = z
     .object({
@@ -375,16 +409,21 @@ export async function recordUnscheduledObservation(input: {
       scanMethod: z.enum(['camera', 'typed']),
       values,
       note: z.string().max(2000).optional(),
+      deviceNow,
     })
     .safeParse(input);
   if (!parsed.success) return invalid();
-  return rpc<string>('record_unscheduled_observation', {
-    p_sample: parsed.data.sampleId,
-    p_request_id: parsed.data.requestId,
-    p_scan_method: parsed.data.scanMethod,
-    p_values: parsed.data.values,
-    p_note: parsed.data.note ?? '',
-  });
+  return rpc<string>(
+    'record_unscheduled_observation',
+    {
+      p_sample: parsed.data.sampleId,
+      p_request_id: parsed.data.requestId,
+      p_scan_method: parsed.data.scanMethod,
+      p_values: parsed.data.values,
+      p_note: parsed.data.note ?? '',
+    },
+    parsed.data.deviceNow,
+  );
 }
 
 export async function proposeOutcome(runId: string, value: string): Promise<ActionResult<null>> {
