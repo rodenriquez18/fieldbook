@@ -1765,6 +1765,7 @@ export type Database = {
           created_by: string | null;
           expiry_handled_for: string | null;
           id: string;
+          label_code: string;
           model: string;
           name: string;
           organization_id: string;
@@ -1784,6 +1785,7 @@ export type Database = {
           created_by?: string | null;
           expiry_handled_for?: string | null;
           id?: string;
+          label_code: string;
           model?: string;
           name: string;
           organization_id: string;
@@ -1802,6 +1804,7 @@ export type Database = {
           created_by?: string | null;
           expiry_handled_for?: string | null;
           id?: string;
+          label_code?: string;
           model?: string;
           name?: string;
           organization_id?: string;
@@ -5763,6 +5766,56 @@ export type Database = {
           },
         ];
       };
+      run_equipment: {
+        Row: {
+          attached_at: string;
+          attached_by: string;
+          calibrated: boolean;
+          equipment_id: string;
+          run_id: string;
+          scan_method: Database['public']['Enums']['scan_method'];
+        };
+        ComputedFields: never;
+        Insert: {
+          attached_at?: string;
+          attached_by: string;
+          calibrated: boolean;
+          equipment_id: string;
+          run_id: string;
+          scan_method: Database['public']['Enums']['scan_method'];
+        };
+        Update: {
+          attached_at?: string;
+          attached_by?: string;
+          calibrated?: boolean;
+          equipment_id?: string;
+          run_id?: string;
+          scan_method?: Database['public']['Enums']['scan_method'];
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'run_equipment_attached_by_fkey';
+            columns: ['attached_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'run_equipment_equipment_id_fkey';
+            columns: ['equipment_id'];
+            isOneToOne: false;
+            referencedRelation: 'equipment';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'run_equipment_run_id_fkey';
+            columns: ['run_id'];
+            isOneToOne: false;
+            referencedRelation: 'runs';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       run_step_evidence: {
         Row: {
           created_at: string;
@@ -7015,6 +7068,14 @@ export type Database = {
       attach_incident_evidence: {
         Args: { p_evidence: string; p_incident: string };
         Returns: undefined;
+      };
+      attach_run_equipment: {
+        Args: {
+          p_code: string;
+          p_method: Database['public']['Enums']['scan_method'];
+          p_run: string;
+        };
+        Returns: string;
       };
       balance_allocation: { Args: { p_version: string }; Returns: number };
       begin_archive: { Args: { p_copy: string }; Returns: boolean };

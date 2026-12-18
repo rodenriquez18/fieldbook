@@ -403,6 +403,33 @@ describe('release generator v2', () => {
     expect(redacted.stepSensors).toEqual([]);
   });
 
+  it('lists the machines scanned onto each included run, without names or serials (ADR 0009)', async () => {
+    const [first] = fixture.runs;
+    if (!first) throw new Error('fixture has runs');
+    const kit = {
+      runCode: first.code,
+      equipmentType: 'Temperature logger',
+      model: 'TL-20',
+      owner: 'tenkara' as const,
+      calibrated: true,
+      scanMethod: 'camera' as const,
+      attachedAt: '2026-12-18T01:00:00.000Z',
+    };
+    const withKit: ReleaseSnapshotV2 = {
+      ...fixture,
+      runEquipment: [kit, { ...kit, runCode: 'R009' }],
+    };
+    const csv = await read(withKit, 'run_equipment.csv');
+    expect(csv.trim().split('\n')).toHaveLength(2);
+    expect(csv).toContain(
+      `${first.code},Temperature logger,TL-20,tenkara,true,camera,2026-12-18T01:00:00.000Z,`,
+    );
+    expect(await read(withKit, 'README.md')).toContain('run_equipment.csv');
+    const a = await buildReleaseV2(fixture);
+    const b = await buildReleaseV2({ ...fixture, runEquipment: [] });
+    expect(b.manifestSha256).toBe(a.manifestSha256);
+  });
+
   it('without steps nothing changes: same manifest as before steps existed (QA-036)', async () => {
     const a = await buildReleaseV2(fixture);
     const b = await buildReleaseV2({ ...fixture, steps: [] });

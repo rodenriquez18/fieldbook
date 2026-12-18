@@ -15,6 +15,7 @@ import { ActionForm } from '@/components/design/action-form';
 import { Hidden, Select, TextArea, TextInput } from '@/components/design/inputs';
 import { reassignRun } from '@/lib/work/custody-actions';
 import { EquipmentWarnings } from '@/components/work/equipment-warnings';
+import { RunEquipment } from '@/components/work/run-equipment';
 import { SupervisorCheck } from '@/components/work/supervisor-check';
 import { loadChargeableLots, loadIngredients } from '@/lib/work/batch';
 import { ProductionForm, type Instrument, type ProductionVariable } from './production-form';
@@ -378,6 +379,13 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
         )}
 
         {run.stage !== 'planned' && !run.closed_early_at && <EquipmentWarnings runId={run.id} />}
+
+        {run.stage !== 'planned' && (
+          <RunEquipment
+            runId={run.id}
+            canAttach={canRecord && !run.closed_early_at && run.quality_status !== 'verified'}
+          />
+        )}
 
         {run.stage === 'committed' && !run.closed_early_at && (
           <section className="flex flex-col gap-3">

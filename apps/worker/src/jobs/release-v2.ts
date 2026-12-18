@@ -11,6 +11,7 @@ import {
   type Redaction,
   type ReleaseSnapshot,
   type ReleaseSnapshotV2,
+  type RunEquipmentV2,
   type RunStepV2,
   type StepSensorV2,
 } from '@fieldbook/domain';
@@ -207,6 +208,8 @@ export async function loadSnapshotV2(
   // Steps as recorded (ADR 0009), on the server's clock, and logger readings at each step.
   const steps = await loadSteps(db, includedIds, codeById);
   const stepSensors = steps.length ? await loadStepSensors(db, includedIds, codeById) : [];
+  // Machines and sensors scanned onto each run (ADR 0009).
+  const runEquipment = await loadRunEquipment(db, includedIds, codeById);
   // Redactions required at the data rights review, applied before the input is pinned.
   const redactions = (
     await rows(
@@ -227,6 +230,7 @@ export async function loadSnapshotV2(
     batch,
     ...(steps.length ? { steps } : {}),
     ...(stepSensors.length ? { stepSensors } : {}),
+    ...(runEquipment.length ? { runEquipment } : {}),
     release: {
       version: String(release.version),
       kind: release.release_kind as 'synthetic_demo' | 'commercial',
@@ -274,6 +278,46 @@ export async function loadSnapshotV2(
     attachments,
   };
   return applyRedactions(snapshot, redactions);
+}
+
+/**
+ * The machines scanned onto the included runs (ADR 0009): approved type, model, owner, calibrated.
+ * Company equipment names and serial numbers stay out of the release.
+ */
+export async function loadRunEquipment(
+  db: SupabaseClient,
+  includedIds: string[],
+  codeById: Map<string, string>,
+): Promise<RunEquipmentV2[]> {
+  if (includedIds.length === 0) return [];
+  const { data, error } = await db
+    .from('run_equipment')
+    .select(
+      'run_id, scan_method, calibrated, attached_at, equipment ( model, owner, approved_equipment ( name, model ) )',
+    )
+    .in('run_id', includedIds);
+  if (error) throw new Error(`run equipment: ${error.message}`);
+  return (
+    (data ?? []) as unknown as {
+      run_id: string;
+      scan_method: 'camera' | 'typed';
+      calibrated: boolean;
+      attached_at: string;
+      equipment: {
+        model: string;
+        owner: 'tenkara' | 'partner';
+        approved_equipment: { name: string; model: string } | null;
+      } | null;
+    }[]
+  ).map((r) => ({
+    runCode: codeById.get(r.run_id) ?? '',
+    equipmentType: r.equipment?.approved_equipment?.name ?? '',
+    model: r.equipment?.model || r.equipment?.approved_equipment?.model || '',
+    owner: r.equipment?.owner ?? 'partner',
+    calibrated: r.calibrated,
+    scanMethod: r.scan_method,
+    attachedAt: new Date(r.attached_at).toISOString(),
+  }));
 }
 
 /** Logger readings during each recorded step of the included runs (ADR 0009). */

@@ -7,7 +7,7 @@
 import { randomBytes } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { describe, expect, it } from 'vitest';
-import { loadBatch, loadStepSensors, loadSteps } from './release-v2.js';
+import { loadBatch, loadRunEquipment, loadStepSensors, loadSteps } from './release-v2.js';
 
 const url = process.env.SUPABASE_URL;
 const key = process.env.SUPABASE_SECRET_KEY;
@@ -267,6 +267,32 @@ describe('release steps against Supabase', () => {
         fields: ['mixer_speed', 'squeeze_done'],
       },
       { n: 2, instruction: 'Clean the bowl', equipment: null },
+    ]);
+
+    // The probe scanned onto the run (ADR 0009): no company name or serial goes into the release.
+    await one(
+      db
+        .from('run_equipment')
+        .insert({
+          run_id: run.id,
+          equipment_id: logger.id,
+          scan_method: 'camera',
+          calibrated: false,
+          attached_by: uid,
+          attached_at: '2026-12-01T07:55:00Z',
+        })
+        .select('run_id'),
+    );
+    expect(await loadRunEquipment(db, [run.id], new Map([[run.id, 'R001']]))).toEqual([
+      {
+        runCode: 'R001',
+        equipmentType: '',
+        model: '',
+        owner: 'partner',
+        calibrated: false,
+        scanMethod: 'camera',
+        attachedAt: '2026-12-01T07:55:00.000Z',
+      },
     ]);
   });
 });

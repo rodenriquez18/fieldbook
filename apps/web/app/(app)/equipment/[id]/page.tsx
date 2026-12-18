@@ -32,7 +32,7 @@ export default async function EquipmentPage({ params }: { params: Promise<{ id: 
   const { data: e } = await supabase
     .from('equipment')
     .select(
-      'id, name, model, serial_number, organization_id, owner, approved_equipment_id, organizations ( code, name )',
+      'id, name, model, serial_number, organization_id, owner, approved_equipment_id, label_code, organizations ( code, name )',
     )
     .eq('id', id)
     .maybeSingle();
@@ -90,6 +90,13 @@ export default async function EquipmentPage({ params }: { params: Promise<{ id: 
               </Link>
             </>
           )}
+        </p>
+
+        <p className="text-body">
+          <span className="font-mono">{t('labelCode', { code: e.label_code })}</span> ·{' '}
+          <a href={`/equipment/${e.id}/label`} className="text-accent underline">
+            {t('downloadLabel')}
+          </a>
         </p>
 
         <section aria-labelledby="register" className="flex flex-col gap-3">

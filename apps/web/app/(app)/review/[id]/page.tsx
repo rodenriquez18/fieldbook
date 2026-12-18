@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { StepTimeline } from '@/components/work/step-timeline';
+import { RunEquipment } from '@/components/work/run-equipment';
 import { notFound } from 'next/navigation';
 import { ActionForm } from '@/components/design/action-form';
 import { Hidden, TextInput } from '@/components/design/inputs';
@@ -223,6 +224,7 @@ export default async function ReviewRunPage({ params }: { params: Promise<{ id: 
         )}
 
         <StepTimeline runId={run.id} versionId={run.protocol_version_id} />
+        <RunEquipment runId={run.id} canAttach={false} />
 
         <section className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-3">
