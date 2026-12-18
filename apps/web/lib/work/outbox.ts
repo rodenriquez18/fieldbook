@@ -184,6 +184,8 @@ export async function send(
     if (item.photo && !item.evidenceConfirmed) {
       const p = item.photo;
       const started = await startEvidenceUpload({
+        // The phone's clock as it sends (ADR 0009), not when the record was made.
+        deviceNow: new Date().toISOString(),
         requestId: p.requestId,
         runId: item.runId,
         sampleId: item.sampleId,
@@ -218,6 +220,8 @@ export async function send(
     if (item.video && !item.videoConfirmed) {
       const v = item.video;
       const started = await startEvidenceUpload({
+        // The phone's clock as it sends (ADR 0009), not when the record was made.
+        deviceNow: new Date().toISOString(),
         kind: 'video',
         requestId: v.requestId,
         runId: item.runId,
@@ -251,6 +255,8 @@ export async function send(
     onProgress(100);
     const submitted = item.observationId
       ? await submitObservation({
+          // The phone's clock as it sends (ADR 0009), not when the record was made.
+          deviceNow: new Date().toISOString(),
           observationId: item.observationId,
           requestId: item.id,
           scanMethod: item.scanMethod,
@@ -258,6 +264,8 @@ export async function send(
           note: item.note,
         })
       : await recordUnscheduledObservation({
+          // The phone's clock as it sends (ADR 0009), not when the record was made.
+          deviceNow: new Date().toISOString(),
           sampleId: item.sampleId,
           requestId: item.id,
           scanMethod: item.scanMethod,

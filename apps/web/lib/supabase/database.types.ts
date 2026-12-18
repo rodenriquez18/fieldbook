@@ -2037,6 +2037,7 @@ export type Database = {
           client_captured_at: string | null;
           created_at: string;
           device: string;
+          device_offset_ms: number | null;
           height: number | null;
           id: string;
           kind: Database['public']['Enums']['evidence_kind'];
@@ -2065,6 +2066,7 @@ export type Database = {
           client_captured_at?: string | null;
           created_at?: string;
           device?: string;
+          device_offset_ms?: number | null;
           height?: number | null;
           id?: string;
           kind: Database['public']['Enums']['evidence_kind'];
@@ -2092,6 +2094,7 @@ export type Database = {
           client_captured_at?: string | null;
           created_at?: string;
           device?: string;
+          device_offset_ms?: number | null;
           height?: number | null;
           id?: string;
           kind?: Database['public']['Enums']['evidence_kind'];
@@ -4201,6 +4204,7 @@ export type Database = {
           actual_day_offset: number | null;
           created_at: string;
           day_offset: number | null;
+          device_offset_ms: number | null;
           extended_at: string | null;
           extended_by: string | null;
           extension_note: string | null;
@@ -4227,6 +4231,7 @@ export type Database = {
           actual_day_offset?: number | null;
           created_at?: string;
           day_offset?: number | null;
+          device_offset_ms?: number | null;
           extended_at?: string | null;
           extended_by?: string | null;
           extension_note?: string | null;
@@ -4252,6 +4257,7 @@ export type Database = {
           actual_day_offset?: number | null;
           created_at?: string;
           day_offset?: number | null;
+          device_offset_ms?: number | null;
           extended_at?: string | null;
           extended_by?: string | null;
           extension_note?: string | null;
@@ -5992,6 +5998,7 @@ export type Database = {
           outcome: Database['public']['Enums']['run_outcome'] | null;
           payment_terms: Database['public']['Enums']['payment_terms'] | null;
           produced_at: string | null;
+          production_device_offset_ms: number | null;
           production_logged_by: string | null;
           production_milestone_pct: number | null;
           production_received_at: string | null;
@@ -6025,6 +6032,7 @@ export type Database = {
           outcome?: Database['public']['Enums']['run_outcome'] | null;
           payment_terms?: Database['public']['Enums']['payment_terms'] | null;
           produced_at?: string | null;
+          production_device_offset_ms?: number | null;
           production_logged_by?: string | null;
           production_milestone_pct?: number | null;
           production_received_at?: string | null;
@@ -6057,6 +6065,7 @@ export type Database = {
           outcome?: Database['public']['Enums']['run_outcome'] | null;
           payment_terms?: Database['public']['Enums']['payment_terms'] | null;
           produced_at?: string | null;
+          production_device_offset_ms?: number | null;
           production_logged_by?: string | null;
           production_milestone_pct?: number | null;
           production_received_at?: string | null;

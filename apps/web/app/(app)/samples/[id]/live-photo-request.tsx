@@ -48,6 +48,8 @@ export function LivePhotoRequest({
     start(async () => {
       setMessage(null);
       const started = await startEvidenceUpload({
+        // The phone's clock as it sends (ADR 0009), not when the record was made.
+        deviceNow: new Date().toISOString(),
         requestId: photo.requestId,
         runId,
         sampleId,

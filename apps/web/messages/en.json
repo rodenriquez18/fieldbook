@@ -1213,6 +1213,10 @@
       "typeId": "Or type the machine’s code",
       "typeHelp": "The code is printed under the QR label, like EQ-1A2B3C4D.",
       "submit": "Put on this run"
+    },
+    "clockGap": {
+      "fast": "Phone clock {gap} fast",
+      "slow": "Phone clock {gap} slow"
     }
   },
   "Design": {
