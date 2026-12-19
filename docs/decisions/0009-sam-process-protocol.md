@@ -76,6 +76,13 @@ Changes that needed no business decision, in build order:
     minute's gap. Chosen over new function arguments so the four existing functions keep their
     signatures; the steps keep theirs in `record_run_step`.
 
+15. **Equipment check before the first batch** (program option): a designer turns it on; the
+    company scans every machine and Tenkara sensor, confirms each is reading, and records the
+    check; it passes when each is calibrated, every required approved machine is there and the
+    phone's clock is within 2 minutes. Until a check passes, production can't be logged on that
+    program at that company. Failed checks are kept with what failed. It checks the set-up, never
+    results, so pay and export stay independent of outcome.
+
 ## Still open (need Rod or Sam)
 
 Run order and amendments, operator and expert predictions, outside lab accounts, voice notes and

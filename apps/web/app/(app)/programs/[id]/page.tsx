@@ -7,7 +7,11 @@ import { SyntheticMarker } from '@/components/ui/synthetic-marker';
 import { BuildRelease, SimulateDays } from './controls';
 import { ActionForm } from '@/components/design/action-form';
 import { Check, Hidden, TextInput } from '@/components/design/inputs';
-import { setLocationRequirement, setSupervisorReview } from '@/lib/design/actions';
+import {
+  setEquipmentCheckRequired,
+  setLocationRequirement,
+  setSupervisorReview,
+} from '@/lib/design/actions';
 import { setRetainedSampleRate } from '@/lib/checklist/actions';
 import { requireActiveUser } from '@/lib/auth/session';
 import { OUTCOME_TONE, QUALITY_TONE } from '@/lib/status';
@@ -40,7 +44,7 @@ export default async function ProgramPage({
   const { data: program } = await supabase
     .from('programs')
     .select(
-      'id, code, name, program_type, retained_sample_every, require_location, supervisor_review',
+      'id, code, name, program_type, retained_sample_every, require_location, supervisor_review, equipment_check_required',
     )
     .eq('id', id)
     .maybeSingle();
@@ -219,6 +223,27 @@ export default async function ProgramPage({
                 name="on"
                 value="true"
                 defaultChecked={program.supervisor_review}
+              />
+            </ActionForm>
+          )}
+        </section>
+
+        <section aria-labelledby="equipment-check" className="flex flex-col gap-2">
+          <h2 id="equipment-check" className="text-title font-semibold">
+            {t('equipmentCheck.title')}
+          </h2>
+          <p className="text-dense text-ink-muted">{t('equipmentCheck.help')}</p>
+          <p className="text-body" data-testid="equipment-check-state">
+            {program.equipment_check_required ? t('equipmentCheck.on') : t('equipmentCheck.off')}
+          </p>
+          {designer && (
+            <ActionForm action={setEquipmentCheckRequired} submitLabel={t('equipmentCheck.save')}>
+              <Hidden values={{ programId: program.id }} />
+              <Check
+                label={t('equipmentCheck.require')}
+                name="on"
+                value="true"
+                defaultChecked={program.equipment_check_required}
               />
             </ActionForm>
           )}

@@ -161,3 +161,97 @@ export async function attachRunEquipment(input: {
   revalidatePath(`/runs/${input.runId}`);
   return r;
 }
+
+const equipmentCode = z
+  .string()
+  .regex(/^\s*eq-[0-9a-f]{8}\s*$/i)
+  .transform((s) => s.trim().toUpperCase());
+
+/** A machine of the company's register by its QR code, to list it in an equipment check. */
+export async function lookupEquipment(
+  code: string,
+): Promise<
+  ActionResult<{ code: string; name: string; model: string; calibrated: boolean; retired: boolean }>
+> {
+  const parsed = equipmentCode.safeParse(code);
+  if (!parsed.success)
+    return { ok: false, message: 'That is not an equipment code (EQ- and 8 characters).' };
+  await requireActiveUser();
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from('equipment')
+    .select('label_code, name, model, calibration_certificate, calibration_valid_until, retired_at')
+    .eq('label_code', parsed.data)
+    .maybeSingle();
+  if (!data)
+    return { ok: false, message: `No equipment with code ${parsed.data} in your register.` };
+  const today = new Date().toISOString().slice(0, 10);
+  return {
+    ok: true,
+    data: {
+      code: data.label_code,
+      name: data.name,
+      model: data.model,
+      calibrated:
+        Boolean(data.calibration_certificate?.trim()) &&
+        Boolean(data.calibration_valid_until && data.calibration_valid_until >= today),
+      retired: data.retired_at !== null,
+    },
+  };
+}
+
+/**
+ * Record an equipment check before the first batch (ADR 0009). The phone's clock goes with it in
+ * the x-device-now header, as for photos: the database checks it is within 2 minutes.
+ */
+export async function recordEquipmentCheck(input: {
+  runId: string;
+  items: { code: string; method: 'camera' | 'typed'; readingOk: boolean }[];
+  note?: string;
+  deviceNow: string;
+}): Promise<ActionResult<string>> {
+  const parsed = z
+    .object({
+      runId: uuid,
+      items: z
+        .array(
+          z.object({
+            code: equipmentCode,
+            method: z.enum(['camera', 'typed']),
+            readingOk: z.boolean(),
+          }),
+        )
+        .min(1)
+        .max(50),
+      note: z.string().max(2000).optional(),
+      deviceNow: z.string().datetime({ offset: true }),
+    })
+    .safeParse(input);
+  if (!parsed.success) return { ok: false, message: 'Scan at least one machine.' };
+  await requireActiveUser();
+  const supabase = await createClient();
+  const { data, error } = await (
+    supabase.rpc as unknown as (
+      f: string,
+      a: Record<string, unknown>,
+    ) => {
+      setHeader(
+        n: string,
+        v: string,
+      ): PromiseLike<{ data: unknown; error: { message: string } | null }>;
+    }
+  )
+    .call(supabase, 'record_equipment_check', {
+      p_run: parsed.data.runId,
+      p_items: parsed.data.items.map((i) => ({
+        code: i.code,
+        method: i.method,
+        reading_ok: i.readingOk,
+      })),
+      p_note: parsed.data.note ?? '',
+    })
+    .setHeader('x-device-now', parsed.data.deviceNow);
+  if (error) return { ok: false, message: error.message };
+  revalidatePath(`/runs/${parsed.data.runId}`);
+  return { ok: true, data: String(data) };
+}

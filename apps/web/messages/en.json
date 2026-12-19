@@ -690,6 +690,14 @@
         "off": "Off: work goes straight to Tenkara",
         "require": "Send operators' work to their supervisor first",
         "save": "Save supervisor setting"
+      },
+      "equipmentCheck": {
+        "title": "Equipment check before the first batch",
+        "help": "Off by default. When on, a company logs production only after a passed equipment check: every machine and Tenkara sensor scanned by its QR label, each calibrated and confirmed reading, every machine the steps require among them, and the phone’s clock within 2 minutes. It checks the set-up, never the results.",
+        "on": "On: production waits for a passed equipment check",
+        "off": "Off: no equipment check before production",
+        "require": "Require an equipment check before the first batch",
+        "save": "Save equipment check setting"
       }
     },
     "review": {
@@ -1217,6 +1225,34 @@
     "clockGap": {
       "fast": "Phone clock {gap} fast",
       "slow": "Phone clock {gap} slow"
+    },
+    "equipmentCheck": {
+      "title": "Equipment check before the first batch",
+      "help": "This program needs a passed equipment check before production: scan every machine and Tenkara sensor you will use, confirm each one is showing a reading, then record the check. Fieldbook checks that each is calibrated, that the machines the steps require are there, and that this phone’s clock is right.",
+      "explain": "Fieldbook uses the camera only to read the QR label on the machine. Your browser will ask for permission.",
+      "typeId": "Or type the machine’s code",
+      "typeHelp": "The code is printed under the QR label, like EQ-1A2B3C4D.",
+      "add": "Add to the check",
+      "retired": "{name} is retired: use another machine.",
+      "listLabel": "Machines in this check",
+      "calibrated": "Calibrated",
+      "notCalibrated": "Not calibrated",
+      "reading": "{name} is showing a reading",
+      "note": "Note (optional)",
+      "record": "Record the equipment check",
+      "recording": "Recording…",
+      "passed": "Passed",
+      "passedOn": "Checked {time}: {count, plural, one {# machine} other {# machines}}, calibrated and reading. Production can go ahead.",
+      "failed": "Not passed",
+      "failedOn": "Last check {time}. Fix these, then check again:",
+      "fast": "{gap} fast",
+      "slow": "{gap} slow",
+      "problem": {
+        "not_calibrated": "Not calibrated: {detail}",
+        "no_reading": "Not confirmed reading: {detail}",
+        "missing": "Required machine not scanned: {detail}",
+        "phone_clock": "This phone’s clock is off ({detail}): set it to automatic time"
+      }
     }
   },
   "Design": {

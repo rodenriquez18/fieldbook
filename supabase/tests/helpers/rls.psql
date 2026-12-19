@@ -63,6 +63,8 @@ begin
   set local session_replication_role = replica;
   delete from public.run_step_evidence;
   delete from public.run_equipment;
+  delete from public.equipment_check_items;
+  delete from public.equipment_checks;
   delete from public.device_tests;
   delete from public.supervisor_holds;
   delete from public.release_redactions;
