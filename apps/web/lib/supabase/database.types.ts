@@ -1838,6 +1838,115 @@ export type Database = {
           },
         ];
       };
+      equipment_check_items: {
+        Row: {
+          calibrated: boolean;
+          check_id: string;
+          equipment_id: string;
+          reading_ok: boolean;
+          scan_method: Database['public']['Enums']['scan_method'];
+        };
+        ComputedFields: never;
+        Insert: {
+          calibrated: boolean;
+          check_id: string;
+          equipment_id: string;
+          reading_ok: boolean;
+          scan_method: Database['public']['Enums']['scan_method'];
+        };
+        Update: {
+          calibrated?: boolean;
+          check_id?: string;
+          equipment_id?: string;
+          reading_ok?: boolean;
+          scan_method?: Database['public']['Enums']['scan_method'];
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'equipment_check_items_check_id_fkey';
+            columns: ['check_id'];
+            isOneToOne: false;
+            referencedRelation: 'equipment_checks';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'equipment_check_items_equipment_id_fkey';
+            columns: ['equipment_id'];
+            isOneToOne: false;
+            referencedRelation: 'equipment';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      equipment_checks: {
+        Row: {
+          device_offset_ms: number | null;
+          id: string;
+          note: string;
+          organization_id: string;
+          passed: boolean;
+          problems: NonNullable<Json>;
+          program_id: string;
+          recorded_at: string;
+          recorded_by: string;
+          run_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          device_offset_ms?: number | null;
+          id?: string;
+          note?: string;
+          organization_id: string;
+          passed: boolean;
+          problems?: NonNullable<Json>;
+          program_id: string;
+          recorded_at?: string;
+          recorded_by: string;
+          run_id: string;
+        };
+        Update: {
+          device_offset_ms?: number | null;
+          id?: string;
+          note?: string;
+          organization_id?: string;
+          passed?: boolean;
+          problems?: NonNullable<Json>;
+          program_id?: string;
+          recorded_at?: string;
+          recorded_by?: string;
+          run_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'equipment_checks_organization_id_fkey';
+            columns: ['organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'organizations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'equipment_checks_program_id_fkey';
+            columns: ['program_id'];
+            isOneToOne: false;
+            referencedRelation: 'programs';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'equipment_checks_recorded_by_fkey';
+            columns: ['recorded_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'equipment_checks_run_id_fkey';
+            columns: ['run_id'];
+            isOneToOne: false;
+            referencedRelation: 'runs';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       equipment_constraints: {
         Row: {
           created_at: string;
@@ -4980,6 +5089,7 @@ export type Database = {
           closed_at: string | null;
           code: string;
           created_at: string;
+          equipment_check_required: boolean;
           expert_verification: boolean;
           id: string;
           name: string;
@@ -4995,6 +5105,7 @@ export type Database = {
           closed_at?: string | null;
           code: string;
           created_at?: string;
+          equipment_check_required?: boolean;
           expert_verification?: boolean;
           id?: string;
           name: string;
@@ -5009,6 +5120,7 @@ export type Database = {
           closed_at?: string | null;
           code?: string;
           created_at?: string;
+          equipment_check_required?: boolean;
           expert_verification?: boolean;
           id?: string;
           name?: string;
@@ -7440,6 +7552,10 @@ export type Database = {
         Args: { p_folder: string; p_ref: string; p_scope: string };
         Returns: string;
       };
+      record_equipment_check: {
+        Args: { p_items: Json; p_note?: string; p_run: string };
+        Returns: string;
+      };
       record_evidence_location: {
         Args: { p_accuracy_m: number; p_evidence: string; p_latitude: number; p_longitude: number };
         Returns: undefined;
@@ -7828,6 +7944,10 @@ export type Database = {
         Returns: undefined;
       };
       set_earnings_visibility: { Args: { p_org: string; p_visible: boolean }; Returns: undefined };
+      set_equipment_check_required: {
+        Args: { p_on: boolean; p_program: string };
+        Returns: undefined;
+      };
       set_equipment_register: {
         Args: {
           p_approved: string;

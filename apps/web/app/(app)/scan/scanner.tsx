@@ -46,8 +46,8 @@ export function Scanner({
         const problem = await onScan(code, method);
         setError(problem);
         if (!problem) setTyped('');
-        // A short pause so one QR code in view isn't read again and again.
-        window.setTimeout(() => (busy.current = false), problem ? 0 : 2000);
+        // A short pause so one QR code in view isn't read again and again (typed codes need none).
+        window.setTimeout(() => (busy.current = false), problem || method === 'typed' ? 0 : 2000);
         return;
       }
       const r = await scanSample(code, method, expected?.id ?? null);

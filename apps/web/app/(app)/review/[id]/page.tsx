@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { StepTimeline } from '@/components/work/step-timeline';
 import { RunEquipment } from '@/components/work/run-equipment';
+import { EquipmentCheck } from '@/components/work/equipment-check';
 import { notFound } from 'next/navigation';
 import { ActionForm } from '@/components/design/action-form';
 import { Hidden, TextInput } from '@/components/design/inputs';
@@ -52,7 +53,7 @@ export default async function ReviewRunPage({ params }: { params: Promise<{ id: 
   const { data: run } = await supabase
     .from('runs')
     .select(
-      'id, code, stage, revision, program_id, protocol_version_id, quality_status, expert_status, outcome, proposed_outcome, produced_at, production_device_offset_ms, payment_terms, production_verified_at, programs ( code, name, program_type ), design_conditions ( code, label ), assignments ( organizations ( code ) )',
+      'id, code, stage, revision, program_id, protocol_version_id, quality_status, expert_status, outcome, proposed_outcome, produced_at, production_device_offset_ms, payment_terms, production_verified_at, programs ( code, name, program_type ), design_conditions ( code, label ), assignments ( organization_id, organizations ( code ) )',
     )
     .eq('id', id)
     .maybeSingle();
@@ -226,6 +227,12 @@ export default async function ReviewRunPage({ params }: { params: Promise<{ id: 
 
         <StepTimeline runId={run.id} versionId={run.protocol_version_id} />
         <RunEquipment runId={run.id} canAttach={false} />
+        <EquipmentCheck
+          runId={run.id}
+          programId={run.program_id}
+          orgId={run.assignments?.organization_id ?? null}
+          canRecord={false}
+        />
 
         <section className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-3">

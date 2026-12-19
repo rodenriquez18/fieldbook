@@ -16,6 +16,7 @@ import { Hidden, Select, TextArea, TextInput } from '@/components/design/inputs'
 import { reassignRun } from '@/lib/work/custody-actions';
 import { EquipmentWarnings } from '@/components/work/equipment-warnings';
 import { RunEquipment } from '@/components/work/run-equipment';
+import { EquipmentCheck } from '@/components/work/equipment-check';
 import { SupervisorCheck } from '@/components/work/supervisor-check';
 import { loadChargeableLots, loadIngredients } from '@/lib/work/batch';
 import { ProductionForm, type Instrument, type ProductionVariable } from './production-form';
@@ -384,6 +385,15 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
           <RunEquipment
             runId={run.id}
             canAttach={canRecord && !run.closed_early_at && run.quality_status !== 'verified'}
+          />
+        )}
+
+        {run.stage === 'committed' && !run.closed_early_at && (
+          <EquipmentCheck
+            runId={run.id}
+            programId={run.program_id}
+            orgId={org ?? null}
+            canRecord={canRecord}
           />
         )}
 

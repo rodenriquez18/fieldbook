@@ -676,6 +676,25 @@ export async function setSupervisorReview(fd: FormData): Promise<ActionResult> {
   return { ok: true, data: undefined };
 }
 
+/**
+ * The equipment check before the first batch (ADR 0009): production waits until the company has
+ * scanned its machines and the sensor kit, calibrated and reading, with the phone's clock right.
+ */
+export async function setEquipmentCheckRequired(fd: FormData): Promise<ActionResult> {
+  const programId = text(fd, 'programId');
+  if (!uuid.safeParse(programId).success)
+    return { ok: false, message: 'Some values are not valid.' };
+  const { error } = await (
+    await loose()
+  ).rpc('set_equipment_check_required', {
+    p_program: programId,
+    p_on: fd.get('on') === 'true',
+  });
+  if (error) return fail(error);
+  revalidatePath(`/programs/${programId}`);
+  return { ok: true, data: undefined };
+}
+
 /** Batch sheet: one ingredient of the recipe, with its amount per batch (decision 0006). */
 export async function saveIngredient(fd: FormData): Promise<ActionResult> {
   const quantity = num(fd, 'quantity');
